@@ -18,8 +18,25 @@ const YTDLP_PATH =
 
 const toFlag = (key) => `--${String(key).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 
+// Aceita apenas URLs http(s) absolutas. Barra entradas iniciadas por "-" para que
+// nada vindo do usuario possa ser interpretado como opcao do yt-dlp (ex.: --exec).
+const isSafeMediaUrl = (value) => {
+  if (typeof value !== "string") return false;
+  const input = value.trim();
+  if (!input || input.startsWith("-") || /[\s\0]/.test(input)) return false;
+  try {
+    const parsed = new URL(input);
+    return (parsed.protocol === "https:" || parsed.protocol === "http:") && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+};
+
 const buildArgs = (url, flags = {}) => {
-  const args = [url];
+  if (!isSafeMediaUrl(url)) {
+    throw new DisTubeError("YTDLP_INVALID_URL", "URL invalida para o yt-dlp.");
+  }
+  const args = [];
   for (const [key, value] of Object.entries(flags)) {
     if (value === undefined || value === null || value === false) continue;
     const flag = toFlag(key);
@@ -36,6 +53,8 @@ const buildArgs = (url, flags = {}) => {
     }
     args.push(flag, String(value));
   }
+  // "--" encerra as opcoes: a URL sempre e tratada como argumento posicional.
+  args.push("--", url.trim());
   return args;
 };
 
@@ -410,8 +429,8 @@ class CustomYtDlpPlugin extends PlayableExtractorPlugin {
     if (update ?? true) download().catch(() => undefined);
   }
 
-  validate() {
-    return true;
+  validate(url) {
+    return isSafeMediaUrl(url);
   }
 
   async resolve(url, options) {
@@ -638,4 +657,4 @@ class CustomYtDlpSong extends Song {
   }
 }
 
-module.exports = { CustomYtDlpPlugin };
+module.exports = { CustomYtDlpPlugin, buildArgs, isSafeMediaUrl };
