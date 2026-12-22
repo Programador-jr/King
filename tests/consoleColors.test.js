@@ -21,11 +21,12 @@ test("getters de cor continuam funcionando sem o pacote colors", () => {
   assert.equal(result.status, 0, result.stderr);
   const [red, boldGrey, brightGreen, bgRed, underline] = JSON.parse(result.stdout);
   assert.equal(red, "\u001b[31ma\u001b[39m");
-  assert.match(boldGrey, /\u001b\[1m/);
-  assert.match(boldGrey, /\u001b\[90m/);
-  assert.match(brightGreen, /\u001b\[92mc/);
-  assert.match(bgRed, /\u001b\[41md/);
-  assert.match(underline, /\u001b\[4me/);
+  const ESC = "\u001b";
+  assert.ok(boldGrey.includes(`${ESC}[1m`), boldGrey);
+  assert.ok(boldGrey.includes(`${ESC}[90m`), boldGrey);
+  assert.ok(brightGreen.includes(`${ESC}[92mc`), brightGreen);
+  assert.ok(bgRed.includes(`${ESC}[41md`), bgRed);
+  assert.ok(underline.includes(`${ESC}[4me`), underline);
 });
 
 test("NO_COLOR desliga as cores e mantem o texto", () => {

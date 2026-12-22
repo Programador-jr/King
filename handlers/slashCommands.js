@@ -185,7 +185,7 @@ module.exports = (client) => {
 						client.slashCommands.set("normal" + pull.name, pull)
 				} 
 				else {
-					console.log(file, `error -> missing a help.name, or help.name is not a string.`.brightRed);
+					console.log(dir, `error -> missing a help.name, or help.name is not a string.`.brightRed);
 				}
 			}
         });

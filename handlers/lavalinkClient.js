@@ -2130,7 +2130,6 @@ class LavalinkManagerWrapper extends EventEmitter {
                 get: () => this.getAutoplay(player.guildId),
                 set: (value) => {
                     this.autoplayState.set(player.guildId, Boolean(value));
-                    return true;
                 },
             },
             playing: { enumerable: true, get: () => player.playing },

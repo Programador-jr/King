@@ -32,7 +32,7 @@ const {
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
 } = require("../handlers/dashboardConfig");
-const { createDashboardSessionConfig } = require("./sessionConfig");
+const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser } = require("./sessionConfig");
 
 const getBotData = (client) => ({
   avatar: client.user.displayAvatarURL({ size: 128 }),
@@ -265,12 +265,11 @@ module.exports = client => {
     const app = express();
     const httpApp = express();
     const session = require(`express-session`);
-    const MemoryStore = require(`memorystore`)(session);
 
     /**
      * @INFO - Initial the Discord Login Setup!
      */
-    passport.serializeUser((user, done) => done(null, user));
+    passport.serializeUser((user, done) => done(null, toSessionUser(user)));
     passport.deserializeUser((obj, done) => done(null, obj));
     passport.use(new Strategy({
       clientID: dashboardClientId,
@@ -288,7 +287,7 @@ module.exports = client => {
      */
     if (sessionConfig.trustProxy) app.set("trust proxy", sessionConfig.trustProxy);
     app.use(session({
-        store: new MemoryStore({ checkPeriod: 86400000 }),
+        store: createDashboardSessionStore({ maxAgeMs: sessionConfig.cookie.maxAge }),
         secret: sessionConfig.secret,
         resave: false,
         saveUninitialized: false,
@@ -1036,7 +1035,7 @@ module.exports = client => {
         // Salvar no banco de dados
         client.settings.set(guild.id, defaultautoplay, "defaultautoplay");
 
-        // Aplicar Ã  fila ativa se existir
+        // Aplicar a fila ativa se existir
         const activeQueue = client.distube.getQueue(guild.id);
         if (activeQueue && typeof activeQueue.toggleAutoplay === 'function') {
           try {

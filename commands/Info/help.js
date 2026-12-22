@@ -44,7 +44,7 @@ const titleCase = (value) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(" ");
 
-const isUnicodeEmoji = (value) => /[^\x00-\x7F]/.test(value);
+const isUnicodeEmoji = (value) => [...String(value)].some((ch) => ch.codePointAt(0) > 0x7f);
 
 const resolveConfiguredEmoji = (client, guild, identifier) => {
   const value = String(identifier || "").trim();
