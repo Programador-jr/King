@@ -1781,3 +1781,17 @@ body
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Auditoria do painel */
+.audit-list { list-style: none; margin: 0; padding: 0; max-height: 480px; overflow-y: auto; }
+.audit-entry { padding: 12px 0; border-bottom: 1px solid var(--panel-divider); color: var(--text-main); }
+.audit-entry:last-child { border-bottom: 0; }
+.audit-entry-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.audit-entry-head time, .audit-meta, .audit-empty { color: var(--text-soft); font-size: .88rem; }
+.audit-meta { margin: 4px 0 0; overflow-wrap: anywhere; }
+.audit-meta span { margin-left: 12px; }
+.audit-entry summary { margin-top: 6px; font-size: .88rem; cursor: pointer; }
+.audit-changes { margin: 8px 0 0; font-size: .88rem; }
+.audit-changes dt { font-weight: 600; overflow-wrap: anywhere; }
+.audit-changes dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.audit-before { color: var(--text-soft); text-decoration: line-through; }

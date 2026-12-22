@@ -119,6 +119,7 @@
         <a href="#settings-moderation"><i class="fas fa-shield-alt" aria-hidden="true"></i> Moderação</a>
         <a href="#settings-tickets"><i class="fas fa-ticket-alt" aria-hidden="true"></i> Tickets</a>
         <a href="#settings-music"><i class="fas fa-music" aria-hidden="true"></i> Música</a>
+        <a href="#settings-audit"><i class="fas fa-history" aria-hidden="true"></i> Histórico</a>
       </nav>
 
       <div class="settings-container">
@@ -506,6 +507,19 @@
         </button>
       </div>
         </form>
+
+          <div class="settings-card" id="settings-audit">
+            <div class="settings-card-header">
+              <div class="settings-card-icon"><i class="fas fa-history" aria-hidden="true"></i></div>
+              <div class="settings-card-title">
+                <h3>Histórico de alterações</h3>
+                <p>Quem mudou o quê neste painel nos últimos 90 dias</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <%- include('audit-log', { auditEntries, showScope: false }); -%>
+            </div>
+          </div>
       </div>
     </section>
 

@@ -24,6 +24,7 @@ const BotBan = require("../databases/botBan");
 const UserCoins = require("../databases/kingcoin");
 const GuildAudit = require("../databases/guildAudit");
 const BotMetrics = require("../databases/botMetrics");
+const DashboardAudit = require("../databases/dashboardAudit");
 const GuildStats = require("../databases/infos");
 const CasinoHistory = require("../databases/casinoHistory");
 const { articles: docsArticles, categories: docsCategories } = require("./docsContent");
@@ -32,6 +33,7 @@ const {
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
 } = require("../handlers/dashboardConfig");
+const { createDashboardAudit, presentAuditEntries } = require("./auditLog");
 const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser } = require("./sessionConfig");
 
 const getBotData = (client) => ({
@@ -316,6 +318,21 @@ module.exports = client => {
       res.locals.isDevUser = Boolean(req?.isAuthenticated?.() && req?.user?.id && isDeveloper(req.user.id));
       next();
     });
+
+    app.use(createDashboardAudit({
+      getSettings: (guildId) => client.settings.get(guildId),
+      save: (entry) => DashboardAudit.create(entry),
+    }));
+
+    const getAuditEntries = async (filter, limit) => {
+      try {
+        const entries = await DashboardAudit.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+        return presentAuditEntries(entries, (guildId) => client.guilds.cache.get(guildId));
+      } catch (error) {
+        console.error("[dashboard][auditoria] Falha ao listar:", error?.message || error);
+        return [];
+      }
+    };
 
     // Serve only files from dashboard/public, with both legacy and /public URLs.
     require("./staticAssets")(app, express, __dirname);
@@ -738,7 +755,8 @@ module.exports = client => {
         topCommands: topCommands || [],
         kcDistribution: kcDistribution || [],
         casinoStats: casinoStats || [],
-        performanceMetrics: performanceMetrics || {}
+        performanceMetrics: performanceMetrics || {},
+        auditEntries: await getAuditEntries({}, 50)
       });
     });
 
@@ -839,6 +857,7 @@ module.exports = client => {
 
       // We render template using the absolute path of the template and the merged default data with the additional data provided.
       res.render("settings", {
+          auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
           req: req,
           user: req.isAuthenticated() ? req.user : null,
           guild: client.guilds.cache.get(req.params.guildID),
@@ -986,6 +1005,7 @@ module.exports = client => {
       }
       // We render template using the absolute path of the template and the merged default data with the additional data provided.
       res.render("settings", {
+          auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
           req: req,
           user: req.isAuthenticated() ? req.user : null,
           guild: client.guilds.cache.get(req.params.guildID),
