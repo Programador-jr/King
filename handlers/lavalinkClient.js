@@ -2,7 +2,36 @@ const { EventEmitter } = require("node:events");
 const fs = require("node:fs");
 const path = require("node:path");
 const { LavalinkManager } = require("lavalink-client");
-const playdl = require("play-dl");
+let youtubeiClientPromise = null;
+const getYoutubeiClient = () => {
+    if (!youtubeiClientPromise) {
+        youtubeiClientPromise = (async () => {
+            const { Innertube } = require("youtubei.js");
+            return Innertube.create({ retrieve_player: false });
+        })().catch((error) => {
+            youtubeiClientPromise = null;
+            throw error;
+        });
+    }
+    return youtubeiClientPromise;
+};
+
+const extractYoutubeVideoId = (identifier, uri) => {
+    const id = String(identifier || "").trim();
+    if (/^[\w-]{11}$/.test(id)) return id;
+    try {
+        const parsed = new URL(String(uri || ""));
+        const host = parsed.hostname.replace(/^www\./, "").replace(/^m\./, "").replace(/^music\./, "");
+        if (host === "youtu.be") return parsed.pathname.slice(1, 12) || null;
+        if (host === "youtube.com") {
+            const v = parsed.searchParams.get("v");
+            if (v) return v;
+            const match = parsed.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/);
+            if (match) return match[1];
+        }
+    } catch {}
+    return null;
+};
 const WebSocket = require("ws");
 
 class LavalinkManagerWrapper extends EventEmitter {
@@ -138,16 +167,18 @@ class LavalinkManagerWrapper extends EventEmitter {
         const info = track?.info || {};
         const identifier = String(info.identifier || "").trim();
         const uri = String(info.uri || "").trim();
-        const url = uri || (identifier ? `https://www.youtube.com/watch?v=${identifier}` : "");
-        if (!url) return null;
+        const videoId = extractYoutubeVideoId(identifier, uri);
+        if (!videoId) return null;
 
         try {
-            const result = await playdl.video_basic_info(url);
-            const details = result?.video_details || {};
-            const views = this.normalizeStat(details.views);
-            const likes = this.normalizeStat(details.likes);
-            const dislikes = this.normalizeStat(details.dislikes);
-            if (views === null && likes === null && dislikes === null) return null;
+            const yt = await getYoutubeiClient();
+            const result = await yt.getBasicInfo(videoId);
+            const details = result?.basic_info || {};
+            const views = this.normalizeStat(details.view_count);
+            const likes = this.normalizeStat(details.like_count);
+            // O YouTube nao expoe mais dislikes publicamente.
+            const dislikes = null;
+            if (views === null && likes === null) return null;
             return { views, likes, dislikes };
         } catch {
             return null;

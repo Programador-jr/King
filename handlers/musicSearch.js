@@ -1,5 +1,4 @@
-﻿const playDl = require("play-dl");
-let Innertube;
+﻿let Innertube;
 try {
   ({ Innertube } = require("youtubei.js"));
 } catch (_) {
@@ -186,25 +185,6 @@ const parseDuration = (value) => {
   return Number.isFinite(num) ? num : 0;
 };
 
-const mapSearchItem = (item) => {
-  const title = item?.title || item?.name || item?.video?.title || "";
-  const url = item?.url || item?.video?.url || item?.video?.link || "";
-  const author =
-    item?.channel?.name ||
-    item?.author?.name ||
-    item?.uploader ||
-    item?.channel?.title ||
-    item?.channel ||
-    "";
-  const duration =
-    parseDuration(item?.durationInSec) ||
-    parseDuration(item?.duration) ||
-    parseDuration(item?.durationInSeconds) ||
-    0;
-  const isLive = Boolean(item?.live || item?.isLive);
-  return { title, url, author, duration, isLive };
-};
-
 const mapYoutubeiItem = (item) => {
   const id = item?.id || item?.video_id || item?.videoId;
   const title = item?.title?.text || item?.title || "";
@@ -223,33 +203,8 @@ const searchWithYoutubei = async (query, limit = 10) => {
   return videos.slice(0, limit).map(mapYoutubeiItem).filter((item) => item.url);
 };
 
-const searchWithPlayDl = async (query, limit = 10) => {
-  let results = null;
-  try {
-    results = await playDl.search(query, { limit, source: { youtube: "video" } });
-  } catch (_) {
-    results = await playDl.search(query, { limit });
-  }
-  const items = Array.isArray(results) ? results : results?.items || [];
-  return items.map(mapSearchItem).filter((item) => item.url);
-};
-
-const searchWithFallbacks = async (query, limit = 10) => {
-  let lastError = null;
-  try {
-    const videos = await searchWithYoutubei(query, limit);
-    if (videos.length) return videos;
-  } catch (err) {
-    lastError = err;
-  }
-  try {
-    return await searchWithPlayDl(query, limit);
-  } catch (err) {
-    lastError = err;
-  }
-  if (lastError) throw lastError;
-  return [];
-};
+// play-dl (sem manutencao) foi removido; o youtubei.js e a unica fonte de busca aqui.
+const searchWithFallbacks = async (query, limit = 10) => searchWithYoutubei(query, limit);
 
 const isLongFormQuery = (query) => /mix|set|live|ao vivo|show|festival|hour|1h|2h|dj|extended/i.test(query);
 const maxDurationForQuery = (query) => (isLongFormQuery(query) ? 7200 : 1200);

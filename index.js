@@ -5,7 +5,7 @@ const dns = require("node:dns");
 const config = require(`./botconfig/config.json`);
 const settings = require(`./botconfig/settings.json`);
 const filters = require(`./botconfig/filters.json`);
-const colors = require("colors");
+require("./handlers/consoleColors");
 const { connectMongoDB, MongoDBEnmap } = require("./databases/mongodb");
 const libsodium = require("libsodium-wrappers");
 const { GatewayIntentBits, Partials } = Discord;
