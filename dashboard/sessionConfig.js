@@ -41,4 +41,45 @@ function createDashboardSessionConfig({
   };
 }
 
-module.exports = { createDashboardSessionConfig, SECRET_MIN_LENGTH, SESSION_MAX_AGE_MS };
+const SESSION_COLLECTION = "dashboard_sessions";
+
+/**
+ * Store de sessoes persistente no MongoDB, reaproveitando a conexao do mongoose.
+ * Sessoes sobrevivem a reinicios/deploys e funcionam com mais de uma instancia.
+ * O TTL acompanha o maxAge do cookie e o indice TTL do Mongo remove as expiradas.
+ */
+function createDashboardSessionStore({
+  mongoose = require("mongoose"),
+  MongoStore = require("connect-mongo").MongoStore,
+  maxAgeMs = SESSION_MAX_AGE_MS,
+  collectionName = SESSION_COLLECTION,
+} = {}) {
+  const connection = mongoose.connection;
+  return MongoStore.create({
+    clientPromise: connection.asPromise().then((conn) => conn.getClient()),
+    dbName: connection.name || undefined,
+    collectionName,
+    ttl: Math.max(60, Math.floor(maxAgeMs / 1000)),
+    autoRemove: "native",
+    touchAfter: 15 * 60,
+  });
+}
+
+/**
+ * Remove tokens OAuth do perfil antes de gravar na sessao: o dashboard nao usa
+ * os tokens e eles nao devem ficar persistidos no banco.
+ */
+function toSessionUser(user) {
+  if (!user || typeof user !== "object") return user;
+  const { accessToken, refreshToken, ...safeUser } = user;
+  return safeUser;
+}
+
+module.exports = {
+  createDashboardSessionConfig,
+  createDashboardSessionStore,
+  toSessionUser,
+  SECRET_MIN_LENGTH,
+  SESSION_MAX_AGE_MS,
+  SESSION_COLLECTION,
+};
