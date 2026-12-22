@@ -7,7 +7,6 @@ const settings = require(`./botconfig/settings.json`);
 const filters = require(`./botconfig/filters.json`);
 require("./handlers/consoleColors");
 const { connectMongoDB, MongoDBEnmap } = require("./databases/mongodb");
-const libsodium = require("libsodium-wrappers");
 const { GatewayIntentBits, Partials } = Discord;
 const client = new Discord.Client({
 	restTimeOffset: 0,
@@ -38,6 +37,8 @@ const client = new Discord.Client({
 const LavalinkManagerWrapper = require("./handlers/lavalinkClient");
 client.lavalink = new LavalinkManagerWrapper(client);
 
+// Fachada do Lavalink. O nome "distube" foi mantido porque os comandos e o painel
+// ainda leem client.distube; o pacote DisTube nao e mais usado.
 client.distube = {
     getQueue: (guildId) => {
         return client.lavalink.getQueue(guildId);

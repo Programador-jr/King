@@ -42,7 +42,6 @@ A powerful, feature-rich Discord bot with advanced moderation, music streaming, 
   - YouTube
   - Spotify
   - SoundCloud
-  - Custom yt-dlp integration
 - **Advanced queue management**
   - Play, skip, stop, pause, resume
   - Queue shuffle and loop (song/queue/none)
@@ -100,8 +99,7 @@ A powerful, feature-rich Discord bot with advanced moderation, music streaming, 
 | **Session Store** | express-session | v1.19.0 |
 | **Authentication** | Passport (Discord) | v0.7.0 |
 | **Security** | Helmet | v8.0.0 |
-| **Audio Processing** | libsodium-wrappers | v0.8.2 |
-| **Media Sources** | play-dl, youtubei.js, yt-dlp | Latest |
+| **Media Sources** | Lavalink, youtubei.js | Latest |
 
 ##  Installation
 
@@ -190,7 +188,6 @@ DASHBOARD_SESSION_SECRET=REPLACE_WITH_GENERATED_SECRET
 # MUSIC SOURCES (Optional)
 # ============================================
 VAGALUME_API_KEY=YOUR_VAGALUME_KEY_HERE
-YTDLP_PATH=/path/to/yt-dlp
 
 # ============================================
 # ENVIRONMENT

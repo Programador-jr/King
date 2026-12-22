@@ -49,7 +49,7 @@ const {
   check_if_dj
 } = require("./functions");
 const { getSongSearchData, getLyricsWithFallback } = require("./lyricsService");
-const { addSongPlayed, addMusicTime, addCommandUsed, addUserJoined } = require("../databases/mongodb");
+const { addSongPlayed } = require("../databases/mongodb");
 const { getDashboardBaseUrl, getDashboardPort } = require("./dashboardConfig");
 let songEditInterval = null;
 
@@ -119,6 +119,7 @@ module.exports = (client) => {
     try {
       const guild = client.guilds.cache.get(player.guildId);
       if (!guild) return;
+      void addSongPlayed(player.guildId, track);
       
       const queue = client.lavalink.getQueue(player.guildId);
       if (!queue || !queue.songs.length) return;
