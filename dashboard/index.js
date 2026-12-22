@@ -34,6 +34,7 @@ const {
   getDashboardCallbackUrl,
 } = require("../handlers/dashboardConfig");
 const { createDashboardAudit, presentAuditEntries } = require("./auditLog");
+const { createStatusProvider, formatUptime } = require("./status");
 const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser } = require("./sessionConfig");
 
 const getBotData = (client) => ({
@@ -511,6 +512,18 @@ module.exports = client => {
       return renderDocs(req, res, { doc });
     });
 
+
+    const getStatus = createStatusProvider({ client, BotMetrics });
+    app.get("/status", async (req, res) => {
+      res.render("status", {
+        req,
+        user: req.isAuthenticated() ? req.user : null,
+        bot: getBotData(client),
+        status: await getStatus(),
+        formatUptime,
+      });
+    });
+    app.get("/api/status", async (_req, res) => res.json(await getStatus()));
 
     app.get("/termos", (req, res) => {
       res.render("termos", {

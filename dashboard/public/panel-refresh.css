@@ -1795,3 +1795,18 @@ body
 .audit-changes dt { font-weight: 600; overflow-wrap: anywhere; }
 .audit-changes dd { margin: 0 0 8px; overflow-wrap: anywhere; }
 .audit-before { color: var(--text-soft); text-decoration: line-through; }
+
+/* Pagina publica de status */
+.status-page { width: min(100% - 32px, 760px); margin: 0 auto; padding: 120px 0 64px; color: var(--text-main); }
+.status-page h1 { margin: 0 0 16px; font-size: 2rem; }
+.status-page h2 { margin: 32px 0 12px; font-size: 1.25rem; }
+.status-summary { display: flex; align-items: center; gap: 10px; margin: 0 0 24px; font-size: 1.1rem; font-weight: 600; }
+.status-operational i { color: var(--ok); }
+.status-degraded i { color: #f0b232; }
+.status-outage i { color: var(--danger-500); }
+.status-list { margin: 0; padding: 0 16px; border: 1px solid var(--panel-divider); border-radius: 12px; background: var(--panel-surface); }
+.status-list > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--panel-divider); }
+.status-list > div:last-child { border-bottom: 0; }
+.status-list dt { font-weight: 400; color: var(--text-soft); }
+.status-list dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.status-updated { margin-top: 16px; color: var(--text-soft); font-size: .88rem; }

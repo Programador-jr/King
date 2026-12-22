@@ -10,4 +10,6 @@ const BotMetricsSchema = new Schema({
     commandsPerMinute: { type: Number }
 }, { timestamps: true });
 
+BotMetricsSchema.index({ createdAt: -1 });
+
 module.exports = model('BotMetrics', BotMetricsSchema);
