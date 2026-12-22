@@ -90,6 +90,8 @@ module.exports = {
                         if (guilds[i].me.voice.channel) connectedchannelsamount += 1;
                     }
                     if (connectedchannelsamount > client.guilds.cache.size) connectedchannelsamount = client.guilds.cache.size;
+                    const totalMembers = client.guilds.cache.reduce((acc, guild) => acc + (guild.memberCount || 0), 0);
+                    const voiceChannels = client.channels.cache.filter((ch) => ch.type === 2 || ch.type === 13 || ch.type === "GUILD_VOICE" || ch.type === "GUILD_STAGE_VOICE").size;
                     const botinfo = new MessageEmbed()
                         .setAuthor(client.user.username, client.user.displayAvatarURL())
                         .setTitle("__**Informações Basicas:**__")

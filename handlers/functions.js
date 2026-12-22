@@ -528,13 +528,13 @@ function onCoolDown(message, command) {
   function createBar(total, current, size = 25, line = "▬", slider = "🔷") {
     try {
       if (!total) throw "TEMPO MÁXIMO EXCEDIDO";
-      if (!current) return `**[${mover}${line.repeat(size - 1)}]**`;
+      if (!current) return `**[${slider}${line.repeat(size - 1)}]**`;
       let bar = current > total 
           ? [line.repeat(size / 2 * 2), (current / total) * 100] 
           : [line.repeat(Math.round(size / 2 * (current / total))).replace(/.$/, slider) 
             + line.repeat(size - Math.round(size * (current / total)) + 1), current / total];
-      if (!String(bar).includes(mover)) {
-        return `**[${mover}${line.repeat(size - 1)}]**`;
+      if (!String(bar).includes(slider)) {
+        return `**[${slider}${line.repeat(size - 1)}]**`;
       } else{
         return `**[${bar[0]}]**`;
       }
@@ -667,7 +667,7 @@ function onCoolDown(message, command) {
        } catch {}
      }
      if (embeds.length === 0) return message.channel.send({embeds: [new MessageEmbed()
-     .setTitle(`${emoji.msg.ERROR}Nenhum conteúdo adicionado à função SWAP PAGES`)
+     .setTitle(`${client.allEmojis.x} Nenhum conteúdo adicionado à função SWAP PAGES`)
      .setColor(ee.wrongcolor)
      .setFooter(ee.footertext, ee.footericon)]}).catch(e => console.log("ISTO É PARA EVITAR UM CRASH"))
      if (embeds.length === 1) return message.channel.send({embeds: [embeds[0]]}).catch(e => console.log("ISTO É PARA EVITAR UM CRASH"))

@@ -4,7 +4,8 @@
     "postinstall": "node scripts/fix-sift.js",
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@discordjs/builders": "^1.14.1",
@@ -36,6 +37,9 @@
     "youtubei.js": "^18.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
     "nodemon": "^3.1.14"
   },
   "engines": {

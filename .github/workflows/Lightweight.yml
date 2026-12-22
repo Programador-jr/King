@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, master, dev ]
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -26,12 +29,6 @@ jobs:
     - name: Install deps
       run: npm ci --prefer-offline --no-audit --no-fund
 
-    - name: Skip Dependabot
-      if: github.actor == 'dependabot[bot]'
-      run: |
-        echo "Skipping CI for Dependabot"
-        exit 0
-
     - name: Syntax check
       run: |
         node --check index.js
@@ -40,10 +37,8 @@ jobs:
     - name: Unit and integration tests
       run: npm test
 
-    - name: Lint (optional)
-      run: |
-        if [ -f package.json ] && grep -q "\"lint\"" package.json; then
-          npm run lint
-        else
-          echo "No lint script, skipping..."
-        fi
+    - name: Lint
+      run: npm run lint
+
+    - name: Dependency audit (production)
+      run: npm audit --omit=dev --audit-level=high

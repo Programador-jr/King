@@ -38,7 +38,7 @@ const stripDecorators = (title) =>
       ""
     )
     .replace(
-      /\([^\)]*(official|oficial|lyrics?|letra|lyric video|audio|video|mv|4k|hd|visuali[sz]er|karaoke|instrumental|nightcore|slowed|sped up|speed up|remix|edit|reverb|ao vivo|live|cover|fan made|legendado|traducao|tradu[cç][aã]o)[^\)]*\)/gi,
+      /\([^)]*(official|oficial|lyrics?|letra|lyric video|audio|video|mv|4k|hd|visuali[sz]er|karaoke|instrumental|nightcore|slowed|sped up|speed up|remix|edit|reverb|ao vivo|live|cover|fan made|legendado|traducao|tradu[cç][aã]o)[^)]*\)/gi,
       ""
     )
     .replace(
