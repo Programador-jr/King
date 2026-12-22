@@ -346,7 +346,7 @@ module.exports = (client) => {
                   })
                 } else {
                   await client.distube.pause(i.guild.id);
-                  var data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
+                  data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
                   currentSongPlayMsg.edit(data).catch((e) => {
                     //console.log(e.stack ? String(e.stack).grey : String(e).grey)
                   })
@@ -388,12 +388,12 @@ module.exports = (client) => {
               //pause the player
               await newQueue.toggleAutoplay()
               if (newQueue.autoplay) {
-                var data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
+                data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
                 currentSongPlayMsg.edit(data).catch((e) => {
                   //console.log(e.stack ? String(e.stack).grey : String(e).grey)
                 })
               } else {
-                var data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
+                data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
                 currentSongPlayMsg.edit(data).catch((e) => {
                   //console.log(e.stack ? String(e.stack).grey : String(e).grey)
                 })
@@ -467,7 +467,7 @@ module.exports = (client) => {
                   .setTitle(`${newQueue.repeatMode == 1 ? `${client.allEmojis.check_mark} **Loop ativado**`: `${client.allEmojis.x} **Loop desativado**`}`)
                   .setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))]
               })
-              var data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
+              data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
               currentSongPlayMsg.edit(data).catch((e) => {
                 //console.log(e.stack ? String(e.stack).grey : String(e).grey)
               })
@@ -504,7 +504,7 @@ module.exports = (client) => {
                   .setTitle(`${newQueue.repeatMode == 2 ? `${client.allEmojis.check_mark} **Loop ativado**`: `${client.allEmojis.x} **Loop desativado**`}`)
                   .setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))]
                 })
-              var data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
+              data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
               currentSongPlayMsg.edit(data).catch((e) => {
                 //console.log(e.stack ? String(e.stack).grey : String(e).grey)
               })
@@ -537,7 +537,7 @@ module.exports = (client) => {
                   .setTitle(`<:avancar:893930980312760390> **Avancou a musica por \`10 Segundos\`!**`)
                   .setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))]
               })
-              var data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
+              data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
               currentSongPlayMsg.edit(data).catch((e) => {
                 //console.log(e.stack ? String(e.stack).grey : String(e).grey)
               })
@@ -571,7 +571,7 @@ module.exports = (client) => {
                   .setTitle(`<:voltar:893930880307961886> **Retrocedeu a musica por \`10 Segundos\`!**`)
                   .setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))]
               })
-              var data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
+              data = receiveQueueData(client.distube.getQueue(queue.id), newQueue.songs[0])
               currentSongPlayMsg.edit(data).catch((e) => {
                 //console.log(e.stack ? String(e.stack).grey : String(e).grey)
               })

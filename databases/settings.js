@@ -250,33 +250,6 @@ const guildSettingsSchema = new mongoose.Schema({
   automodInfractions: {
     type: mongoose.Schema.Types.Mixed,
     default: {}
-  },
-
-  // Log message template
-  automodLogMessage: {
-    type: String,
-    default: '{user} | {type} | {reason}'
-  },
-
-  // Global penalties
-  automodMuteRole: {
-    type: String,
-    default: null
-  },
-  automodPenalty1: {
-    type: String,
-    enum: ["none", "warn", "mute", "kick", "ban"],
-    default: "none"
-  },
-  automodPenalty2: {
-    type: String,
-    enum: ["none", "warn", "mute", "kick", "ban"],
-    default: "mute"
-  },
-  automodPenalty3: {
-    type: String,
-    enum: ["none", "warn", "mute", "kick", "ban"],
-    default: "kick"
   }
 }, {
   timestamps: true,
