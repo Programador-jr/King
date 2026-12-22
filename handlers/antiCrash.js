@@ -53,7 +53,18 @@ module.exports = () => {
       const trace = promiseCreationStacks.get(promise);
       if (trace) promiseCreationStacks.set(error, trace);
     }
-    fatalLog("unhandledRejection", error);
+    // Nao fatal: apenas registra e segue. Falhas transitorias (ex.: o node Lavalink
+    // cair e o open()/fetchInfo() do lavalink-client rejeitarem) nao podem derrubar
+    // o bot inteiro — a logica de reconexao/failover existente (lavalinkClient.js)
+    // e quem cuida da recuperacao.
+    const details = safeError(error);
+    const trace = TRACE_PROMISES && error && promiseCreationStacks.get(error);
+    const line = `[antiCrash] unhandledRejection (nao fatal): ${details.name} code=${details.code} message=${details.message}${trace ? `\nPromise created at: ${redact(trace)}` : ""}\n`;
+    try {
+      fs.writeSync(2, line);
+    } catch {
+      // Ignora falha ao logar.
+    }
   });
 
   // Do not swallow uncaught exceptions: terminate immediately after a sanitized synchronous log.
