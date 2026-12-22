@@ -13,7 +13,6 @@
     "@distube/yt-dlp": "^2.0.1",
     "@top-gg/sdk": "^4.0.0",
     "axios": "^1.20.0",
-    "colors": "^1.4.0",
     "connect-mongo": "^6.0.0",
     "cpu-stat": "^2.0.1",
     "csrf-sync": "^4.2.1",
@@ -31,7 +30,6 @@
     "mongoose": "^9.13.6",
     "passport": "^0.7.0",
     "passport-discord": "^0.1.4",
-    "play-dl": "^1.9.7",
     "pretty-ms": "^10.0.0",
     "sift": "^17.1.4",
     "youtubei.js": "^18.2.0"

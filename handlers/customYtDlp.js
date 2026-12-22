@@ -335,37 +335,6 @@ const getYoutubeiAudioUrl = async (rawUrl) => {
   return "";
 };
 
-let playDlLib = null;
-const getPlayDl = () => {
-  if (playDlLib !== null) return playDlLib;
-  try {
-    playDlLib = require("play-dl");
-  } catch {
-    playDlLib = false;
-  }
-  return playDlLib;
-};
-
-const getPlayDlAudioUrl = async (rawUrl) => {
-  const playDl = getPlayDl();
-  if (!playDl) return "";
-  try {
-    const info = await playDl.video_info(String(rawUrl || "").trim());
-    const formats = Array.isArray(info?.format) ? info.format : [];
-    const audioOnly = formats.find(
-      (entry) =>
-        entry?.url &&
-        /audio/i.test(String(entry?.mimeType || "")) &&
-        !/video/i.test(String(entry?.mimeType || ""))
-    );
-    const audioLike = formats.find((entry) => entry?.url && /audio/i.test(String(entry?.mimeType || "")));
-    const any = formats.find((entry) => entry?.url);
-    return audioOnly?.url || audioLike?.url || any?.url || "";
-  } catch {
-    return "";
-  }
-};
-
 const withoutCookieFlags = (flags) => {
   const next = { ...flags };
   delete next.cookies;
@@ -577,13 +546,6 @@ class CustomYtDlpPlugin extends PlayableExtractorPlugin {
           return ytjsUrl;
         }
       }
-      if (isBotCheckError(lastError) && isYoutubeLikeUrl(song.url)) {
-        const fallbackAudioUrl = await getPlayDlAudioUrl(song.url);
-        if (fallbackAudioUrl) {
-          console.warn("[CustomYtDlp] getStreamURL fallback com play-dl ativado.");
-          return fallbackAudioUrl;
-        }
-      }
       throw new DisTubeError("YTDLP_ERROR", formatYtDlpError(lastError));
     }
 
@@ -600,11 +562,6 @@ class CustomYtDlpPlugin extends PlayableExtractorPlugin {
         if (ytjsUrl) {
           console.warn("[CustomYtDlp] streamUrl vazio no yt-dlp, fallback com youtubei.js.");
           return ytjsUrl;
-        }
-        const fallbackAudioUrl = await getPlayDlAudioUrl(song.url);
-        if (fallbackAudioUrl) {
-          console.warn("[CustomYtDlp] streamUrl vazio no yt-dlp, fallback com play-dl.");
-          return fallbackAudioUrl;
         }
       }
       throw new DisTubeError("YTDLP_ERROR", "Nao foi possivel obter URL de stream para essa musica.");
