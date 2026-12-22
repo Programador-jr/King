@@ -10,7 +10,7 @@
   "dependencies": {
     "@discordjs/builders": "^1.14.1",
     "@top-gg/sdk": "^4.0.0",
-    "axios": "^1.20.0",
+    "axios": "^1.23.0",
     "connect-mongo": "^6.0.0",
     "cpu-stat": "^2.0.1",
     "csrf-sync": "^4.2.1",
