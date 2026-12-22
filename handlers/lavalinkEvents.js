@@ -172,7 +172,7 @@ module.exports = (client) => {
               flags: 64
             });
           }
-          newQueue = liveQueue;
+          const newQueue = liveQueue;
           if(i.customId != `10` && check_if_dj(client, i.member, newQueue.songs[0])) {
             return replyAndDelete(i, {embeds: [new MessageEmbed()
               .setColor(ee.wrongcolor)
@@ -195,12 +195,8 @@ module.exports = (client) => {
               return replyAndDelete(i, { content: `${client.allEmojis.x} **Nao ha proxima musica na fila.**`, flags: 64 });
             }
             
-            try {
-              await client.lavalink.skip(i.guild.id);
-              replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
-            } catch (e) {
-              throw e;
-            }
+            await client.lavalink.skip(i.guild.id);
+            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
           if (i.customId == `2`) {

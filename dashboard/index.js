@@ -1035,7 +1035,7 @@ module.exports = client => {
         // Salvar no banco de dados
         client.settings.set(guild.id, defaultautoplay, "defaultautoplay");
 
-        // Aplicar Ã  fila ativa se existir
+        // Aplicar a fila ativa se existir
         const activeQueue = client.distube.getQueue(guild.id);
         if (activeQueue && typeof activeQueue.toggleAutoplay === 'function') {
           try {

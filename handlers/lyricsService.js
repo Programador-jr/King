@@ -12,7 +12,7 @@ const stripDecorators = (value) => {
   return collapseSpaces(
     String(value)
       .replace(/\[[^\]]*(official|lyrics?|audio|video|mv|4k|hd|visuali[sz]er)[^\]]*]/gi, "")
-      .replace(/\([^\)]*(official|lyrics?|audio|video|mv|4k|hd|visuali[sz]er)[^\)]*\)/gi, "")
+      .replace(/\([^)]*(official|lyrics?|audio|video|mv|4k|hd|visuali[sz]er)[^)]*\)/gi, "")
       .replace(/\s*[-–—]\s*(official\s*)?(visuali[sz]er)\b.*$/gi, "")
       .replace(/\s*[-–—]\s*(official\s*)?(lyrics?|lyric video|audio|video)\b.*$/gi, "")
       .replace(/\s*-\s*topic$/i, "")
