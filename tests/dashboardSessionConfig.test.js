@@ -66,3 +66,34 @@ test("dashboard rotates the session on login and destroys it on logout", () => {
   assert.match(source, /httpOnly:\s*true/);
   assert.match(source, /sameSite:\s*"lax"/);
 });
+
+test("session store uses MongoDB via the existing mongoose connection", async () => {
+  const { createDashboardSessionStore, SESSION_COLLECTION } = require("../dashboard/sessionConfig");
+  const fakeClient = { fake: true };
+  let options;
+  const store = createDashboardSessionStore({
+    mongoose: { connection: { name: "king", asPromise: async () => ({ getClient: () => fakeClient }) } },
+    MongoStore: { create: (opts) => { options = opts; return { kind: "mongo-store" }; } },
+    maxAgeMs: SESSION_MAX_AGE_MS,
+  });
+
+  assert.deepEqual(store, { kind: "mongo-store" });
+  assert.equal(await options.clientPromise, fakeClient);
+  assert.equal(options.dbName, "king");
+  assert.equal(options.collectionName, SESSION_COLLECTION);
+  assert.equal(options.ttl, SESSION_MAX_AGE_MS / 1000);
+  assert.equal(options.autoRemove, "native");
+});
+
+test("OAuth tokens are never written to the session", () => {
+  const { toSessionUser } = require("../dashboard/sessionConfig");
+  const user = { id: "1", username: "king", guilds: [], accessToken: "a", refreshToken: "r" };
+  assert.deepEqual(toSessionUser(user), { id: "1", username: "king", guilds: [] });
+  assert.equal(toSessionUser(null), null);
+});
+
+test("dashboard no longer uses the in-memory session store", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../dashboard/index.js"), "utf8");
+  assert.equal(source.includes("memorystore"), false);
+  assert.match(source, /createDashboardSessionStore\(/);
+});
