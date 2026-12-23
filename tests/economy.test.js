@@ -150,10 +150,17 @@ test("o limite do cassino vale por rodadas e por lucro", async () => {
   assert.equal(await check({ casinoRounds: 1, casinoProfit: maxProfitPerDay }), "profit");
 });
 
-test("abrir todas as casas seguras do Minas paga um valor finito", () => {
+test("o Minas nunca devolve em média mais do que foi apostado", () => {
   for (const size of [3, 4, 5]) {
-    for (let mines = 1; mines < size * size; mines += 1) {
-      assert.ok(Number.isFinite(calculateMultiplier(mines, size * size - mines, size)));
+    const tiles = size * size;
+    for (let mines = 1; mines < tiles; mines += 1) {
+      let chance = 1;
+      for (let opened = 1; opened <= tiles - mines; opened += 1) {
+        chance *= (tiles - mines - opened + 1) / (tiles - opened + 1);
+        const multiplier = calculateMultiplier(mines, opened, size);
+        assert.ok(multiplier >= 1 && multiplier <= 1000);
+        assert.ok(multiplier * chance <= 0.9601, `${size}x${size}, ${mines} minas, ${opened} casas`);
+      }
     }
   }
 });
