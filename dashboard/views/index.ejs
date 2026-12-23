@@ -25,14 +25,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<%= bot.username %> é um bot de Discord com música, economia, jogos, moderação e tickets, tudo configurado por comandos ou pelo painel.">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="<%= asset('/style.css') %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
-    <link rel="stylesheet" href="/index.css">
+    <link rel="stylesheet" href="<%= asset('/index.css') %>">
     <title><%= bot.username %> | Bot de música, jogos e moderação para Discord</title>
-    <link rel="stylesheet" href="/panel-refresh.css">
-    <link rel="stylesheet" href="/profile.css">
-    <link rel="stylesheet" href="/home.css">
+    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/profile.css') %>">
+    <link rel="stylesheet" href="<%= asset('/home.css') %>">
   </head>
   <body class="theme-discord">
     <%- include('header'); -%>
@@ -120,7 +120,7 @@
       </section>
     </main>
 
-    <script src="/home.js" defer></script>
+    <script src="<%= asset('/home.js') %>" defer></script>
     <%- include('footer'); -%>
   </body>
 </html>

@@ -211,7 +211,7 @@
 </div>
 <% } %>
 
-<script src="/alerts.js"></script>
+<script src="<%= asset('/alerts.js') %>" data-alerts-css="<%= asset('/alerts.css') %>"></script>
 <script>
   (() => {
     const THEME_KEY = 'king-dashboard-theme';
@@ -393,6 +393,6 @@
   });
 
 </script>
-<script src="/loading.js" defer data-logo="<%= bot.avatar %>"></script>
-<script src="/numbers.js" defer></script>
-<script src="/security.js" defer data-csrf-token="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>"></script>
+<script src="<%= asset('/loading.js') %>" defer data-logo="<%= bot.avatar %>"></script>
+<script src="<%= asset('/numbers.js') %>" defer></script>
+<script src="<%= asset('/security.js') %>" defer data-csrf-token="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>"></script>
