@@ -15,6 +15,9 @@ const announceProgress = async (message) => announceRewards(
   await recordProgress(message.author.id, { today: { dailyClaims: 1 } })
 );
 
+/** Dias perdidos desde o último resgate: 0 enquanto a sequência ainda está de pé. */
+const countMissedDays = (elapsed) => (elapsed < STREAK_WINDOW_MS ? 0 : Math.floor((elapsed - STREAK_WINDOW_MS) / COOLDOWN_MS) + 1);
+
 module.exports = {
   name: "daily",
   category: "Economia",
@@ -58,12 +61,16 @@ module.exports = {
       return message.reply({ embeds: [embed] });
     }
 
-    const streak = lastDaily && (now - lastDaily) < STREAK_WINDOW_MS ? (userData.stats?.dailyStreak || 1) + 1 : 1;
+    const previousStreak = userData.stats?.dailyStreak || 1;
+    const missedDays = lastDaily ? countMissedDays(now - lastDaily) : 0;
+    // Só gasta proteções quando elas cobrem todos os dias perdidos e há uma sequência para salvar.
+    const usedShields = missedDays && previousStreak > 1 && (userData.streakShields || 0) >= missedDays ? missedDays : 0;
+    const streak = lastDaily && (!missedDays || usedShields) ? previousStreak + 1 : 1;
     // O lastDaily no filtro impede que dois resgates simultâneos paguem duas vezes.
     const updated = await UserCoins.findOneAndUpdate(
       { userId, lastDaily: userData.lastDaily ?? null },
       {
-        $inc: { coins: DAILY_AMOUNT, totalEarned: DAILY_AMOUNT },
+        $inc: { coins: DAILY_AMOUNT, totalEarned: DAILY_AMOUNT, ...(usedShields && { streakShields: -usedShields }) },
         $set: { lastDaily: now, "stats.dailyStreak": streak }
       },
       { returnDocument: "after" }
@@ -80,6 +87,10 @@ module.exports = {
       .addField("Novo Saldo", `**${newBalance.toLocaleString()}** ${emojis.King_Coin}`, true)
       .addField("Sequência", `**${streak}** ${streak === 1 ? "dia" : "dias"}`, true)
       .setFooter(ee.footertext, ee.footericon);
+
+    if (usedShields) {
+      embed.addField("Sequência protegida", `Você usou **${usedShields}** ${usedShields === 1 ? "proteção" : "proteções"}. Restam **${updated.streakShields || 0}**.`, false);
+    }
 
     await message.reply({ embeds: [embed] });
     return announceProgress(message);

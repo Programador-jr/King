@@ -28,7 +28,7 @@ module.exports = {
           })))
           .addField(
             "Cassino hoje",
-            `${today?.casinoRounds || 0} de ${maxRoundsPerDay} rodadas\nLucro de ${coins(Math.max(0, today?.casinoProfit || 0))}, com limite de ${coins(maxProfitPerDay)}`
+            `${today?.casinoRounds || 0} de ${maxRoundsPerDay + (today?.extraRounds || 0)} rodadas\nLucro de ${coins(Math.max(0, today?.casinoProfit || 0))}, com limite de ${coins(maxProfitPerDay)}`
           )
           .setFooter(ee.footertext, ee.footericon)
       ]

@@ -9,16 +9,27 @@ const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { calculateMultiplier } = require("../commands/Cassino/minas");
 const { endCasinoSession, registerCasinoSession } = require("../handlers/casinoUtils");
 const { dayKey, getCasinoLimitReached, questsOfDay } = require("../handlers/economyProgress");
-const { buyItem, parseItem } = require("../handlers/shop");
+const { deliverGlobal, parseKind } = require("../handlers/globalShop");
+const { buyItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
 
 const GUILD_ID = "123456789012345678";
+const ROLE = { isGlobal: false, number: 1 };
+const GLOBAL = { isGlobal: true, number: 1 };
 const lean = (value) => ({ lean: async () => value });
 let state;
 
 // Uma carteira, um item e as compras em memória, com as mesmas condições dos filtros do código.
 Object.assign(UserCoins, {
   findOneAndUpdate: ({ coins }, { $inc }) => lean(state.coins >= coins.$gte ? { coins: (state.coins += $inc.coins) } : null),
-  updateOne: async (_filter, { $inc }) => { state.coins += $inc.coins; },
+  updateOne: async ({ userId }, { $inc = {}, $set }) => {
+    if (userId === "vendedor") {
+      if (state.payFails) throw new Error("banco fora do ar");
+      state.sellerCoins += $inc.coins;
+      return;
+    }
+    state.coins += $inc.coins || 0;
+    Object.assign(state.profile, $set, $inc.streakShields && { streakShields: $inc.streakShields });
+  },
 });
 Object.assign(ShopItem, {
   findOne: () => lean(state.item && { ...state.item }),
@@ -30,6 +41,7 @@ Object.assign(ShopItem, {
 });
 Object.assign(ShopPurchase, {
   create: async (data) => { const record = { ...data, _id: state.purchases.length }; state.purchases.push(record); return record; },
+  exists: async ({ itemNumber }) => state.purchases.some((item) => item.itemNumber === itemNumber),
   deleteOne: async ({ _id }) => { state.purchases = state.purchases.filter((item) => item._id !== _id); },
 });
 
@@ -53,6 +65,7 @@ function createMember({ id = "membro", highest = 5, permissions = PermissionsBit
       cache: owned,
       highest: { comparePositionTo: (role) => highest - role.position },
       add: async (roleId) => { if (state.addFails) throw new Error("Missing Permissions"); owned.set(roleId, {}); },
+      remove: async (roleId) => { owned.delete(roleId); },
     },
   };
 }
@@ -60,36 +73,89 @@ function createMember({ id = "membro", highest = 5, permissions = PermissionsBit
 const client = { settings: { get: () => null } };
 
 beforeEach(() => {
-  state = { coins: 100, purchases: [], addFails: false, item: { _id: 1, number: 1, name: "VIP", price: 60, roleId: "vip", stock: 2 } };
+  state = {
+    coins: 100, sellerCoins: 0, profile: {}, purchases: [], addFails: false, payFails: false,
+    item: { _id: 1, guildId: GUILD_ID, number: 1, name: "VIP", price: 60, roleId: "vip", sellerId: "vendedor", stock: 2 },
+  };
 });
 
 test("a compra desconta o preço, baixa o estoque e entrega o cargo", async () => {
   const member = createMember();
-  assert.equal((await buyItem(client, member, 1)).balance, 40);
+  assert.equal((await buyItem(client, member, ROLE)).balance, 40);
   assert.ok(member.roles.cache.has("vip"));
   assert.equal(state.item.stock, 1);
+  assert.equal(state.sellerCoins, 60);
   assert.equal(state.purchases.length, 1);
-  assert.match((await buyItem(client, member, 1)).error, /já tem este cargo/);
+  assert.match((await buyItem(client, member, ROLE)).error, /já tem este cargo/);
   assert.equal(state.coins, 40);
 });
 
 test("se o cargo não puder ser entregue, tudo é devolvido", async (t) => {
   t.mock.method(console, "error", () => {});
   state.addFails = true;
-  assert.match((await buyItem(client, createMember(), 1)).error, /foram devolvidas/);
-  assert.deepEqual([state.coins, state.item.stock, state.purchases.length], [100, 2, 0]);
+  assert.match((await buyItem(client, createMember(), ROLE)).error, /foram devolvidas/);
+  assert.deepEqual([state.coins, state.item.stock, state.purchases.length, state.sellerCoins], [100, 2, 0, 0]);
+});
+
+test("se quem vendeu não puder ser pago, o cargo sai e tudo é devolvido", async (t) => {
+  t.mock.method(console, "error", () => {});
+  state.payFails = true;
+  const member = createMember();
+  assert.match((await buyItem(client, member, ROLE)).error, /foram devolvidas/);
+  assert.equal(member.roles.cache.size, 0);
+  assert.deepEqual([state.coins, state.item.stock, state.purchases.length, state.sellerCoins], [100, 2, 0, 0]);
+});
+
+test("ninguém compra o próprio cargo", async () => {
+  assert.match((await buyItem(client, createMember({ id: "vendedor" }), ROLE)).error, /voltariam para você/);
+  assert.equal(state.coins, 100);
+});
+
+test("um título global é equipado na compra e não é vendido duas vezes", async () => {
+  state.item = { _id: 2, guildId: "global", number: 1, name: "Lenda", price: 30, kind: "title", stock: null, sellerId: null, roleId: null };
+  const member = createMember();
+  assert.equal((await buyItem(client, member, GLOBAL)).balance, 70);
+  assert.equal(state.profile.title.name, "Lenda");
+  assert.match((await buyItem(client, member, GLOBAL)).error, /já tem este item/);
+  assert.equal(state.coins, 70);
+  assert.equal(member.roles.cache.size, 0);
+});
+
+test("a proteção de sequência entra na carteira", async () => {
+  await deliverGlobal("membro", { kind: "streakShield", amount: 3 });
+  assert.equal(state.profile.streakShields, 3);
+  await assert.rejects(async () => deliverGlobal("membro", { kind: "outro" }), /desconhecido/);
+});
+
+test("os códigos separam a loja global da loja do servidor", () => {
+  assert.deepEqual(parseItemCode("3"), { isGlobal: false, number: 3 });
+  assert.deepEqual(parseItemCode("#g12"), { isGlobal: true, number: 12 });
+  for (const text of ["", "G", "abc", "3x", "1234567", null]) assert.equal(parseItemCode(text), null);
+  assert.equal(itemCode({ guildId: "global", number: 2 }), "G2");
+  assert.equal(itemCode({ guildId: GUILD_ID, number: 2 }), "2");
+});
+
+test("itens globais inválidos são recusados", () => {
+  const body = { name: "Item", price: "10" };
+  assert.equal(parseGlobalItem("title", body).item.kind, "title");
+  assert.equal(parseGlobalItem("casinoRounds", { ...body, amount: "20" }).item.amount, 20);
+  assert.ok(parseGlobalItem("title", { ...body, price: "0" }).error);
+  for (const kind of ["", "constructor", "cargo"]) assert.ok(parseGlobalItem(kind, body).error, kind);
+  for (const amount of ["", "0", "-1", "1.5", "9999"]) assert.ok(parseKind("casinoRounds", { amount }).error, amount);
+  for (const emoji of ["", "a", "1", "<script>", "👑 a"]) assert.ok(parseKind("badge", { emoji }).error, emoji);
+  for (const emoji of ["👑", "🇧🇷", "👨‍👩‍👧", "<:king:123456789012345678>"]) assert.equal(parseKind("badge", { emoji }).fields.emoji, emoji);
 });
 
 test("sem saldo, sem estoque ou no meio de uma rodada, nada é cobrado", async () => {
   state.coins = 59;
-  assert.match((await buyItem(client, createMember(), 1)).error, /Saldo insuficiente/);
+  assert.match((await buyItem(client, createMember(), ROLE)).error, /Saldo insuficiente/);
   assert.equal(state.item.stock, 2);
   state.coins = 100;
   state.item.stock = 0;
-  assert.match((await buyItem(client, createMember(), 1)).error, /esgotado/);
+  assert.match((await buyItem(client, createMember(), ROLE)).error, /esgotado/);
   state.item.stock = null;
   registerCasinoSession("membro", "blackjack");
-  assert.match((await buyItem(client, createMember(), 1)).error, /Termine sua rodada/);
+  assert.match((await buyItem(client, createMember(), ROLE)).error, /Termine sua rodada/);
   endCasinoSession("membro");
   assert.equal(state.coins, 100);
 });
@@ -97,14 +163,14 @@ test("sem saldo, sem estoque ou no meio de uma rodada, nada é cobrado", async (
 test("dois cliques juntos compram uma vez só", async () => {
   state.coins = 1000;
   const member = createMember();
-  const results = await Promise.all([buyItem(client, member, 1), buyItem(client, member, 1)]);
+  const results = await Promise.all([buyItem(client, member, ROLE), buyItem(client, member, ROLE)]);
   assert.equal(results.filter(({ error }) => !error).length, 1);
   assert.equal(state.coins, 940);
 });
 
 test("um cargo que ganhou poderes depois de anunciado deixa de ser vendido", async () => {
   state.item.roleId = "mod";
-  assert.match((await buyItem(client, createMember(), 1)).error, /moderação/);
+  assert.match((await buyItem(client, createMember(), ROLE)).error, /moderação/);
   assert.equal(state.coins, 100);
 });
 
@@ -112,14 +178,14 @@ test("o painel só aceita cargos que quem configura poderia entregar", () => {
   const member = createMember();
   const parse = (roleId, seller = member) => parseItem(member.guild, seller, { name: "Item", price: "10", roleId });
   assert.equal(parse("vip").item.roleId, "vip");
-  for (const roleId of ["mod", "preso", "alto", GUILD_ID, "inexistente"]) assert.ok(parse(roleId).error, roleId);
+  for (const roleId of ["mod", "preso", "alto", GUILD_ID, "inexistente", ""]) assert.ok(parse(roleId).error, roleId);
   assert.ok(parse("vip", createMember({ permissions: PermissionsBitField.Flags.ManageGuild })).error);
   assert.equal(parse("alto", createMember({ id: "dono" })).item.roleId, "alto");
 });
 
 test("preço e estoque inválidos são recusados", () => {
   const { guild, ...member } = createMember();
-  const parse = (body) => parseItem(guild, member, { name: "Item", price: "10", ...body });
+  const parse = (body) => parseItem(guild, member, { name: "Item", price: "10", roleId: "vip", ...body });
   assert.equal(parse({ stock: "" }).item.stock, null);
   assert.equal(parse({ stock: "0" }).item.stock, 0);
   for (const body of [{ price: "0" }, { price: "-5" }, { price: "1.5" }, { price: "1e3" }, { price: "" }, { stock: "-1" }, { name: " " }]) {
@@ -147,6 +213,8 @@ test("o limite do cassino vale por rodadas e por lucro", async () => {
   assert.equal(await check(null), null);
   assert.equal(await check({ casinoRounds: maxRoundsPerDay - 1, casinoProfit: maxProfitPerDay - 1 }), null);
   assert.equal(await check({ casinoRounds: maxRoundsPerDay, casinoProfit: 0 }), "rounds");
+  assert.equal(await check({ casinoRounds: maxRoundsPerDay, extraRounds: 10, casinoProfit: 0 }), null);
+  assert.equal(await check({ casinoRounds: maxRoundsPerDay + 10, extraRounds: 10, casinoProfit: 0 }), "rounds");
   assert.equal(await check({ casinoRounds: 1, casinoProfit: maxProfitPerDay }), "profit");
 });
 

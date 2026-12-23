@@ -2,6 +2,7 @@ const Discord = require("discord.js");
 const ee = require("../../botconfig/embed.json");
 const emojis = require("../../botconfig/emojis.json");
 const UserCoins = require("../../databases/kingcoin");
+const { decorateName } = require("../../handlers/globalShop");
 
 module.exports = {
   name: "balance",
@@ -18,6 +19,7 @@ module.exports = {
       .setColor(ee.color)
       .setAuthor(`${user.tag}`, user.displayAvatarURL({ dynamic: true, size: 2048 }))
       .setTitle(`Saldo de King Coins`)
+      .setDescription(decorateName(userData, user.username))
       .addField("Saldo Atual", `**${userData.coins.toLocaleString()}** ${emojis.King_Coin}`, true)
       .addField("Total Ganho", `**${userData.totalEarned.toLocaleString()}** ${emojis.King_Coin}`, true)
       .setFooter(ee.footertext, ee.footericon);

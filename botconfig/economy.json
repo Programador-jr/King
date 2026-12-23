@@ -1,6 +1,6 @@
 {
   "timeZone": "America/Sao_Paulo",
-  "casino": { "maxRoundsPerDay": 100, "maxProfitPerDay": 250000 },
+  "casino": { "maxRoundsPerDay": 100, "maxExtraRoundsPerDay": 100, "maxProfitPerDay": 250000 },
   "questsPerDay": 3,
   "quests": [
     { "id": "daily", "name": "Resgate a recompensa diária", "counter": "dailyClaims", "goal": 1, "reward": 50 },

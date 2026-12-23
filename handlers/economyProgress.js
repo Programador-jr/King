@@ -33,6 +33,13 @@ const addToday = (userId, day, counters) => retryOnDuplicate(() => EconomyDaily.
   { upsert: true, returnDocument: "after" },
 ).lean());
 
+/** Rodadas extras de hoje. Passando do limite, o filtro não acha o documento e o índice único recusa outro. */
+const addExtraRounds = (userId, amount) => retryOnDuplicate(() => EconomyDaily.updateOne(
+  { userId, day: dayKey(), extraRounds: { $not: { $gt: economy.casino.maxExtraRoundsPerDay - amount } } },
+  { $inc: { extraRounds: amount }, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * DAY_MS) } },
+  { upsert: true },
+));
+
 /** Marca antes de pagar: dois eventos juntos nunca pagam a mesma missão duas vezes. */
 async function payQuests(today) {
   const paid = [];
@@ -104,7 +111,7 @@ const recordCasinoRound = (userId, { game, outcome, netChange = 0 }) => {
 async function getCasinoLimitReached(userId) {
   const today = await getToday(userId);
   if (!today) return null;
-  if (today.casinoRounds >= economy.casino.maxRoundsPerDay) return "rounds";
+  if (today.casinoRounds >= economy.casino.maxRoundsPerDay + (today.extraRounds || 0)) return "rounds";
   return today.casinoProfit >= economy.casino.maxProfitPerDay ? "profit" : null;
 }
 
@@ -123,6 +130,7 @@ async function announceRewards(channel, userId, rewards) {
 }
 
 module.exports = {
+  addExtraRounds,
   announceRewards,
   coins,
   dayKey,

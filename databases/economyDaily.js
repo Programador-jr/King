@@ -8,6 +8,7 @@ const economyDailySchema = new mongoose.Schema({
   day: { type: String, required: true },
   dailyClaims: counter,
   casinoRounds: counter,
+  extraRounds: counter,
   casinoWins: counter,
   casinoProfit: counter,
   blackjackRounds: counter,

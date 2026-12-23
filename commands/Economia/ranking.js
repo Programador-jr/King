@@ -2,6 +2,7 @@ const Discord = require("discord.js");
 const ee = require("../../botconfig/embed.json");
 const emojis = require("../../botconfig/emojis.json");
 const UserCoins = require("../../databases/kingcoin");
+const { decorateName } = require("../../handlers/globalShop");
 
 module.exports = {
   name: "ranking",
@@ -41,7 +42,7 @@ module.exports = {
       const rank = medals[i] || `#${i + 1}`;
       const discordUser = await client.users.fetch(user.userId).catch(() => null);
       const username = discordUser ? discordUser.tag : `Unknown (${user.userId})`;
-      globalDescription += `${rank} **${username}** — ${user.coins.toLocaleString()} ${emojis.King_Coin}\n`;
+      globalDescription += `${rank} ${decorateName(user, username)} — ${user.coins.toLocaleString()} ${emojis.King_Coin}\n`;
     }
 
     let localDescription = "";
@@ -50,7 +51,7 @@ module.exports = {
       const rank = medals[i] || `#${i + 1}`;
       const discordUser = await client.users.fetch(user.userId).catch(() => null);
       const username = discordUser ? discordUser.tag : `Unknown (${user.userId})`;
-      localDescription += `${rank} **${username}** — ${user.coins.toLocaleString()} ${emojis.King_Coin}\n`;
+      localDescription += `${rank} ${decorateName(user, username)} — ${user.coins.toLocaleString()} ${emojis.King_Coin}\n`;
     }
 
     const currentUserData = await UserCoins.findOne({ userId: message.author.id });

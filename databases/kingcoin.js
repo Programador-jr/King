@@ -27,6 +27,11 @@ const userCoinsSchema = new mongoose.Schema({
     quests: { type: Number, default: 0 },
     songs: { type: Number, default: 0 }
   },
+  // Título e emblema equipados: { number, name, emoji }.
+  title: { type: Object, default: null },
+  badge: { type: Object, default: null },
+  // Cada proteção cobre um dia sem resgatar a recompensa diária.
+  streakShields: { type: Number, default: 0 },
   achievements: {
     type: [String],
     default: []

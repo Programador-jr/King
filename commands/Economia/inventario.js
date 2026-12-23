@@ -1,26 +1,37 @@
 const { MessageEmbed } = require("discord.js");
 const ee = require("../../botconfig/embed.json");
+const UserCoins = require("../../databases/kingcoin");
+const { KINDS, listCosmetics } = require("../../handlers/globalShop");
 const { listInventory } = require("../../handlers/shop");
 
 module.exports = {
   name: "inventario",
   category: "Economia",
-  description: "Mostra o que você comprou na loja deste servidor.",
+  description: "Mostra seus itens globais e os cargos comprados neste servidor.",
   aliases: ["inventory", "compras"],
   usage: "inventario",
   cooldown: 3,
   run: async (client, message) => {
-    const items = await listInventory(message.guild.id, message.author.id);
-    return message.reply({
-      embeds: [
-        new MessageEmbed()
-          .setColor(ee.color)
-          .setTitle(`Compras de ${message.author.username}`)
-          .setDescription(items.length
-            ? items.map((item) => `**${item.amount}x** ${item._id.name} (última <t:${Math.floor(new Date(item.lastAt).getTime() / 1000)}:d>)`).join("\n")
-            : "Você ainda não comprou nada neste servidor.")
-          .setFooter(ee.footertext, ee.footericon)
-      ]
+    const userId = message.author.id;
+    const [user, cosmetics, roles] = await Promise.all([
+      UserCoins.findOne({ userId }).lean(),
+      listCosmetics(userId),
+      listInventory(message.guild.id, userId)
+    ]);
+    const cosmeticLines = cosmetics.map(({ itemNumber, kind, name, emoji }) => {
+      const equipped = user?.[KINDS[kind].slot]?.number === itemNumber;
+      return `\`G${itemNumber}\` ${KINDS[kind].label}: ${emoji ? `${emoji} ` : ""}**${name}**${equipped ? " (equipado)" : ""}`;
     });
+    const roleLines = roles.map((item) => `**${item._id.name}** (comprado em <t:${Math.floor(new Date(item.lastAt).getTime() / 1000)}:d>)`);
+    const embed = new MessageEmbed()
+      .setColor(ee.color)
+      .setTitle(`Inventário de ${message.author.username}`)
+      .setDescription(cosmeticLines.length
+        ? `${cosmeticLines.join("\n")}\n\nTroque com \`/economia equipar\` e o código.`
+        : "Você ainda não tem títulos nem emblemas. Veja a `/economia loja`.")
+      .addField("Proteções de sequência", String(user?.streakShields || 0))
+      .setFooter(ee.footertext, ee.footericon);
+    if (roleLines.length) embed.addField("Cargos comprados neste servidor", roleLines.join("\n").slice(0, 1024));
+    return message.reply({ embeds: [embed] });
   }
 };

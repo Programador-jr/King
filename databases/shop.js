@@ -6,7 +6,13 @@ const shopItemSchema = new mongoose.Schema({
   name: { type: String, required: true },
   description: { type: String, default: "" },
   price: { type: Number, required: true, min: 1 },
+  // Cargos: quem cadastrou recebe as moedas.
   roleId: { type: String, default: null },
+  sellerId: { type: String, default: null },
+  // Itens globais: tipo e o que ele entrega (veja handlers/globalShop.js).
+  kind: { type: String, default: null },
+  emoji: { type: String, default: null },
+  amount: { type: Number, default: null },
   // null = sem limite de unidades.
   stock: { type: Number, default: null }
 }, {
@@ -21,7 +27,10 @@ const shopPurchaseSchema = new mongoose.Schema({
   itemNumber: { type: Number, required: true },
   name: { type: String, required: true },
   price: { type: Number, required: true },
-  roleId: { type: String, default: null }
+  roleId: { type: String, default: null },
+  sellerId: { type: String, default: null },
+  kind: { type: String, default: null },
+  emoji: { type: String, default: null }
 }, {
   timestamps: true
 });
