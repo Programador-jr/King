@@ -32,6 +32,7 @@ const {
   getDashboardPort,
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
+  isDashboardCallbackAuto,
 } = require("../handlers/dashboardConfig");
 const { createDashboardAudit, presentAuditEntries } = require("./auditLog");
 const { createStatusProvider, formatUptime } = require("./status");
@@ -96,7 +97,7 @@ module.exports = client => {
     const httpPort = getDashboardPort(settings);
     const resolvedDomain = getDashboardBaseUrl(settings) || `http://127.0.0.1:${httpPort}`;
     const resolvedCallback = getDashboardCallbackUrl(settings) || `${resolvedDomain}/callback`;
-    const isLocalCallback = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/i.test(resolvedCallback);
+    const followsRequestHost = isDashboardCallbackAuto(settings) || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/i.test(resolvedCallback);
     console.log(`[dashboard] OAuth callback URL: ${resolvedCallback}`);
 
     const getRequestProtocol = (req) => {
@@ -106,7 +107,7 @@ module.exports = client => {
 
     const resolveCallbackForRequest = (req) => {
       if (!req) return resolvedCallback;
-      if (!isLocalCallback) return resolvedCallback;
+      if (!followsRequestHost) return resolvedCallback;
       const protocol = getRequestProtocol(req);
       const host = req.get("host");
       if (!host) return resolvedCallback;

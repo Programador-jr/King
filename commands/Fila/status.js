@@ -10,7 +10,8 @@ const {
 	check_if_dj
 } = require("../../handlers/functions")
 
-const dashboardBaseUrl = getDashboardBaseUrl() || `http://127.0.0.1:${getDashboardPort()}`;
+// Calculado a cada uso: com o dominio em "auto", o IP pode mudar com o bot ligado.
+const currentDashboardUrl = () => getDashboardBaseUrl() || `http://127.0.0.1:${getDashboardPort()}`;
 module.exports = {
 	name: "status", //the command name for the Slash Command
 
@@ -81,7 +82,7 @@ module.exports = {
 				else djs.join(", ");
 				let newTrack = newQueue.songs[0];
 				let embed = new MessageEmbed().setColor(ee.color)
-					.setDescription(`Veja a [fila no **DASHBOARD** ao vivo!](${dashboardBaseUrl}/queue/${newQueue.id})`)
+					.setDescription(`Veja a [fila no **DASHBOARD** ao vivo!](${currentDashboardUrl()}/queue/${newQueue.id})`)
 					.addField(`💡 Requerido por:`, `>>> ${newTrack.user}`, true)
 					.addField(`⏱️ Duração:`, `>>> \`${newQueue.formattedCurrentTime} / ${newTrack.formattedDuration}\``, true)
 					.addField(`🌐 Fila:`, `>>> \`${newQueue.songs.length} música(s)\`\n\`${newQueue.formattedDuration}\``, true)

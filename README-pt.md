@@ -177,8 +177,10 @@ SPOTIFY_CLIENT_SECRET=SEU_SPOTIFY_CLIENT_SECRET
 # ============================================
 DASHBOARD_CLIENT_ID=SEU_DISCORD_CLIENT_ID
 DASHBOARD_CLIENT_SECRET=SEU_DISCORD_CLIENT_SECRET
-DASHBOARD_DOMAIN=http://localhost:5000
-DASHBOARD_CALLBACK=http://localhost:5000/callback
+# auto = IP atual desta maquina na rede; ou informe uma URL fixa, como https://bot.exemplo.com
+# Cada endereco usado no login precisa estar em OAuth2 > Redirects no portal do Discord
+DASHBOARD_DOMAIN=auto
+DASHBOARD_CALLBACK=auto
 DASHBOARD_SESSION_SECRET=SUBSTITUA_PELA_CHAVE_GERADA
 # Gere com: openssl rand -hex 48
 # Descomente somente se estiver atrás de um proxy reverso confiável

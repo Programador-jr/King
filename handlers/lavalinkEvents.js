@@ -54,7 +54,8 @@ const { getDashboardBaseUrl, getDashboardPort } = require("./dashboardConfig");
 let songEditInterval = null;
 
 const MAX_EMBED_LYRICS = 3900;
-const dashboardBaseUrl = getDashboardBaseUrl() || `http://127.0.0.1:${getDashboardPort()}`;
+// Calculado a cada uso: com o dominio em "auto", o IP pode mudar com o bot ligado.
+const currentDashboardUrl = () => getDashboardBaseUrl() || `http://127.0.0.1:${getDashboardPort()}`;
 
 const safeSlug = (value) =>
   String(value || "lyrics")
@@ -356,7 +357,7 @@ module.exports = (client) => {
         var embed = new MessageEmbed()
             .setColor(ee.color)
             .setAuthor(`${currentSong.info?.title || "Musica"}`, "https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/disc2.gif", currentSong.info?.uri)
-            .setDescription(`Veja a [fila no **DASHBOARD** ao vivo!](${dashboardBaseUrl}/queue/${player.guildId})`)
+            .setDescription(`Veja a [fila no **DASHBOARD** ao vivo!](${currentDashboardUrl()}/queue/${player.guildId})`)
             .setThumbnail(currentSong.info?.artworkUrl || currentSong.info?.thumbnail || ee.footericon)
             .setFooter(` ${currentSong.info?.requester?.tag || "Desconhecido"}\nA MUSICA ACABOU!`, currentSong.info?.requester?.displayAvatarURL?.({ dynamic: true }) || ee.footericon);
         
@@ -469,7 +470,7 @@ module.exports = (client) => {
     const formattedDuration = newTrack.formattedDuration || client.lavalink.formatDuration(duration);
     
     var embed = new MessageEmbed().setColor(ee.color)
-      .setDescription(`Veja a [fila no ** DASHBOARD ** ao vivo!](${dashboardBaseUrl}/queue/${newQueue.id})`)
+      .setDescription(`Veja a [fila no ** DASHBOARD ** ao vivo!](${currentDashboardUrl()}/queue/${newQueue.id})`)
       .addField(`<:required:893938878380122122> Requerido por:`, `>>> ${newQueue.songs[0]?.user?.tag || "Desconhecido"}`, true)
       .addField(`<:duration:893938822386163723> Duracao:`, `>>> \`${formattedCurrentTime} / ${formattedDuration}\``, true)
       .addField(`<:queue:893912259535966238> Fila:`, `>>> \`${newQueue.songs.length} musica(s)\``, true)

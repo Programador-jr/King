@@ -1,4 +1,7 @@
+const os = require("node:os");
 const dashboardSettings = require("../dashboard/settings.json");
+
+const DOMAIN_KEYS = ["DASHBOARD_DOMAIN", "WEB_URL", "PUBLIC_URL", "APP_URL", "RENDER_EXTERNAL_URL"];
 
 const trim = (value) => String(value ?? "").trim();
 const hasProtocol = (value) => /^[a-z][a-z0-9+.-]*:\/\//i.test(value);
@@ -29,6 +32,27 @@ const toPort = (value, fallback) => {
   return fallback;
 };
 
+// Adaptadores de VPN, Docker e maquinas virtuais: o endereco deles nao serve para outros aparelhos da rede.
+const VIRTUAL_INTERFACE = /docker|^br-|^veth|vethernet|wsl|hyper-v|virtualbox|vbox|vmware|vmnet|virbr|tailscale|zerotier|hamachi|radmin|wireguard|^wg\d|^tun|^tap|^utun|vpn|loopback/i;
+
+const rankPrivateIp = (address) => {
+  if (address.startsWith("192.168.")) return 0;
+  if (address.startsWith("10.")) return 1;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(address)) return 2;
+  return 3;
+};
+
+/** IPv4 desta maquina na rede local, ou "" quando ela esta sem rede. */
+const getLocalNetworkIp = (interfaces = os.networkInterfaces()) => {
+  const candidates = Object.entries(interfaces).flatMap(([name, addresses]) => (addresses || [])
+    .filter((entry) => entry.family === "IPv4" && !entry.internal && !entry.address.startsWith("169.254."))
+    .map(({ address }) => ({ address, virtual: VIRTUAL_INTERFACE.test(name) })));
+  candidates.sort((a, b) => a.virtual - b.virtual || rankPrivateIp(a.address) - rankPrivateIp(b.address));
+  return candidates[0]?.address || "";
+};
+
+const isAuto = (value) => trim(value).toLowerCase() === "auto";
+
 const getDashboardPort = (settings = dashboardSettings) => {
   const envPort = readFirstEnv(["DASHBOARD_PORT", "PORT"]);
   const settingsPort = settings?.config?.http?.port;
@@ -36,16 +60,31 @@ const getDashboardPort = (settings = dashboardSettings) => {
 };
 
 const getDashboardBaseUrl = (settings = dashboardSettings) => {
-  const envDomain = readFirstEnv(["DASHBOARD_DOMAIN", "WEB_URL", "PUBLIC_URL", "APP_URL", "RENDER_EXTERNAL_URL"]);
+  const envDomain = readFirstEnv(DOMAIN_KEYS);
   const settingsDomain = trim(settings?.website?.domain);
   const raw = envDomain || settingsDomain;
+  if (isAuto(raw)) {
+    const port = getDashboardPort(settings);
+    return `http://${getLocalNetworkIp() || "127.0.0.1"}${port === 80 ? "" : `:${port}`}`;
+  }
   if (isPlaceholder(raw)) return "";
   const fallbackProtocol = trim(process.env.DASHBOARD_PROTOCOL) || "http";
   return ensureProtocol(raw, fallbackProtocol);
 };
 
+const getExplicitCallback = (settings) => {
+  const callback = readFirstEnv(["DASHBOARD_CALLBACK"]) || trim(settings?.config?.callback);
+  return isAuto(callback) ? "" : callback;
+};
+
+/** Sem callback fixo e com o dominio em "auto", o callback acompanha o endereco aberto no navegador. */
+const isDashboardCallbackAuto = (settings = dashboardSettings) => {
+  const domain = readFirstEnv(DOMAIN_KEYS) || settings?.website?.domain;
+  return isPlaceholder(getExplicitCallback(settings)) && isAuto(domain);
+};
+
 const getDashboardCallbackUrl = (settings = dashboardSettings) => {
-  const explicitCallback = readFirstEnv(["DASHBOARD_CALLBACK"]) || trim(settings?.config?.callback);
+  const explicitCallback = getExplicitCallback(settings);
   const fallbackProtocol = trim(process.env.DASHBOARD_PROTOCOL) || "http";
   if (!isPlaceholder(explicitCallback)) {
     return ensureProtocol(explicitCallback, fallbackProtocol);
@@ -66,4 +105,6 @@ module.exports = {
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
   getDashboardSupportUrl,
+  getLocalNetworkIp,
+  isDashboardCallbackAuto,
 };
