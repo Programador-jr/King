@@ -10,8 +10,8 @@ const { calculateMultiplier } = require("../commands/Cassino/minas");
 const { endCasinoSession, registerCasinoSession } = require("../handlers/casinoUtils");
 const { dayKey, getCasinoLimitReached, questsOfDay } = require("../handlers/economyProgress");
 const { deliverGlobal, parseKind } = require("../handlers/globalShop");
-const { getDailyGoals } = require("../handlers/profile");
-const { buyItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
+const { getAvatarSpot, getDailyGoals } = require("../handlers/profile");
+const { buyItem, createItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
 
 const GUILD_ID = "123456789012345678";
 const ROLE = { isGlobal: false, number: 1 };
@@ -128,6 +128,30 @@ test("um banner comprado vai para o perfil com a imagem", async () => {
   const { error } = await buyItem(client, { id: "membro", user: { id: "membro", tag: "membro" } }, GLOBAL);
   assert.equal(error, undefined);
   assert.equal(state.profile.banner.image, "/banners/aurora.svg");
+});
+
+test("a loja global não tem limite, e o comando divide a lista sem perder itens", async (t) => {
+  const items = Array.from({ length: 200 }, (_, index) => ({ guildId: "global", number: index + 1, kind: "banner", name: `Banner ${index + 1} ${"x".repeat(35)}`, price: 1000, stock: null }));
+  t.mock.method(ShopItem, "find", ({ guildId }) => ({ sort: () => lean(guildId === "global" ? items : Array(25).fill({ ...items[0], guildId })) }));
+  t.mock.method(ShopPurchase, "findOne", () => ({ sort: () => lean(null) }));
+  t.mock.method(ShopItem, "create", async (item) => ({ toObject: () => item }));
+  assert.equal((await createItem("global", { name: "Mais um" })).number, 201);
+  assert.equal(await createItem(GUILD_ID, { name: "Mais um" }), null);
+
+  const sent = [];
+  const send = async (message) => { sent.push(message.embeds.map((embed) => embed.toJSON())); };
+  await require("../commands/Economia/loja").run(client, { guild: { id: GUILD_ID, name: "Reino" }, reply: send, channel: { send } });
+  for (const embeds of sent) assert.ok(embeds.reduce((sum, embed) => sum + embed.description.length, 0) <= 5800);
+  const text = sent.flat().map((embed) => embed.description).join("\n");
+  for (const { number, name } of items) assert.ok(text.includes(`\`G${number}\` ${name}: **1.000**`), name);
+});
+
+test("os banners épicos emolduram a foto", () => {
+  const image = "/banners/epico-cripta.webp";
+  assert.equal(parseKind("banner", { image }).fields.image, image);
+  assert.ok(getAvatarSpot(image).size > 0);
+  assert.equal(getAvatarSpot("/banners/aurora.svg"), null);
+  assert.equal(getAvatarSpot(undefined), null);
 });
 
 test("as metas do perfil não passam do total e as já pagas aparecem concluídas", async (t) => {

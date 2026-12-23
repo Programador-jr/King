@@ -4,6 +4,9 @@ const UserCoins = require("../../databases/kingcoin");
 const { KINDS, listCosmetics } = require("../../handlers/globalShop");
 const { listInventory } = require("../../handlers/shop");
 
+/** Cabe na descrição do embed mesmo com nomes longos; o painel mostra todos. */
+const MAX_LINES = 25;
+
 module.exports = {
   name: "inventario",
   category: "Economia",
@@ -27,7 +30,7 @@ module.exports = {
       .setColor(ee.color)
       .setTitle(`Inventário de ${message.author.username}`)
       .setDescription(cosmeticLines.length
-        ? `${cosmeticLines.join("\n")}\n\nTroque com \`/economia equipar\` e o código.`
+        ? `${cosmeticLines.slice(0, MAX_LINES).join("\n")}${cosmeticLines.length > MAX_LINES ? `\nE mais ${cosmeticLines.length - MAX_LINES}, no seu perfil do painel.` : ""}\n\nTroque com \`/economia equipar\` e o código.`
         : "Você ainda não tem títulos, emblemas nem banners. Veja a `/economia loja`.")
       .addField("Proteções de sequência", String(user?.streakShields || 0))
       .setFooter(ee.footertext, ee.footericon);

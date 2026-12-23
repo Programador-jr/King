@@ -1,5 +1,9 @@
 <%
   const banners = items.filter((item) => item.kind === 'banner');
+  const bannerGroups = [
+    ['Banners épicos', 'Emolduram a sua foto, o seu nome, o saldo e a posição', banners.filter((item) => item.epic), 'is-epic'],
+    ['Banners', 'Ficam no topo do seu perfil', banners.filter((item) => !item.epic), ''],
+  ].filter(([, , list]) => list.length);
   const groups = [
     ['Títulos', 'Aparecem com o seu nome no saldo e no ranking', items.filter((item) => item.kind === 'title')],
     ['Emblemas', 'Ficam ao lado do seu nome', items.filter((item) => item.kind === 'badge')],
@@ -28,12 +32,12 @@
 
 <% if (!items.length) { %><section class="profile-card"><h2>Loja global</h2><p class="profile-hint">Nenhum item global à venda no momento.</p></section><% } %>
 
-<% if (banners.length) { %>
+<% bannerGroups.forEach(([name, hint, list, style]) => { %>
   <section class="profile-section">
-    <h2>Banners</h2>
-    <p class="profile-hint">Ficam no topo do seu perfil</p>
-    <ul class="profile-banners">
-      <% banners.forEach((item) => { %>
+    <h2><%= name %></h2>
+    <p class="profile-hint"><%= hint %></p>
+    <ul class="profile-banners <%= style %>">
+      <% list.forEach((item) => { %>
         <li>
           <img src="<%= item.image %>" alt="" loading="lazy">
           <div><strong><%= item.name %></strong><% if (item.description) { %><p><%= item.description %></p><% } %><% buyForm(item) %></div>
@@ -41,7 +45,7 @@
       <% }) %>
     </ul>
   </section>
-<% } %>
+<% }) %>
 
 <div class="profile-columns">
   <% groups.forEach(([name, hint, list]) => { %>

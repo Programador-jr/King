@@ -38,7 +38,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
     const renderShop = async (req, res, data) => res.render("shop", {
       req, user: req.user, bot: getBotData(client), websiteInfo, BotConfig,
       Permissions: PermissionFlagsBits, callback: resolveCallbackForRequest(req),
-      items: await listItems(res.locals.shopId), maxItems: MAX_ITEMS, base: res.locals.shopUrl,
+      items: await listItems(res.locals.shopId), maxItems: res.locals.shopId === GLOBAL_SHOP ? Infinity : MAX_ITEMS, base: res.locals.shopUrl,
       guild: null, kinds: null, roles: [], channels: [], logChannelId: "", ...data,
     });
 

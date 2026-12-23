@@ -27,7 +27,7 @@
     <%- include('header'); -%>
 
     <main class="dashboard-page profile-page">
-      <header class="profile-head <%= page === 'overview' ? '' : 'is-compact' %>">
+      <header class="profile-head <%= page === 'overview' ? '' : 'is-compact' %> <%= avatarSpot ? 'is-epic' : '' %>" <% if (avatarSpot) { %>style="--avatar-x: <%= avatarSpot.x %>; --avatar-y: <%= avatarSpot.y %>; --avatar-size: <%= avatarSpot.size %>"<% } %>>
         <img class="profile-banner" src="<%= wallet?.banner?.image || '/banners/padrao.svg' %>" alt="">
         <div class="profile-id">
           <img class="profile-avatar" src="<%= person.avatar %>" alt="">
@@ -42,6 +42,7 @@
             <strong><i class="fas fa-coins" aria-hidden="true"></i> <%= format(coins) %></strong>
             <span>King Coins</span>
           </div>
+          <% if (avatarSpot) { %><div class="profile-place-plate"><strong><i class="fas fa-trophy" aria-hidden="true"></i> <%= format(profile.position) %>º</strong> <span>no ranking</span></div><% } %>
         </div>
       </header>
 

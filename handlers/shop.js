@@ -7,6 +7,7 @@ const { coins } = require("./economyProgress");
 const { GLOBAL_SHOP, deliverGlobal, findGlobalProblem, parseKind } = require("./globalShop");
 const { payCoins, refundCoins, spendCoins } = require("./wallet");
 
+/** Só para os cargos de cada servidor: a loja global não tem limite. */
 const MAX_ITEMS = 25;
 const MAX_PRICE = 1_000_000_000;
 const MAX_STOCK = 1_000_000;
@@ -78,11 +79,11 @@ const listItems = (guildId) => ShopItem.find({ guildId }).sort({ number: 1 }).le
 const deleteItem = (guildId, number) => ShopItem.deleteOne({ guildId, number });
 const updateItem = (guildId, number, item) => ShopItem.findOneAndUpdate({ guildId, number }, { $set: item }, { returnDocument: "after" }).lean();
 
-/** Devolve o item criado, ou null quando a loja está cheia. */
+/** Devolve o item criado, ou null quando a loja do servidor está cheia. */
 async function createItem(guildId, item) {
   for (let attempt = 0; ; attempt += 1) {
     const items = await listItems(guildId);
-    if (items.length >= MAX_ITEMS) return null;
+    if (guildId !== GLOBAL_SHOP && items.length >= MAX_ITEMS) return null;
     // Um número já comprado nunca volta a ser usado: é por ele que se sabe quem tem o quê.
     const lastSold = await ShopPurchase.findOne({ guildId }).sort({ itemNumber: -1 }).lean();
     try {

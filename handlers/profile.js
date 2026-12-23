@@ -6,6 +6,18 @@ const { getToday, questsOfDay } = require("./economyProgress");
 
 const RANKING_SIZE = 25;
 const MEMBERS_TIMEOUT_MS = 8000;
+/**
+ * Os banners épicos são molduras de 1264 x 480 com um círculo para a foto, um painel para o nome e duas placas.
+ * Só o círculo muda entre as artes: centro e diâmetro, em pixels da imagem.
+ */
+const EPIC_BANNER = /^\/banners\/epico-/;
+const AVATAR_SPOT = { x: 236, y: 244, size: 250 };
+const AVATAR_SPOTS = {
+  "/banners/epico-ametista.webp": { x: 237, y: 250, size: 250 },
+  "/banners/epico-cibernetico.webp": { x: 240, y: 256, size: 318 },
+};
+const isEpicBanner = (image) => EPIC_BANNER.test(image || "");
+const getAvatarSpot = (image) => (isEpicBanner(image) ? AVATAR_SPOTS[image] || AVATAR_SPOT : null);
 
 /** Posição de quem tem este saldo; memberIds restringe a um servidor. */
 const findPosition = async (coins, memberIds) => 1 + await UserCoins.countDocuments({
@@ -72,5 +84,6 @@ const listGuildsWithRoles = async (guilds) => {
 const listBoughtRoles = (userId) => ShopPurchase.find({ userId, roleId: { $ne: null } }).sort({ createdAt: -1 }).limit(50).lean();
 
 module.exports = {
-  getDailyGoals, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
+  getAvatarSpot, getDailyGoals, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
+  isEpicBanner,
 };

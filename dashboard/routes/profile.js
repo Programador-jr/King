@@ -3,7 +3,7 @@ const { getBotBan } = require("../../handlers/devUtils");
 const { recordProgress } = require("../../handlers/economyProgress");
 const { GLOBAL_SHOP, KINDS, describeKind, listCosmetics, toggleEquipped } = require("../../handlers/globalShop");
 const {
-  getDailyGoals, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
+  getAvatarSpot, getDailyGoals, getPublicProfile, getRanking, isEpicBanner, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
 } = require("../../handlers/profile");
 const { buyItem, findRoleProblem, itemCode, listItems, parseItemCode } = require("../../handlers/shop");
 const { getBotData } = require("../viewData");
@@ -22,7 +22,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
     };
     const render = (req, res, page, data) => res.render("profile", {
       req, user: req.user, bot: getBotData(client), websiteInfo, callback: resolveCallbackForRequest(req),
-      page, isOwner: true, format: (value) => Number(value || 0).toLocaleString("pt-BR"), ...data,
+      page, isOwner: true, avatarSpot: getAvatarSpot(data.profile.wallet?.banner?.image), format: (value) => Number(value || 0).toLocaleString("pt-BR"), ...data,
     });
     const withErrors = (handler) => (req, res, next) => handler(req, res).catch(next);
     /** Volta para uma página do perfil com um aviso, que o cabeçalho mostra. */
@@ -62,7 +62,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       const owned = new Set(cosmetics.map(({ itemNumber }) => itemNumber));
       return render(req, res, "shop", {
         ...header, guilds, guild, kinds: KINDS,
-        items: items.map((item) => ({ ...item, code: itemCode(item), details: describeKind(item), owned: owned.has(item.number), equipped: isEquipped(header.profile.wallet, item.kind, item.number) })),
+        items: items.map((item) => ({ ...item, code: itemCode(item), epic: isEpicBanner(item.image), details: describeKind(item), owned: owned.has(item.number), equipped: isEquipped(header.profile.wallet, item.kind, item.number) })),
         roles: guild ? (await listItems(guild.id)).map((item) => ({
           ...item,
           code: itemCode(item),

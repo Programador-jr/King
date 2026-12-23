@@ -8,11 +8,11 @@ const { addExtraRounds, getToday } = require("./economyProgress");
 const GLOBAL_SHOP = "global";
 /** O "slot" é onde o item equipado fica guardado na carteira da pessoa. */
 const KINDS = {
-  title: { label: "Título", slot: "title" },
-  badge: { label: "Emblema", slot: "badge" },
-  banner: { label: "Banner", slot: "banner" },
-  streakShield: { label: "Proteção de sequência", maxAmount: 30 },
-  casinoRounds: { label: "Rodadas extras no cassino", maxAmount: economy.casino.maxExtraRoundsPerDay },
+  title: { label: "Título", plural: "Títulos", slot: "title" },
+  badge: { label: "Emblema", plural: "Emblemas", slot: "badge" },
+  banner: { label: "Banner", plural: "Banners", slot: "banner" },
+  streakShield: { label: "Proteção de sequência", plural: "Proteções de sequência", maxAmount: 30 },
+  casinoRounds: { label: "Rodadas extras no cassino", plural: "Rodadas extras no cassino", maxAmount: economy.casino.maxExtraRoundsPerDay },
 };
 /** Os emblemas usam emoji no Discord e um ícone do Font Awesome no painel. */
 const BADGE_ICONS = {
@@ -20,7 +20,7 @@ const BADGE_ICONS = {
   heart: "Coração", dragon: "Dragão", ghost: "Fantasma", trophy: "Troféu", skull: "Caveira", cat: "Gato", leaf: "Folha",
 };
 /** Uma arte de dashboard/public/banners ou uma imagem externa. */
-const BANNER_IMAGE = /^(?:\/banners\/[\w-]{1,60}\.svg|https:\/\/[^\s"'<>\\]{4,300})$/;
+const BANNER_IMAGE = /^(?:\/banners\/[\w-]{1,60}\.(?:svg|webp)|https:\/\/[^\s"'<>\\]{4,300})$/;
 const EMOJI = /^(?:<a?:\w{2,32}:\d{17,20}>|[\p{Extended_Pictographic}\p{Regional_Indicator}](?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u200d|\ufe0f){0,12})$/u;
 
 /** Valida o que é próprio de cada tipo. Devolve { fields } ou { error }. */
