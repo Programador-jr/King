@@ -23,6 +23,12 @@ const userCoinsSchema = new mongoose.Schema({
     blackjackWins: { type: Number, default: 0 },
     casinoWins: { type: Number, default: 0 },
     dailyStreak: { type: Number, default: 0 },
+    // Partidas dos jogos sem aposta. As do cassino ficam em casino_history.
+    games: {
+      caraoucoroa: { type: Number, default: 0 },
+      jogodavelha: { type: Number, default: 0 },
+      ppt: { type: Number, default: 0 }
+    },
     musicMinutes: { type: Number, default: 0 },
     purchases: { type: Number, default: 0 },
     quests: { type: Number, default: 0 },

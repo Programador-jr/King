@@ -18,10 +18,20 @@
   </ul>
 <% } %>
 
+<%
+  const { games, casino } = activity;
+  const stats = profile.wallet?.stats;
+  const unlocked = profile.achievements.filter((item) => item.done).length;
+  const percent = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+%>
 <dl class="profile-stats">
+  <div><dt>King Coins</dt><dd><%= format(coins) %></dd></div>
   <div><dt>Posição global</dt><dd><%= profile.position ? `${format(profile.position)}º` : 'Sem posição' %></dd></div>
   <div><dt>Total ganho</dt><dd><%= format(profile.wallet?.totalEarned) %></dd></div>
-  <div><dt>Sequência diária</dt><dd><%= format(profile.wallet?.stats?.dailyStreak) %> <%= profile.wallet?.stats?.dailyStreak === 1 ? 'dia' : 'dias' %></dd></div>
+  <div><dt>Sequência diária</dt><dd><%= format(stats?.dailyStreak) %> <%= stats?.dailyStreak === 1 ? 'dia' : 'dias' %></dd></div>
+  <div><dt>Música ouvida</dt><dd><%= format(stats?.musicMinutes) %> min</dd></div>
+  <div><dt>Músicas pedidas</dt><dd><%= format(stats?.songs) %></dd></div>
+  <div><dt>Missões concluídas</dt><dd><%= format(stats?.quests) %></dd></div>
   <% if (isOwner) { %><div><dt>Proteções de sequência</dt><dd><%= format(profile.wallet?.streakShields) %></dd></div><% } %>
 </dl>
 
@@ -41,30 +51,61 @@
   <% } %>
 
   <section class="profile-card">
+    <h2>Jogos mais jogados</h2>
+    <% if (!games.length) { %><p class="profile-hint">Nenhuma partida registrada ainda.</p><% } %>
+    <ul class="profile-list">
+      <% games.forEach((game) => { %>
+        <li>
+          <i class="fas fa-<%= game.icon %> profile-list-icon" aria-hidden="true"></i>
+          <div>
+            <strong><%= game.label %></strong>
+            <div class="profile-progress"><progress max="<%= games[0].rounds %>" value="<%= game.rounds %>" aria-label="Partidas de <%= game.label %>"></progress></div>
+          </div>
+          <span class="profile-side"><strong><%= format(game.rounds) %></strong> <%= game.rounds === 1 ? 'partida' : 'partidas' %><% if (game.wins !== undefined) { %><br><%= percent(game.wins, game.rounds) %>% de vitórias<% } %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <section class="profile-card">
+    <h2>Cassino</h2>
+    <% if (!casino.rounds) { %><p class="profile-hint">Nenhuma rodada no cassino ainda.</p><% } else { %>
+      <dl class="profile-facts">
+        <div><dt>Rodadas</dt><dd><%= format(casino.rounds) %></dd></div>
+        <div><dt>Vitórias</dt><dd><%= format(casino.wins) %> (<%= percent(casino.wins, casino.rounds) %>%)</dd></div>
+        <div><dt>Total apostado</dt><dd><i class="fas fa-coins" aria-hidden="true"></i> <%= format(casino.bet) %></dd></div>
+        <div><dt>Maior ganho em uma rodada</dt><dd><i class="fas fa-coins" aria-hidden="true"></i> <%= format(casino.best) %></dd></div>
+        <div><dt><%= casino.net < 0 ? 'Prejuízo' : 'Lucro' %></dt><dd class="<%= casino.net < 0 ? 'is-loss' : 'is-gain' %>"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(Math.abs(casino.net)) %></dd></div>
+      </dl>
+    <% } %>
+  </section>
+
+  <section class="profile-card">
     <h2>Conquistas</h2>
+    <% if (profile.achievements.length) { %><p class="profile-hint"><%= unlocked %> de <%= profile.achievements.length %> concluídas</p><% } %>
     <% if (profile.achievements.length) { goalList(profile.achievements); } else { %>
       <p class="profile-hint">Resgate sua recompensa diária no Discord, com /economia daily, para começar.</p>
     <% } %>
   </section>
 
-  <% if (isOwner) { %>
-    <section class="profile-card">
-      <h2>Meus itens</h2>
-      <% if (!cosmetics.length) { %>
-        <p class="profile-hint">Você ainda não tem títulos, emblemas nem banners.</p>
-        <a class="btn-modern btn-modern-primary" href="/perfil/loja"><i class="fas fa-store" aria-hidden="true"></i> <span>Ver a loja</span></a>
-      <% } %>
-      <ul class="profile-list">
-        <% cosmetics.forEach((item) => { %>
-          <li>
-            <% if (item.image) { %><img class="profile-thumb" src="<%= item.image %>" alt=""><% } else if (item.kind === 'badge') { %><img class="profile-art" src="<%= badgeImage(item) %>" alt=""><% } else { %><i class="fas fa-font profile-list-icon" aria-hidden="true"></i><% } %>
-            <div><strong><%= item.name %></strong><span><%= kinds[item.kind].label %></span></div>
-            <%- include('equip', { item, number: item.itemNumber, origin: 'perfil' }) %>
-          </li>
-        <% }) %>
-      </ul>
-    </section>
+  <section class="profile-card">
+    <h2><%= isOwner ? 'Meus itens' : 'Emblemas, banners e títulos' %></h2>
+    <% if (!cosmetics.length) { %>
+      <p class="profile-hint"><%= isOwner ? 'Você ainda não tem títulos, emblemas nem banners.' : 'Nenhum item na coleção ainda.' %></p>
+      <% if (isOwner) { %><a class="btn-modern btn-modern-primary" href="/perfil/loja"><i class="fas fa-store" aria-hidden="true"></i> <span>Ver a loja</span></a><% } %>
+    <% } %>
+    <ul class="profile-list">
+      <% cosmetics.forEach((item) => { %>
+        <li>
+          <% if (item.image) { %><img class="profile-thumb" src="<%= item.image %>" alt=""><% } else if (item.kind === 'badge') { %><img class="profile-art" src="<%= badgeImage(item) %>" alt=""><% } else { %><i class="fas fa-font profile-list-icon" aria-hidden="true"></i><% } %>
+          <div><strong><%= item.name %></strong><span><%= kinds[item.kind].label %></span></div>
+          <% if (isOwner) { %><%- include('equip', { item, number: item.itemNumber, origin: 'perfil' }) %><% } else if (item.equipped) { %><span class="profile-side"><i class="fas fa-check" aria-hidden="true"></i> Em uso</span><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
 
+  <% if (isOwner) { %>
     <section class="profile-card">
       <h2>Cargos comprados</h2>
       <% if (!roles.length) { %><p class="profile-hint">Os cargos que você comprar em qualquer servidor aparecem aqui.</p><% } %>

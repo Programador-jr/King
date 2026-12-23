@@ -47,5 +47,6 @@ const casinoHistorySchema = new mongoose.Schema({
 });
 
 casinoHistorySchema.index({ guildId: 1, userId: 1, createdAt: -1 });
+casinoHistorySchema.index({ userId: 1, game: 1 });
 
 module.exports = mongoose.model("CasinoHistory", casinoHistorySchema, "casino_history");

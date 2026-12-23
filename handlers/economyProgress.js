@@ -98,6 +98,9 @@ async function recordProgress(userId, { today = {}, stats = {} } = {}) {
   return rewards;
 }
 
+/** Conta uma partida de um jogo sem aposta, para o perfil. */
+const recordGame = (userId, game) => recordProgress(userId, { stats: { [`games.${game}`]: 1 } });
+
 /** Paga os minutos de música até o limite do dia. Os minutos além dele ainda contam para missões e conquistas. */
 async function recordMusicMinutes(userId, minutes) {
   try {
@@ -159,6 +162,7 @@ module.exports = {
   getToday,
   questsOfDay,
   recordCasinoRound,
+  recordGame,
   recordMusicMinutes,
   recordProgress,
 };

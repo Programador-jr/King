@@ -6,6 +6,7 @@ const { PermissionsBitField } = require("discord.js");
 require("../handlers/discordCompat");
 const economy = require("../botconfig/economy.json");
 const EconomyDaily = require("../databases/economyDaily");
+const CasinoHistory = require("../databases/casinoHistory");
 const UserCoins = require("../databases/kingcoin");
 const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { calculateMultiplier } = require("../commands/Cassino/minas");
@@ -15,7 +16,7 @@ const { getAvatarSpot } = require("../handlers/banners");
 const { dayKey, getCasinoLimitReached, questsOfDay, recordMusicMinutes } = require("../handlers/economyProgress");
 const { SECTIONS, deliverGlobal, groupByRarity, parseKind, rarityOf } = require("../handlers/globalShop");
 const { listListeners } = require("../handlers/musicRewards");
-const { getDailyGoals } = require("../handlers/profile");
+const { getDailyGoals, getGameStats } = require("../handlers/profile");
 const { renderProfileCard, renderRanking } = require("../handlers/profileCard");
 const { buyItem, createItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
 
@@ -230,6 +231,21 @@ test("os cartões são desenhados com e sem carteira, moldura e emblema", async 
   // Uma imagem externa fora do ar não derruba o ranking.
   const broken = { ...wallet, banner: { image: "https://example.com/a.png" } };
   assert.ok(isWebp(await renderRanking({ title: "Ranking", subtitle: "1", rows: [{ name: "Rei", avatar, wallet, position: 1 }, { name: "Rei", avatar, wallet: broken, position: 2, isMe: true }] })));
+});
+
+test("os jogos mais jogados juntam o cassino e os jogos sem aposta", async (t) => {
+  let pipeline;
+  t.mock.method(CasinoHistory, "aggregate", async (stages) => {
+    pipeline = stages;
+    return [{ _id: "slots", rounds: 4, wins: 1, bet: 400, net: -150, best: 90 }, { _id: "minas", rounds: 10, wins: 6, bet: 900, net: 200, best: 300 }];
+  });
+  const { games, casino } = await getGameStats("membro", { stats: { games: { ppt: 7, jogodavelha: 0 } } });
+  assert.equal(pipeline[0].$match.userId, "membro");
+  assert.deepEqual(games.map(({ label, rounds, wins }) => [label, rounds, wins]), [["Minas", 10, 6], ["Pedra, papel e tesoura", 7, undefined], ["Caça-níqueis", 4, 1]]);
+  assert.deepEqual(casino, { rounds: 14, wins: 7, bet: 1300, net: 50, best: 300 });
+
+  t.mock.method(CasinoHistory, "aggregate", async () => []);
+  assert.deepEqual(await getGameStats("membro", null), { games: [], casino: { rounds: 0, wins: 0, bet: 0, net: 0, best: 0 } });
 });
 
 test("as metas do perfil não passam do total e as já pagas aparecem concluídas", async (t) => {

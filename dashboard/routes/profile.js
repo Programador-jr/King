@@ -6,7 +6,7 @@ const { badgeImage } = require("../../handlers/badges");
 const { getAvatarSpot } = require("../../handlers/banners");
 const { GLOBAL_SHOP, KINDS, SECTIONS, describeKind, groupByRarity, listCosmetics, toggleEquipped } = require("../../handlers/globalShop");
 const {
-  describePerson, getDailyGoals, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
+  describePerson, getDailyGoals, getGameStats, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
 } = require("../../handlers/profile");
 const { buyItem, findRoleProblem, itemCode, listItems, parseItemCode } = require("../../handlers/shop");
 const { getBotData } = require("../viewData");
@@ -49,7 +49,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       const { id } = req.user;
       const [header, goals, cosmetics, roles] = await Promise.all([loadHeader(id), getDailyGoals(id), listCosmetics(id), listBoughtRoles(id)]);
       return render(req, res, "overview", {
-        ...header, goals, kinds: KINDS,
+        ...header, goals, kinds: KINDS, activity: await getGameStats(id, header.profile.wallet),
         cosmetics: cosmetics.map((item) => ({ ...item, equipped: isEquipped(header.profile.wallet, item.kind, item.itemNumber) })),
         roles: roles.map((item) => {
           const guild = client.guilds.cache.get(item.guildId);
@@ -110,7 +110,11 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       if (id === req.user.id) return res.redirect("/perfil");
       const profile = /^\d{17,20}$/.test(id) ? await getPublicProfile(id) : null;
       if (!profile) return back(res, "/perfil/ranking", "error", "Este perfil não existe.");
-      return render(req, res, "overview", { person: await describePerson(client, id), profile, isOwner: false });
+      const [person, activity, cosmetics] = await Promise.all([describePerson(client, id), getGameStats(id, profile.wallet), listCosmetics(id)]);
+      return render(req, res, "overview", {
+        person, profile, activity, kinds: KINDS, isOwner: false,
+        cosmetics: cosmetics.map((item) => ({ ...item, equipped: isEquipped(profile.wallet, item.kind, item.itemNumber) })),
+      });
     }));
 
     router.post("/perfil/comprar", checkAuth, denyBanned, withFeedback("/perfil/loja", async (req, res) => {

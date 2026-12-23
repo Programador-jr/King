@@ -81,6 +81,15 @@
 .profile-price .fa-check { color: var(--ok); }
 .profile-list-icon { flex: none; width: 28px; color: var(--accent-soft); font-size: 1.2rem; text-align: center; }
 .profile-thumb { width: 88px; height: 34px; border-radius: 6px; object-fit: cover; }
+
+.profile-facts { margin: 8px 0 0; }
+.profile-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.profile-facts > div + div { border-top: 1px solid var(--panel-divider); }
+.profile-facts dt { color: var(--panel-copy-muted); font-weight: 400; }
+.profile-facts dd { margin: 0; color: var(--text-main); font-weight: 700; font-variant-numeric: tabular-nums; }
+.profile-facts .is-gain { color: var(--ok); }
+.profile-facts .is-loss { color: #ff8f87; }
+.profile-side strong { color: var(--text-main); }
 .profile-side { color: var(--panel-copy-muted); font-size: 0.9rem; text-align: right; }
 .profile-buy { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-left: auto !important; }
 .profile-price { color: var(--text-main); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
