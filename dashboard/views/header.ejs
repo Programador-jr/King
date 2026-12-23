@@ -142,7 +142,18 @@
 <!-- Celular: painel Explorar e barra inferior -->
 <div id="site-explore" class="site-explore" role="dialog" aria-modal="true" aria-labelledby="site-explore-title" tabindex="-1" hidden>
   <div class="site-explore-inner">
-    <h2 id="site-explore-title">Explorar</h2>
+    <div class="site-explore-top">
+      <h2 id="site-explore-title">Explorar</h2>
+      <div class="nav-theme">
+        <input id="site-explore-theme" class="theme-switch-input" type="checkbox" role="switch" aria-label="Alternar tema">
+        <label class="theme-switch-control" for="site-explore-theme" title="Alternar tema">
+          <span class="theme-switch-thumb" aria-hidden="true">
+            <i class="fas fa-moon theme-icon theme-icon-moon"></i>
+            <i class="fas fa-bolt theme-icon theme-icon-bolt"></i>
+          </span>
+        </label>
+      </div>
+    </div>
     <% exploreGroups.forEach((group) => { %>
       <section>
         <h3><%= group.title %></h3>
@@ -153,7 +164,6 @@
         </ul>
       </section>
     <% }) %>
-    <button type="button" id="site-explore-theme"><i class="fas fa-adjust" aria-hidden="true"></i><span>Trocar tema</span></button>
   </div>
 </div>
 
@@ -215,27 +225,25 @@
         document.body.classList.add('theme-' + finalTheme);
       }
 
-      const toggle = document.getElementById('theme-toggle');
-      const toggleLabel = document.querySelector('label[for="theme-toggle"]');
-
-      if (toggle) toggle.checked = finalTheme === 'king';
-
-      if (toggleLabel) {
-        toggleLabel.setAttribute('title', finalTheme === 'king' ? 'Mudar para Discord' : 'Mudar para King');
-      }
+      // Um interruptor no menu do topo e outro no painel Explorar
+      document.querySelectorAll('.theme-switch-input').forEach((toggle) => {
+        toggle.checked = finalTheme === 'king';
+      });
+      document.querySelectorAll('.theme-switch-control').forEach((control) => {
+        control.title = finalTheme === 'king' ? 'Mudar para Discord' : 'Mudar para King';
+      });
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       applyTheme(localStorage.getItem(THEME_KEY) || 'king');
 
-      const toggle = document.getElementById('theme-toggle');
-      if (toggle) {
+      document.querySelectorAll('.theme-switch-input').forEach((toggle) => {
         toggle.addEventListener('change', () => {
           const next = toggle.checked ? 'king' : 'discord';
           localStorage.setItem(THEME_KEY, next);
           applyTheme(next);
         });
-      }
+      });
 
       function ensureToastContainer() {
         let container = document.querySelector('.toast-container');
@@ -333,7 +341,6 @@
 
       exploreButton.addEventListener('click', () => setExplore(explore.hidden));
       explore.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setExplore(false, false)));
-      document.getElementById('site-explore-theme').addEventListener('click', () => toggle.click());
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') setExplore(false);
       });

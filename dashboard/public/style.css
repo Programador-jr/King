@@ -745,6 +745,13 @@ body.theme-discord .theme-switch-thumb .theme-icon-bolt {
     padding: 0;
   }
 
+  .site-explore-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+  }
+
   .site-explore h2 {
     margin: 0;
     color: var(--text-main);
@@ -767,7 +774,7 @@ body.theme-discord .theme-switch-thumb .theme-icon-bolt {
     list-style: none;
   }
 
-  .site-explore :is(a, button) {
+  .site-explore a {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -787,7 +794,7 @@ body.theme-discord .theme-switch-thumb .theme-icon-bolt {
     text-decoration: none;
   }
 
-  .site-explore i {
+  .site-explore a > i {
     flex: none;
     width: 24px;
     color: var(--accent-soft);
