@@ -5,6 +5,7 @@ const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { getBotData } = require("../viewData");
+const { setStay247 } = require("../../handlers/stay247");
 
 const DASHBOARD_HIDDEN_FILTERS = new Set(["custombassboost", "clear"]);
 const sanitizeDashboardFilters = (filtersInput) => {
@@ -82,6 +83,7 @@ module.exports = ({
         prefix: BotConfig.prefix,
         defaultvolume: 50,
         defaultautoplay: false,
+        stay247: false,
         defaultfilters: [],
         djroles: [],
         botchannel: [],
@@ -182,6 +184,12 @@ module.exports = ({
           await activeQueue.filters.clear().catch(() => {});
         }
       }
+
+      // Caixa desmarcada não é enviada pelo formulário, então ausência significa desligado.
+      const stay247 = req.body.stay247 === "on" || req.body.stay247 === "true";
+      await setStay247(client, guild.id, stay247).catch((error) => {
+        console.error("[dashboard] Falha ao sair do canal ao desligar o modo 24/7:", error?.message || error);
+      });
 
       const safeDjRoles = normalizeSettingsArray(req.body.djroles);
       client.settings.set(guild.id, safeDjRoles, "djroles");

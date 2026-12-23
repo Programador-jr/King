@@ -1,4 +1,6 @@
 /** Controles de reproducao. */
+const { toLavalinkData } = require("../playlistStore");
+
 module.exports = (Base) => class LavalinkPlayback extends Base {
     getTextChannelId(options) {
         if (!options) return null;
@@ -192,6 +194,23 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
         });
     }
 
+    /** Remonta faixas salvas sem nova busca. Faixas que o Lavalink recusar ficam de fora. */
+    buildSavedTracks(savedTracks, requester) {
+        const tracks = [];
+        for (const saved of savedTracks) {
+            try {
+                tracks.push(this.manager.utils.buildTrack(toLavalinkData(saved), requester));
+            } catch (error) {
+                this.log("warn", `Faixa salva invalida ignorada: ${this.shortError(error)}`);
+            }
+        }
+        return tracks;
+    }
+
+    async playSavedTracks(voiceChannel, savedTracks, options = {}) {
+        return this.play(voiceChannel, null, { ...options, savedTracks });
+    }
+
     async play(voiceChannel, query, options = {}) {
         if (!voiceChannel?.id) {
             throw new Error("Canal de voz invalido.");
@@ -209,7 +228,9 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
                 `Conectei ao canal de voz, mas o Discord nao enviou a sessao de voz completa para iniciar a reproducao. (${details})`,
             );
         }
-        const result = await this.searchTracks(player, query, requester);
+        const result = options.savedTracks
+            ? { loadType: "playlist", tracks: this.buildSavedTracks(options.savedTracks, requester) }
+            : await this.searchTracks(player, query, requester);
 
         if (!Array.isArray(result?.tracks) || result.tracks.length === 0) {
             throw new Error("Nenhuma musica encontrada.");

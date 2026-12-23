@@ -17,6 +17,10 @@ const guildSettingsSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  stay247: {
+    type: Boolean,
+    default: false
+  },
   defaultfilters: [{
     type: String
   }],

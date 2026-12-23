@@ -1,5 +1,6 @@
 const { MessageEmbed, ChannelType } = require("discord.js");
 const ee = require("../../botconfig/embed.json");
+const { isStay247 } = require("../../handlers/stay247");
 
 module.exports = async (client, oldState, newState) => {
     if (
@@ -47,7 +48,7 @@ module.exports = async (client, oldState, newState) => {
         const voiceChannel = botMember.voice.channel;
         const membersInChannel = voiceChannel.members.filter(m => !m.user.bot);
         
-        if (membersInChannel.size === 0) {
+        if (membersInChannel.size === 0 && !isStay247(client, guild.id)) {
             const queue = client.distube.getQueue(guild.id);
             const textChannel = queue?.textChannel;
             

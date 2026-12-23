@@ -11,6 +11,9 @@ const dirSetup = [{
 			"Folder": "Music", "CmdName": "music",
 			"CmdDescription": "Playing/Queuing Music"
 	},{
+			"Folder": "Playlist", "CmdName": "playlist",
+			"CmdDescription": "Playlists salvas suas e do servidor"
+	},{
 			"Folder": "Queue", "CmdName": "queue",
 			"CmdDescription": "Queue Commands"
 	},{

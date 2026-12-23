@@ -5,9 +5,7 @@ const {
 const config = require("../../botconfig/config.json");
 const ee = require("../../botconfig/embed.json");
 const settings = require("../../botconfig/settings.json");
-const {
-	check_if_dj
-} = require("../../handlers/functions")
+const { requestSkip } = require("../../handlers/skipVote");
 module.exports = {
 	name: "skip", //the command name for the Slash Command
 
@@ -71,13 +69,23 @@ module.exports = {
 						new MessageEmbed().setColor(ee.wrongcolor).setTitle(`${client.allEmojis.x} **Eu não estou tocando nada agora!**`)
 					],
 				})
-				if (check_if_dj(client, member, newQueue.songs[0])) {
+				const vote = requestSkip({ client, member, queue: newQueue });
+				if (vote.status === "no-next" || vote.status === "other-channel") {
 					return message.reply({
 						embeds: [new MessageEmbed()
 							.setColor(ee.wrongcolor)
 							.setFooter(ee.footertext, ee.footericon)
-							.setTitle(`${client.allEmojis.x} **Você não é um DJ e não é o Solicitante da musica!**`)
-							.setDescription(`**CARGO-DJ:**\n> ${check_if_dj(client, member, newQueue.songs[0])}`)
+							.setTitle(`${client.allEmojis.x} **${vote.status === "no-next" ? "Não há próxima música na fila." : "Entre no meu canal de voz para votar!"}**`)
+						],
+					});
+				}
+				if (vote.status === "voted" || vote.status === "repeated") {
+					return message.reply({
+						embeds: [new MessageEmbed()
+							.setColor(ee.color)
+							.setFooter(ee.footertext, ee.footericon)
+							.setTitle(`**${vote.status === "repeated" ? "Você já votou para pular" : "Voto para pular registrado"}: ${vote.votes}/${vote.needed}**`)
+							.setDescription("Quem mais estiver ouvindo pode votar com o mesmo comando ou com o botão de pular. DJs pulam sem votação.")
 						],
 					});
 				}
@@ -86,7 +94,7 @@ module.exports = {
 					embeds: [new MessageEmbed()
 					  .setColor(ee.color)
 					  .setTimestamp()
-					  .setTitle(`⏭ **Pulei para a próxima música!**`)
+					  .setTitle(vote.status === "passed" ? `⏭ **Votação aprovada (${vote.votes}/${vote.needed}). Pulei para a próxima música!**` : `⏭ **Pulei para a próxima música!**`)
 					  .setFooter(`Ação por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))]
 				})
 			} catch (e) {

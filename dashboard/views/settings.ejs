@@ -276,6 +276,25 @@
 
               <div class="settings-group">
                 <div class="settings-group-header">
+                  <i class="fas fa-clock"></i>
+                  <h5>Modo 24/7</h5>
+                </div>
+                <p class="form-helper">O bot continua no canal de voz mesmo com a fila vazia ou sem ninguém ouvindo.</p>
+                <div class="form-check form-switch modern-switch">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    role="switch"
+                    name="stay247"
+                    id="stay247"
+                    <%= bot.settings.get(guild.id, 'stay247') ? 'checked' : '' %>
+                  >
+                  <label class="form-check-label" for="stay247">Permanecer no canal</label>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-header">
                   <i class="fas fa-volume-up"></i>
                   <h5>Volume padrão</h5>
                 </div>
@@ -289,7 +308,7 @@
                   <i class="fas fa-user-tag"></i>
                   <h5>Cargos DJ</h5>
                 </div>
-                <p class="form-helper">Usuários com estes cargos podem usar comandos de controle de música/fila.</p>
+                <p class="form-helper">Só estes cargos, administradores e quem pediu a música podem pular, parar, limpar a fila ou mudar filtros. Os outros votam para pular. Sem nenhum cargo escolhido, todos podem controlar.</p>
                 <select class="form-select modern-select" multiple aria-label="DJ Roles" name="djroles">
                   <% const djroles = bot.settings.get(guild.id, 'djroles') || []; %>
                   <% guild.roles.cache.filter(role => !role.managed).sort((a, b) => b.rawPosition - a.rawPosition).forEach((role) => { %>

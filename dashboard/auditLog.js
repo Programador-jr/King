@@ -172,7 +172,7 @@ function createDashboardAudit({ getSettings, save, ignorePaths = ["/webhooks/top
 }
 
 const FIELD_LABELS = {
-  prefix: "Prefixo", defaultvolume: "Volume padrão", defaultautoplay: "Autoplay padrão", defaultfilters: "Filtros padrão",
+  prefix: "Prefixo", defaultvolume: "Volume padrão", defaultautoplay: "Autoplay padrão", stay247: "Modo 24/7", defaultfilters: "Filtros padrão",
   djroles: "Cargos de DJ", botchannel: "Canais do bot", musicChannels: "Canais de música", mixDefault: "Mix padrão",
   confessionChannel: "Canal de confissões", moderationRoles: "Cargos de moderação", moderationLogEnabled: "Log de moderação",
   moderationLogType: "Tipo do log de moderação", moderationLogChannelId: "Canal do log de moderação",

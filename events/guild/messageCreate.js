@@ -109,6 +109,7 @@ module.exports = async (client, message) => {
 client.settings.ensure(message.guild.id, {
       defaultvolume: 50,
       defaultautoplay: false,
+      stay247: false,
       defaultfilters: [],
       djroles: [],
       botchannel: [],

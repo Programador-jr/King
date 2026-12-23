@@ -19,6 +19,9 @@ const articles = [
     sections: [
       { title: "Comece a tocar", paragraphs: ["Entre primeiro em um canal de voz e depois pesquise uma música ou envie um link compatível. O King entra no seu canal para iniciar a reprodução."], commands: ["/play artista ou música", "kplay https://link-da-faixa"] },
       { title: "Controles principais", paragraphs: ["Use os comandos de reprodução para pular a faixa, encerrar a sessão, repetir a faixa atual ou consultar o que está tocando."], commands: ["/skip", "/stop", "/replay", "/nowplaying"] },
+      { title: "Votar para pular", paragraphs: ["Se o servidor tiver cargos de DJ, só DJs, administradores e quem pediu a música pulam direto. Os outros votam com o comando ou com o botão de pular, e a faixa é pulada quando mais da metade dos ouvintes do canal concorda."], commands: ["/music skip"] },
+      { title: "Playlists salvas", paragraphs: ["Crie playlists suas ou do servidor, adicione músicas ou links e toque tudo de uma vez. As playlists do servidor só podem ser alteradas por DJs ou por quem gerencia o servidor. Cada playlist guarda até 200 músicas."], commands: ["/playlist criar", "/playlist adicionar", "/playlist tocar", "/playlist listar", "/playlist remover"] },
+      { title: "Modo 24/7", paragraphs: ["Com o modo 24/7 ligado, o King continua no canal de voz mesmo com a fila vazia ou sem ouvintes. Quem gerencia o servidor liga e desliga pelo comando ou nas configurações de música do dashboard."], commands: ["/music 247"] },
       { title: "Se a música não começar", paragraphs: ["Confirme que você está conectado a um canal de voz e que o King tem permissão para conectar e falar. Se o bot estiver em outro canal, mova-se para o canal dele ou encerre a reprodução antes de tentar novamente."] },
     ],
   },

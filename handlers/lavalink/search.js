@@ -87,6 +87,18 @@ module.exports = (Base) => class LavalinkSearch extends Base {
         };
     }
 
+    /** Busca sem entrar em canal de voz. Texto devolve so a melhor opcao; link de playlist devolve todas. */
+    async findTracks(query, requester) {
+        const node = await this.ensureWorkingNode();
+        const result = await this.searchTracks(
+            { node, search: (...args) => node.search(...args) },
+            query,
+            requester,
+        );
+        const isPlaylist = String(result.loadType || "").toLowerCase() === "playlist";
+        return isPlaylist ? result.tracks : result.tracks.slice(0, 1);
+    }
+
     async searchTracks(player, query, requester) {
         // Normalize strings and legacy query objects without ever searching for "[object Object]".
         const queryOptions = query && typeof query === "object" && !Array.isArray(query)

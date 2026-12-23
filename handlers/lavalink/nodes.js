@@ -275,9 +275,7 @@ module.exports = (Base) => class LavalinkNodes extends Base {
                     autoSkip: true,
                     playerOptions: {
                         defaultSearchPlatform: "ytsearch",
-                        onEmptyQueue: {
-                            destroyAfterMs: 120000,
-                        },
+                        // Sem destroyAfterMs: o evento "finish" decide se o bot sai do canal (modo 24/7).
                     },
                     advancedOptions: {
                         enableDebugEvents: debugEnabled,
@@ -473,9 +471,7 @@ module.exports = (Base) => class LavalinkNodes extends Base {
                     autoSkip: true,
                     playerOptions: {
                         defaultSearchPlatform: "ytsearch",
-                        onEmptyQueue: {
-                            destroyAfterMs: 120000,
-                        },
+                        // Sem destroyAfterMs: o evento "finish" decide se o bot sai do canal (modo 24/7).
                     },
                     advancedOptions: {
                         enableDebugEvents: debugEnabled,

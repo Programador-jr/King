@@ -34,6 +34,7 @@ module.exports = async (client, interaction) => {
     prefix: client.config?.prefix,
     defaultvolume: 50,
     defaultautoplay: false,
+    stay247: false,
     defaultfilters: [],
     djroles: [],
     botchannel: [],
