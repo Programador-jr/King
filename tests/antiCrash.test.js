@@ -54,13 +54,15 @@ test("uncaught exceptions terminate with a redacted fatal log", () => {
   }
 });
 
-test("unhandled rejections terminate with a redacted fatal log", () => {
+test("unhandled rejections are logged redacted without terminating the process", () => {
   const result = runNode(`
     require('./handlers/antiCrash')();
     Promise.reject(new Error(${JSON.stringify(fatalError)}));
+    setTimeout(() => process.stdout.write('still-running'), 50);
   `);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /fatal unhandledRejection/);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "still-running");
+  assert.match(result.stderr, /unhandledRejection \(nao fatal\)/);
   assert.match(result.stderr, /\[REDACTED\]/);
   for (const secret of ["bearer-secret", "query-secret", "password", "url-secret", "db-secret"]) {
     assert.equal(result.stderr.includes(secret), false, `log leaked ${secret}`);

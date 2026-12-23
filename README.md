@@ -42,7 +42,6 @@ A powerful, feature-rich Discord bot with advanced moderation, music streaming, 
   - YouTube
   - Spotify
   - SoundCloud
-  - Custom yt-dlp integration
 - **Advanced queue management**
   - Play, skip, stop, pause, resume
   - Queue shuffle and loop (song/queue/none)
@@ -100,8 +99,7 @@ A powerful, feature-rich Discord bot with advanced moderation, music streaming, 
 | **Session Store** | express-session | v1.19.0 |
 | **Authentication** | Passport (Discord) | v0.7.0 |
 | **Security** | Helmet | v8.0.0 |
-| **Audio Processing** | libsodium-wrappers | v0.8.2 |
-| **Media Sources** | play-dl, youtubei.js, yt-dlp | Latest |
+| **Media Sources** | Lavalink, youtubei.js | Latest |
 
 ##  Installation
 
@@ -179,8 +177,10 @@ SPOTIFY_CLIENT_SECRET=YOUR_SPOTIFY_CLIENT_SECRET
 # ============================================
 DASHBOARD_CLIENT_ID=YOUR_DISCORD_CLIENT_ID
 DASHBOARD_CLIENT_SECRET=YOUR_DISCORD_CLIENT_SECRET
-DASHBOARD_DOMAIN=http://localhost:5000
-DASHBOARD_CALLBACK=http://localhost:5000/callback
+# auto = this machine's current LAN IP; or set a fixed URL such as https://bot.example.com
+# Every address used to log in must be listed under OAuth2 > Redirects in the Discord portal
+DASHBOARD_DOMAIN=auto
+DASHBOARD_CALLBACK=auto
 DASHBOARD_SESSION_SECRET=REPLACE_WITH_GENERATED_SECRET
 # Generate with: openssl rand -hex 48
 # Uncomment only when running behind one trusted reverse proxy
@@ -190,7 +190,6 @@ DASHBOARD_SESSION_SECRET=REPLACE_WITH_GENERATED_SECRET
 # MUSIC SOURCES (Optional)
 # ============================================
 VAGALUME_API_KEY=YOUR_VAGALUME_KEY_HERE
-YTDLP_PATH=/path/to/yt-dlp
 
 # ============================================
 # ENVIRONMENT

@@ -24,6 +24,7 @@ const BotBan = require("../databases/botBan");
 const UserCoins = require("../databases/kingcoin");
 const GuildAudit = require("../databases/guildAudit");
 const BotMetrics = require("../databases/botMetrics");
+const DashboardAudit = require("../databases/dashboardAudit");
 const GuildStats = require("../databases/infos");
 const CasinoHistory = require("../databases/casinoHistory");
 const { articles: docsArticles, categories: docsCategories } = require("./docsContent");
@@ -31,8 +32,14 @@ const {
   getDashboardPort,
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
+  getDashboardAddresses,
+  isDashboardCallbackAuto,
 } = require("../handlers/dashboardConfig");
-const { createDashboardSessionConfig } = require("./sessionConfig");
+const { createDashboardAudit, presentAuditEntries } = require("./auditLog");
+const { createStatusProvider, formatUptime } = require("./status");
+const { createDashboardRequestSecurity } = require("./requestSecurity");
+const { createTopggWebhook } = require("./topggWebhook");
+const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser } = require("./sessionConfig");
 
 const getBotData = (client) => ({
   avatar: client.user.displayAvatarURL({ size: 128 }),
@@ -91,7 +98,7 @@ module.exports = client => {
     const httpPort = getDashboardPort(settings);
     const resolvedDomain = getDashboardBaseUrl(settings) || `http://127.0.0.1:${httpPort}`;
     const resolvedCallback = getDashboardCallbackUrl(settings) || `${resolvedDomain}/callback`;
-    const isLocalCallback = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/i.test(resolvedCallback);
+    const followsRequestHost = isDashboardCallbackAuto(settings) || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/i.test(resolvedCallback);
     console.log(`[dashboard] OAuth callback URL: ${resolvedCallback}`);
 
     const getRequestProtocol = (req) => {
@@ -101,7 +108,7 @@ module.exports = client => {
 
     const resolveCallbackForRequest = (req) => {
       if (!req) return resolvedCallback;
-      if (!isLocalCallback) return resolvedCallback;
+      if (!followsRequestHost) return resolvedCallback;
       const protocol = getRequestProtocol(req);
       const host = req.get("host");
       if (!host) return resolvedCallback;
@@ -264,13 +271,16 @@ module.exports = client => {
     // We instantiate express app and the session store.
     const app = express();
     const httpApp = express();
+    const dashboardSecurity = createDashboardRequestSecurity({
+      production,
+      allowedOrigins: [resolvedDomain, resolvedCallback],
+    });
     const session = require(`express-session`);
-    const MemoryStore = require(`memorystore`)(session);
 
     /**
      * @INFO - Initial the Discord Login Setup!
      */
-    passport.serializeUser((user, done) => done(null, user));
+    passport.serializeUser((user, done) => done(null, toSessionUser(user)));
     passport.deserializeUser((obj, done) => done(null, obj));
     passport.use(new Strategy({
       clientID: dashboardClientId,
@@ -287,8 +297,9 @@ module.exports = client => {
      * @INFO - ADD A SESSION SAVER
      */
     if (sessionConfig.trustProxy) app.set("trust proxy", sessionConfig.trustProxy);
+    app.use(dashboardSecurity.securityHeaders);
     app.use(session({
-        store: new MemoryStore({ checkPeriod: 86400000 }),
+        store: createDashboardSessionStore({ maxAgeMs: sessionConfig.cookie.maxAge }),
         secret: sessionConfig.secret,
         resave: false,
         saveUninitialized: false,
@@ -308,15 +319,36 @@ module.exports = client => {
     app.set('views', path.join(__dirname, './views'))
 
 
-    //Those for app.use(s) are for the input of the post method (updateing settings)
-    app.use(express.json());
-    app.use(express.urlencoded({
-      extended: true
-    }));
+    // A ordem importa: limite antes de ler o corpo, e CSRF depois (o token dos formularios vem no corpo).
+    app.use(dashboardSecurity.requestRateLimit);
+    app.use(dashboardSecurity.jsonParser);
+    app.use(dashboardSecurity.urlencodedParser);
+    app.use(dashboardSecurity.sameOriginProtection);
+    app.use(dashboardSecurity.csrfProtection);
     app.use((req, res, next) => {
-      res.locals.isDevUser = Boolean(req?.isAuthenticated?.() && req?.user?.id && isDeveloper(req.user.id));
+      const isLoggedIn = Boolean(req?.isAuthenticated?.() && req?.user?.id);
+      res.locals.isDevUser = isLoggedIn && isDeveloper(req.user.id);
+      // So para quem esta logado: gerar o token grava a sessao, e visitantes nao precisam de uma no banco.
+      if (isLoggedIn && req.method === "GET") {
+        res.locals.csrfToken = dashboardSecurity.generateCsrfToken(req);
+      }
       next();
     });
+
+    app.use(createDashboardAudit({
+      getSettings: (guildId) => client.settings.get(guildId),
+      save: (entry) => DashboardAudit.create(entry),
+    }));
+
+    const getAuditEntries = async (filter, limit) => {
+      try {
+        const entries = await DashboardAudit.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+        return presentAuditEntries(entries, (guildId) => client.guilds.cache.get(guildId));
+      } catch (error) {
+        console.error("[dashboard][auditoria] Falha ao listar:", error?.message || error);
+        return [];
+      }
+    };
 
     // Serve only files from dashboard/public, with both legacy and /public URLs.
     require("./staticAssets")(app, express, __dirname);
@@ -496,6 +528,18 @@ module.exports = client => {
     });
 
 
+    const getStatus = createStatusProvider({ client, BotMetrics });
+    app.get("/status", async (req, res) => {
+      res.render("status", {
+        req,
+        user: req.isAuthenticated() ? req.user : null,
+        bot: getBotData(client),
+        status: await getStatus(),
+        formatUptime,
+      });
+    });
+    app.get("/api/status", async (_req, res) => res.json(await getStatus()));
+
     app.get("/termos", (req, res) => {
       res.render("termos", {
         req: req,
@@ -539,7 +583,8 @@ module.exports = client => {
 
 
     //Logout the user and move him back to the main page
-    app.get(`/logout`, function (req, res) {
+    // Somente POST, para que um link ou imagem em outro site nao consiga encerrar a sessao.
+    app.post(`/logout`, function (req, res) {
       req.logout((err) => {
         if (err) return res.status(500).send("Não foi possível encerrar a sessão.");
         if (!req.session) {
@@ -739,7 +784,8 @@ module.exports = client => {
         topCommands: topCommands || [],
         kcDistribution: kcDistribution || [],
         casinoStats: casinoStats || [],
-        performanceMetrics: performanceMetrics || {}
+        performanceMetrics: performanceMetrics || {},
+        auditEntries: await getAuditEntries({}, 50)
       });
     });
 
@@ -840,6 +886,7 @@ module.exports = client => {
 
       // We render template using the absolute path of the template and the merged default data with the additional data provided.
       res.render("settings", {
+          auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
           req: req,
           user: req.isAuthenticated() ? req.user : null,
           guild: client.guilds.cache.get(req.params.guildID),
@@ -987,6 +1034,7 @@ module.exports = client => {
       }
       // We render template using the absolute path of the template and the merged default data with the additional data provided.
       res.render("settings", {
+          auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
           req: req,
           user: req.isAuthenticated() ? req.user : null,
           guild: client.guilds.cache.get(req.params.guildID),
@@ -1036,7 +1084,7 @@ module.exports = client => {
         // Salvar no banco de dados
         client.settings.set(guild.id, defaultautoplay, "defaultautoplay");
 
-        // Aplicar Ã  fila ativa se existir
+        // Aplicar a fila ativa se existir
         const activeQueue = client.distube.getQueue(guild.id);
         if (activeQueue && typeof activeQueue.toggleAutoplay === 'function') {
           try {
@@ -2328,54 +2376,40 @@ module.exports = client => {
     /**
      * @TOP.GG WEBHOOK
      */
-    const Topgg = require("@top-gg/sdk");
-    const { handleVote, sendVoteLog, BASE_REWARD } = require("../handlers/voteReward");
+    const { handleVote, sendVoteLog } = require("../handlers/voteReward");
 
     const topggWebhookAuth = process.env.TOPGG_WEBHOOK_AUTH;
     if (topggWebhookAuth) {
-      const topggWebhook = new Topgg.Webhook(topggWebhookAuth);
+      const notifyVoter = async (result) => {
+        const discordUser = await client.users.fetch(result.userId).catch(() => null);
+        if (!discordUser) return;
+        const dmEmbed = new MessageEmbed()
+          .setImage("https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/Happy_So_Excited.gif")
+          .setColor(0x00BFFF)
+          .setTitle("Obrigado por votar! <a:1220364218398806106:1499561912051171449>")
+          .setDescription(`Você recebeu <:KC_20260417_123851_0000:1494754428572667944> **${result.reward}** King Coins como recompensa!\n\nObrigado pelo seu apoio!`)
+          .setFooter({ text: "King Bot" });
+        await discordUser.send({ embeds: [dmEmbed] }).catch((dmError) => {
+          console.log(`[TopGG] Erro ao enviar DM para ${result.userId}: ${dmError.message}`);
+        });
+      };
 
-      app.post("/webhooks/topgg", topggWebhook.listener(async (vote) => {
-        console.log(`[TopGG] Voto recebido de usuário: ${vote.user} | bot: ${vote.bot} | isWeekend: ${vote.isWeekend}`);
-
-        if (vote.type === "test") {
-          console.log("[TopGG] Teste de webhook recebido!");
-          return;
-        }
-
-        try {
-          const result = await handleVote(vote);
-
-          if (result.success) {
-            console.log(`[TopGG] Recompensa de ${result.reward} KC dada ao usuário ${vote.user} (weekend: ${result.isWeekend})`);
-
-            await sendVoteLog(client, result);
-
-            const discordUser = await client.users.fetch(vote.user).catch(() => null);
-            if (discordUser) {
-              try {
-                const dmEmbed = new MessageEmbed()
-                  .setImage("https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/Happy_So_Excited.gif")
-                  .setColor(0x00BFFF)
-                  .setTitle("Obrigado por votar! <a:1220364218398806106:1499561912051171449>")
-                  .setDescription(`Você recebeu <:KC_20260417_123851_0000:1494754428572667944> **${result.reward}** King Coins como recompensa!\n\nObrigado pelo seu apoio!`)
-                  .setFooter({ text: "King Bot" });
-                await discordUser.send({ embeds: [dmEmbed] });
-              } catch (dmError) {
-                console.log(`[TopGG] Erro ao enviar DM para ${vote.user}: ${dmError.message}`);
-              }
-            }
-          } else if (result.reason === "cooldown") {
-            console.log(`[TopGG] Usuário ${vote.user} ainda está em cooldown (${result.remainingHours}h restantes)`);
-          }
-        } catch (error) {
-          console.error("[TopGG] Erro ao processar voto:", error);
-        }
+      app.post("/webhooks/topgg", express.raw({ type: () => true, limit: dashboardSecurity.bodyLimit }), createTopggWebhook({
+        secret: topggWebhookAuth,
+        saveVote: handleVote,
+        afterVote: async (result) => {
+          if (!result.success) return;
+          await sendVoteLog(client, result);
+          await notifyVoter(result);
+        },
       }));
       console.log("[TopGG] Webhook configurado em /webhooks/topgg");
     } else {
       console.log("[TopGG] WEBHOOK DESATIVADO: TOPGG_WEBHOOK_AUTH não configurado no .env");
     }
+
+    // Precisa ficar depois de todas as rotas.
+    app.use(dashboardSecurity.errorHandler);
 
     /**
      * @START THE WEBSITE
@@ -2383,7 +2417,10 @@ module.exports = client => {
     //START THE WEBSITE ON THE DEFAULT PORT (80)
     const http = require(`http`).createServer(app);
     http.listen(httpPort, () => {
-        console.log(`[${websiteInfo.domain}]: HTTP-Website running on ${httpPort} port.`)
-        console.log(`[dashboard] OAuth callback: ${resolvedCallback}`)
+        console.log("[dashboard] Painel no ar. Acesse em:");
+        for (const { label, address } of getDashboardAddresses(settings)) {
+          console.log(`[dashboard]   ${label}: ${address}`);
+        }
     });
+    return http;
 }

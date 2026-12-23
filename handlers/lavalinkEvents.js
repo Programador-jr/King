@@ -49,12 +49,13 @@ const {
   check_if_dj
 } = require("./functions");
 const { getSongSearchData, getLyricsWithFallback } = require("./lyricsService");
-const { addSongPlayed, addMusicTime, addCommandUsed, addUserJoined } = require("../databases/mongodb");
+const { addSongPlayed } = require("../databases/mongodb");
 const { getDashboardBaseUrl, getDashboardPort } = require("./dashboardConfig");
 let songEditInterval = null;
 
 const MAX_EMBED_LYRICS = 3900;
-const dashboardBaseUrl = getDashboardBaseUrl() || `http://127.0.0.1:${getDashboardPort()}`;
+// Calculado a cada uso: com o dominio em "auto", o IP pode mudar com o bot ligado.
+const currentDashboardUrl = () => getDashboardBaseUrl() || `http://127.0.0.1:${getDashboardPort()}`;
 
 const safeSlug = (value) =>
   String(value || "lyrics")
@@ -119,6 +120,7 @@ module.exports = (client) => {
     try {
       const guild = client.guilds.cache.get(player.guildId);
       if (!guild) return;
+      void addSongPlayed(player.guildId, track);
       
       const queue = client.lavalink.getQueue(player.guildId);
       if (!queue || !queue.songs.length) return;
@@ -172,7 +174,7 @@ module.exports = (client) => {
               flags: 64
             });
           }
-          newQueue = liveQueue;
+          const newQueue = liveQueue;
           if(i.customId != `10` && check_if_dj(client, i.member, newQueue.songs[0])) {
             return replyAndDelete(i, {embeds: [new MessageEmbed()
               .setColor(ee.wrongcolor)
@@ -195,12 +197,8 @@ module.exports = (client) => {
               return replyAndDelete(i, { content: `${client.allEmojis.x} **Nao ha proxima musica na fila.**`, flags: 64 });
             }
             
-            try {
-              await client.lavalink.skip(i.guild.id);
-              replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
-            } catch (e) {
-              throw e;
-            }
+            await client.lavalink.skip(i.guild.id);
+            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
           if (i.customId == `2`) {
@@ -359,7 +357,7 @@ module.exports = (client) => {
         var embed = new MessageEmbed()
             .setColor(ee.color)
             .setAuthor(`${currentSong.info?.title || "Musica"}`, "https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/disc2.gif", currentSong.info?.uri)
-            .setDescription(`Veja a [fila no **DASHBOARD** ao vivo!](${dashboardBaseUrl}/queue/${player.guildId})`)
+            .setDescription(`Veja a [fila no **DASHBOARD** ao vivo!](${currentDashboardUrl()}/queue/${player.guildId})`)
             .setThumbnail(currentSong.info?.artworkUrl || currentSong.info?.thumbnail || ee.footericon)
             .setFooter(` ${currentSong.info?.requester?.tag || "Desconhecido"}\nA MUSICA ACABOU!`, currentSong.info?.requester?.displayAvatarURL?.({ dynamic: true }) || ee.footericon);
         
@@ -472,7 +470,7 @@ module.exports = (client) => {
     const formattedDuration = newTrack.formattedDuration || client.lavalink.formatDuration(duration);
     
     var embed = new MessageEmbed().setColor(ee.color)
-      .setDescription(`Veja a [fila no ** DASHBOARD ** ao vivo!](${dashboardBaseUrl}/queue/${newQueue.id})`)
+      .setDescription(`Veja a [fila no ** DASHBOARD ** ao vivo!](${currentDashboardUrl()}/queue/${newQueue.id})`)
       .addField(`<:required:893938878380122122> Requerido por:`, `>>> ${newQueue.songs[0]?.user?.tag || "Desconhecido"}`, true)
       .addField(`<:duration:893938822386163723> Duracao:`, `>>> \`${formattedCurrentTime} / ${formattedDuration}\``, true)
       .addField(`<:queue:893912259535966238> Fila:`, `>>> \`${newQueue.songs.length} musica(s)\``, true)

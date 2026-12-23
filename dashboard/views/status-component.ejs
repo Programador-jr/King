@@ -1,0 +1,30 @@
+<%
+  const dayState = (percent) => percent === null ? 'empty' : percent >= 99 ? 'up' : percent >= 95 ? 'partial' : 'down';
+  // Arredonda para baixo: 100% so aparece quando nao houve nenhuma queda.
+  const formatPercent = (percent) => `${(Math.floor(percent * 100) / 100).toLocaleString('pt-BR')}%`;
+  const formatDay = (day) => day.split('-').reverse().join('/');
+  const uptimeText = history.percent === null ? 'Coletando dados' : `${formatPercent(history.percent)} no ar`;
+%>
+<details class="status-component" id="status-<%= id %>">
+  <summary>
+    <span class="status-component-name"><i class="far fa-plus-square" aria-hidden="true"></i><i class="far fa-minus-square" aria-hidden="true"></i> <%= name %></span>
+    <span class="status-state status-state-<%= online ? 'operational' : 'outage' %>"><%= online ? 'Operacional' : 'Fora do ar' %></span>
+  </summary>
+  <dl class="status-details">
+    <% details.forEach(([label, value]) => { %>
+      <div><dt><%= label %></dt><dd><%= value %></dd></div>
+    <% }) %>
+  </dl>
+</details>
+<div class="status-bars" role="img" aria-label="<%= name %>, últimos 90 dias: <%= uptimeText %>">
+  <% history.days.forEach(({ day, percent, downMinutes }) => { %>
+    <span class="status-bar status-bar-<%= dayState(percent) %>" title="<%= formatDay(day) %>: <%= percent === null ? 'sem dados' : `${formatPercent(percent)} no ar${downMinutes ? `, ${formatUptime(downMinutes * 60)} fora` : ''}` %>"></span>
+  <% }) %>
+</div>
+<div class="status-scale">
+  <span class="status-scale-start"></span>
+  <span class="status-scale-line"></span>
+  <span><%= uptimeText %></span>
+  <span class="status-scale-line"></span>
+  <span>Hoje</span>
+</div>

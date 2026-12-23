@@ -19,8 +19,7 @@ test("declared Node.js minimum meets the locked runtime dependency requirements"
   const lockfile = require("../package-lock.json");
   const declared = minimumVersion(packageJson.engines.node);
   const runtimeDependencies = [
-    "node_modules/@discordjs/voice",
-    "node_modules/distube",
+    "node_modules/discord.js",
     "node_modules/mongoose",
     "node_modules/pretty-ms",
   ];

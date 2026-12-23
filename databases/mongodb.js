@@ -38,7 +38,7 @@ class MongoDBEnmap {
   }
 
   _normalizeDoc(guildId, doc = {}) {
-    return { _id: String(guildId), ...doc, _id: String(guildId) };
+    return { ...doc, _id: String(guildId) };
   }
 
   _saveSafe(guildId, data) {

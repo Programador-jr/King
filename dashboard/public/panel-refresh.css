@@ -1781,3 +1781,58 @@ body
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Auditoria do painel */
+.audit-list { list-style: none; margin: 0; padding: 0; max-height: 480px; overflow-y: auto; }
+.audit-entry { padding: 12px 0; border-bottom: 1px solid var(--panel-divider); color: var(--text-main); }
+.audit-entry:last-child { border-bottom: 0; }
+.audit-entry-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.audit-entry-head time, .audit-meta, .audit-empty { color: var(--text-soft); font-size: .88rem; }
+.audit-meta { margin: 4px 0 0; overflow-wrap: anywhere; }
+.audit-meta span { margin-left: 12px; }
+.audit-entry summary { margin-top: 6px; font-size: .88rem; cursor: pointer; }
+.audit-changes { margin: 8px 0 0; font-size: .88rem; }
+.audit-changes dt { font-weight: 600; overflow-wrap: anywhere; }
+.audit-changes dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.audit-before { color: var(--text-soft); text-decoration: line-through; }
+
+/* Pagina publica de status */
+.status-page { width: min(100% - 32px, 760px); margin: 0 auto; padding: 120px 0 64px; color: var(--text-main); }
+.status-page h1 { margin: 0 0 16px; font-size: 2rem; }
+.status-page h2 { margin: 32px 0 12px; font-size: 1.25rem; }
+.status-summary { display: flex; align-items: center; gap: 10px; margin: 0 0 24px; font-size: 1.1rem; font-weight: 600; }
+.status-operational i { color: var(--ok); }
+.status-degraded i { color: #f0b232; }
+.status-outage i { color: var(--danger-500); }
+.status-page .status-panel { width: 100%; max-width: none; margin: 0; padding: 0; border: 1px solid var(--panel-divider); border-radius: 12px; background: var(--panel-surface); }
+.status-row { padding: 20px; border-bottom: 1px solid var(--panel-divider); }
+.status-row:last-child { border-bottom: 0; }
+.status-component summary { display: flex; justify-content: space-between; gap: 16px; border-radius: 4px; cursor: pointer; list-style: none; }
+.status-component summary::-webkit-details-marker { display: none; }
+.status-component summary:focus-visible { outline: 3px solid var(--panel-focus); outline-offset: 4px; }
+.status-component-name { font-weight: 600; }
+.status-component-name i { width: 18px; color: var(--text-soft); }
+.status-component[open] .fa-plus-square, .status-component:not([open]) .fa-minus-square { display: none; }
+.status-state { flex-shrink: 0; color: var(--text-soft); }
+.status-state-operational, .status-state-reachable { color: var(--ok); }
+.status-state-degraded, .status-state-maintenance { color: #f0b232; }
+.status-state-outage { color: #ff8b8e; }
+.status-details, .status-services { margin: 12px 0 4px; padding: 0 0 0 22px; list-style: none; }
+.status-details > div, .status-services li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
+.status-details dt { font-weight: 400; color: var(--text-soft); }
+.status-details dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.status-bars { display: flex; gap: 2px; height: 34px; margin-top: 12px; }
+.status-bar { flex: 1; border-radius: 1px; background: rgba(255, 255, 255, .14); }
+.status-bar:hover { opacity: .7; }
+.status-bar-up { background: var(--ok); }
+.status-bar-partial { background: #f0b232; }
+.status-bar-down { background: var(--danger-500); }
+.status-scale { display: flex; align-items: center; gap: 12px; margin-top: 8px; color: var(--text-soft); font-size: .85rem; }
+.status-scale-start::before { content: "90 dias atrás"; }
+.status-scale-line { flex: 1; height: 1px; background: var(--panel-divider); }
+@media (max-width: 600px) {
+  .status-row { padding: 16px; }
+  .status-bar:nth-child(-n+60) { display: none; }
+  .status-scale-start::before { content: "30 dias atrás"; }
+}
+.status-updated { margin-top: 16px; color: var(--text-soft); font-size: .88rem; }

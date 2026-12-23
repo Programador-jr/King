@@ -8,58 +8,55 @@ const VOTE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const BASE_REWARD = parseInt(process.env.TOPGG_VOTE_REWARD) || 500;
 const LOG_CHANNEL_ID = process.env.TOPGG_VOTE_LOG_CHANNEL_ID;
 
-async function handleVote(vote) {
-  console.log("[VoteReward] Payload completo recebido:", JSON.stringify(vote, null, 2));
-
-  const { user, bot, isWeekend } = vote;
-
-  if (!user) {
-    console.log("[VoteReward] ERRO: vote.user está undefd. Vote payload:", vote);
-    return { success: false, reason: "invalid_payload", error: "user_undefmed" };
+/** Votos da v1 trazem um ID proprio; na v0 so o intervalo de 12h identifica um reenvio. */
+async function findBlockingVote({ voteId, userId }) {
+  if (voteId) {
+    return (await VoteReward.findOne({ voteId })) ? { reason: "duplicate" } : null;
   }
-
-  const userId = String(user);
-  const botId = String(bot || "");
-
-  console.log(`[VoteReward] Processando voto - userId: ${userId}, botId: ${botId}, isWeekend: ${isWeekend}`);
-
   const lastVote = await VoteReward.findOne({ userId }).sort({ votedAt: -1 });
+  if (!lastVote) return null;
+  const elapsed = Date.now() - new Date(lastVote.votedAt).getTime();
+  if (elapsed >= VOTE_COOLDOWN_MS) return null;
+  return { reason: "cooldown", remainingHours: Math.ceil((VOTE_COOLDOWN_MS - elapsed) / (1000 * 60 * 60)) };
+}
 
-  if (lastVote) {
-    const timeSinceLastVote = Date.now() - new Date(lastVote.votedAt).getTime();
-    if (timeSinceLastVote < VOTE_COOLDOWN_MS) {
-      const remainingHours = Math.ceil((VOTE_COOLDOWN_MS - timeSinceLastVote) / (1000 * 60 * 60));
-      console.log(`[VoteReward] Usuário ${userId} votou muito cedo. Faltam ${remainingHours}h`);
-      return { success: false, reason: "cooldown", remainingHours };
-    }
+/** Grava o voto e credita a recompensa uma unica vez. Lanca erro se o banco falhar, para o Top.gg reenviar. */
+async function handleVote({ voteId = null, userId, botId, isWeekend = false, votedAt = new Date() }) {
+  const blocked = await findBlockingVote({ voteId, userId });
+  if (blocked) {
+    console.log(`[VoteReward] Voto de ${userId} ignorado: ${blocked.reason}`);
+    return { success: false, ...blocked };
   }
 
-  const rewardAmount = isWeekend ? BASE_REWARD * 2 : BASE_REWARD;
+  const reward = isWeekend ? BASE_REWARD * 2 : BASE_REWARD;
   const weekendBonus = isWeekend ? BASE_REWARD : 0;
 
-  await VoteReward.create({
-    userId,
-    votedAt: new Date(),
-    isWeekend: isWeekend || false,
-    rewardGiven: rewardAmount,
-    botId
-  });
+  // O registro vem antes das moedas: o indice unico impede que dois envios simultaneos paguem duas vezes.
+  let record;
+  try {
+    record = await VoteReward.create({
+      ...(voteId && { voteId }),
+      userId,
+      votedAt,
+      isWeekend,
+      rewardGiven: reward,
+      botId,
+    });
+  } catch (error) {
+    if (error?.code === 11000) return { success: false, reason: "duplicate" };
+    throw error;
+  }
 
-  const userData = await UserCoins.findOneOrCreate(userId);
-  userData.coins += rewardAmount;
-  userData.totalEarned += rewardAmount;
-  await userData.save();
+  try {
+    await UserCoins.updateOne({ userId }, { $inc: { coins: reward, totalEarned: reward } }, { upsert: true });
+  } catch (error) {
+    // Sem isto o reenvio seria tratado como repetido e o usuario ficaria sem as moedas.
+    await VoteReward.deleteOne({ _id: record._id }).catch(() => {});
+    throw error;
+  }
 
-  console.log(`[VoteReward] Usuário ${userId} recebeu ${rewardAmount} King Coins! (isWeekend: ${isWeekend})`);
-
-  return { 
-    success: true, 
-    reward: rewardAmount, 
-    weekendBonus,
-    isWeekend,
-    userId,
-    botId 
-  };
+  console.log(`[VoteReward] Usuário ${userId} recebeu ${reward} King Coins! (isWeekend: ${isWeekend})`);
+  return { success: true, reward, weekendBonus, isWeekend, userId, botId };
 }
 
 async function sendVoteLog(client, voteResult) {
