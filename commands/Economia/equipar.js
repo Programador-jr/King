@@ -19,7 +19,7 @@ module.exports = {
       return message.reply({ embeds: [new MessageEmbed().setColor(ee.wrongcolor).setTitle(`${client.allEmojis.x} Nada foi alterado`).setDescription(result.error)] });
     }
     const { item, equipped } = result;
-    const place = item.kind === "banner" ? "no seu perfil do painel" : "no seu saldo nem no ranking";
+    const place = "no seu perfil nem no ranking";
     return message.reply({
       embeds: [
         new MessageEmbed()

@@ -23,6 +23,7 @@ const userCoinsSchema = new mongoose.Schema({
     blackjackWins: { type: Number, default: 0 },
     casinoWins: { type: Number, default: 0 },
     dailyStreak: { type: Number, default: 0 },
+    musicMinutes: { type: Number, default: 0 },
     purchases: { type: Number, default: 0 },
     quests: { type: Number, default: 0 },
     songs: { type: Number, default: 0 }

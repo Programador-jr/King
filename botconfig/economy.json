@@ -1,11 +1,13 @@
 {
   "timeZone": "America/Sao_Paulo",
   "casino": { "maxRoundsPerDay": 100, "maxExtraRoundsPerDay": 100, "maxProfitPerDay": 250000 },
+  "music": { "coinsPerMinute": 2, "maxMinutesPerDay": 120 },
   "questsPerDay": 3,
   "quests": [
     { "id": "daily", "name": "Resgate a recompensa diária", "counter": "dailyClaims", "goal": 1, "reward": 50 },
     { "id": "cassino_5", "name": "Jogue 5 rodadas no cassino", "counter": "casinoRounds", "goal": 5, "reward": 75 },
     { "id": "musicas_3", "name": "Peça 3 músicas", "counter": "songs", "goal": 3, "reward": 60 },
+    { "id": "ouvir_30", "name": "Ouça 30 minutos de música", "counter": "musicMinutes", "goal": 30, "reward": 75 },
     { "id": "voto", "name": "Vote no King no Top.gg", "counter": "votes", "goal": 1, "reward": 150 },
     { "id": "vitorias_2", "name": "Vença 2 rodadas no cassino", "counter": "casinoWins", "goal": 2, "reward": 100 },
     { "id": "blackjack_3", "name": "Jogue 3 rodadas de blackjack", "counter": "blackjackRounds", "goal": 3, "reward": 75 }
@@ -17,6 +19,7 @@
     { "id": "daily_30", "name": "Presença real", "description": "Resgate 30 recompensas diárias seguidas", "stat": "dailyStreak", "goal": 30, "reward": 1500 },
     { "id": "loja_1", "name": "Primeira compra", "description": "Compre um item em uma loja", "stat": "purchases", "goal": 1, "reward": 100 },
     { "id": "missoes_10", "name": "Missão dada", "description": "Complete 10 missões diárias", "stat": "quests", "goal": 10, "reward": 300 },
-    { "id": "musicas_100", "name": "Dono da festa", "description": "Tenha 100 músicas suas tocadas", "stat": "songs", "goal": 100, "reward": 300 }
+    { "id": "musicas_100", "name": "Dono da festa", "description": "Tenha 100 músicas suas tocadas", "stat": "songs", "goal": 100, "reward": 300 },
+    { "id": "ouvir_600", "name": "Ouvido real", "description": "Ouça 600 minutos de música com o King", "stat": "musicMinutes", "goal": 600, "reward": 500 }
   ]
 }

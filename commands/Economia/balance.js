@@ -1,29 +1,32 @@
-const Discord = require("discord.js");
+const { AttachmentBuilder, MessageEmbed } = require("discord.js");
 const ee = require("../../botconfig/embed.json");
-const emojis = require("../../botconfig/emojis.json");
 const UserCoins = require("../../databases/kingcoin");
+const { coins } = require("../../handlers/economyProgress");
 const { decorateName } = require("../../handlers/globalShop");
+const { getProfileCard } = require("../../handlers/profile");
+const { deferSlashReply } = require("../../handlers/slashCommandUtils");
 
 module.exports = {
   name: "balance",
   category: "Economia",
-  description: "Mostra seu saldo de King Coins.",
-  aliases: ["bal", "saldo", "coins"],
-  run: async (client, message, args, default_prefix) => {
+  description: "Mostra o perfil com banner, emblema, título e saldo de King Coins.",
+  aliases: ["bal", "saldo", "coins", "perfil", "profile"],
+  usage: "balance [@usuario]",
+  cooldown: 3,
+  run: async (client, message, args) => {
+    await deferSlashReply(message);
     const user = message.mentions.users.first() || client.users.cache.get(args[0]) || message.author;
-    const userId = user.id;
-
-    const userData = await UserCoins.findOneOrCreate(userId);
-
-    const embed = new Discord.MessageEmbed()
+    const wallet = await UserCoins.findOneOrCreate(user.id);
+    const embed = new MessageEmbed()
       .setColor(ee.color)
-      .setAuthor(`${user.tag}`, user.displayAvatarURL({ dynamic: true, size: 2048 }))
-      .setTitle(`Saldo de King Coins`)
-      .setDescription(decorateName(userData, user.username))
-      .addField("Saldo Atual", `**${userData.coins.toLocaleString()}** ${emojis.King_Coin}`, true)
-      .addField("Total Ganho", `**${userData.totalEarned.toLocaleString()}** ${emojis.King_Coin}`, true)
-      .setFooter(ee.footertext, ee.footericon);
-
-    message.reply({ embeds: [embed] });
+      .setDescription(decorateName(wallet, user.username))
+      .addField("Saldo atual", coins(wallet.coins), true)
+      .addField("Total ganho", coins(wallet.totalEarned), true);
+    const card = await getProfileCard(client, user.id).catch((error) => {
+      console.error("[Perfil] Falha ao desenhar o cartão:", error);
+      return null;
+    });
+    // Sem a imagem, o saldo ainda aparece em texto.
+    return message.reply({ embeds: [embed], files: card ? [new AttachmentBuilder(card, { name: "perfil.webp" })] : [] });
   }
 };

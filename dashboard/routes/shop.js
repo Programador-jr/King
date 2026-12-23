@@ -3,7 +3,8 @@ const path = require("node:path");
 const express = require("express");
 const { PermissionFlagsBits } = require("discord.js");
 const BotConfig = require("../../botconfig/config.json");
-const { BADGE_ICONS, GLOBAL_SHOP, KINDS } = require("../../handlers/globalShop");
+const { BADGE_ICONS, badgeImage, isDiscordEmoji } = require("../../handlers/badges");
+const { GLOBAL_SHOP, KINDS, RARITIES, rarityOf } = require("../../handlers/globalShop");
 const {
   MAX_ITEMS, createItem, deleteItem, findItem, findRoleProblem, listItems, parseGlobalItem, parseItem, updateItem,
 } = require("../../handlers/shop");
@@ -68,7 +69,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
       }
     });
 
-    router.get(globalBase, checkDevAuth, useGlobalShop, (req, res, next) => renderShop(req, res, { kinds: KINDS, badgeIcons: BADGE_ICONS, bannerImages }).catch(next));
+    router.get(globalBase, checkDevAuth, useGlobalShop, (req, res, next) => renderShop(req, res, { kinds: KINDS, badgeIcons: BADGE_ICONS, badgeImage, isDiscordEmoji, rarities: RARITIES, rarityOf, bannerImages }).catch(next));
 
     /** Criar, editar e remover funcionam igual nas duas lojas; só mudam o acesso e a validação. */
     const addItemRoutes = (root, guards, { parseNew, parseEdit }) => {

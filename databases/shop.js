@@ -15,6 +15,8 @@ const shopItemSchema = new mongoose.Schema({
   icon: { type: String, default: null },
   image: { type: String, default: null },
   amount: { type: Number, default: null },
+  // null = pela faixa de preço.
+  rarity: { type: String, default: null },
   // null = sem limite de unidades.
   stock: { type: Number, default: null }
 }, {

@@ -4,6 +4,8 @@ const { change_status } = require("../../handlers/functions");
 const BotMetrics = require("../../databases/botMetrics");
 const GuildStats = require("../../databases/infos");
 const { startStatusRecorder } = require("../../dashboard/status");
+const { syncBadgeEmojis } = require("../../handlers/badges");
+const { startMusicRewards } = require("../../handlers/musicRewards");
 
 module.exports = client => {
   //SETTING ALL GUILD DATA FOR THE DJ ONLY COMMANDS for the DEFAULT
@@ -51,6 +53,8 @@ module.exports = client => {
     setInterval(collectMetrics, 300000);
 
     startStatusRecorder(client);
+    startMusicRewards(client);
+    syncBadgeEmojis(client);
   } catch (e){
     console.log(String(e.stack).grey.italic.dim.bgRed)
   }

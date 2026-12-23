@@ -3,21 +3,20 @@ const economy = require("../botconfig/economy.json");
 const UserCoins = require("../databases/kingcoin");
 const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { getToday, questsOfDay } = require("./economyProgress");
+const { renderProfileCard } = require("./profileCard");
 
 const RANKING_SIZE = 25;
 const MEMBERS_TIMEOUT_MS = 8000;
-/**
- * Os banners épicos são molduras de 1264 x 480 com um círculo para a foto, um painel para o nome e duas placas.
- * Só o círculo muda entre as artes: centro e diâmetro, em pixels da imagem.
- */
-const EPIC_BANNER = /^\/banners\/epico-/;
-const AVATAR_SPOT = { x: 236, y: 244, size: 250 };
-const AVATAR_SPOTS = {
-  "/banners/epico-ametista.webp": { x: 237, y: 250, size: 250 },
-  "/banners/epico-cibernetico.webp": { x: 240, y: 256, size: 318 },
-};
-const isEpicBanner = (image) => EPIC_BANNER.test(image || "");
-const getAvatarSpot = (image) => (isEpicBanner(image) ? AVATAR_SPOTS[image] || AVATAR_SPOT : null);
+
+/** Nome e foto para mostrar em uma lista. Com still, a foto vem parada e em PNG. */
+async function describePerson(client, id, { still = false } = {}) {
+  const user = client.users.cache.get(id) || await client.users.fetch(id).catch(() => null);
+  return {
+    id,
+    name: user?.globalName || user?.username || "Usuário desconhecido",
+    avatar: user?.displayAvatarURL({ size: 256, ...(still && { extension: "png", forceStatic: true }) }) || "https://cdn.discordapp.com/embed/avatars/0.png",
+  };
+}
 
 /** Posição de quem tem este saldo; memberIds restringe a um servidor. */
 const findPosition = async (coins, memberIds) => 1 + await UserCoins.countDocuments({
@@ -43,6 +42,7 @@ async function getDailyGoals(userId) {
   const { maxRoundsPerDay, maxProfitPerDay } = economy.casino;
   return {
     quests: questsOfDay().map((quest) => goal(quest, today?.[quest.counter], Boolean(today?.claimedQuests?.includes(quest.id)))),
+    music: { minutes: today?.musicMinutes || 0, ...economy.music },
     casino: {
       rounds: today?.casinoRounds || 0,
       maxRounds: maxRoundsPerDay + (today?.extraRounds || 0),
@@ -83,7 +83,12 @@ const listGuildsWithRoles = async (guilds) => {
 
 const listBoughtRoles = (userId) => ShopPurchase.find({ userId, roleId: { $ne: null } }).sort({ createdAt: -1 }).limit(50).lean();
 
+/** Cartão do perfil da pessoa para enviar no Discord. */
+async function getProfileCard(client, userId) {
+  const [person, profile] = await Promise.all([describePerson(client, userId, { still: true }), getPublicProfile(userId)]);
+  return renderProfileCard({ ...person, wallet: profile?.wallet, position: profile?.position });
+}
+
 module.exports = {
-  getAvatarSpot, getDailyGoals, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
-  isEpicBanner,
+  describePerson, getDailyGoals, getProfileCard, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
 };

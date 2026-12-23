@@ -132,7 +132,13 @@ const runSlashCommand = async (client, interaction, commandName, args = [], ment
   );
 };
 
+/** O Discord dá 3 segundos para responder a um slash; buscar dados e desenhar imagens pode passar disso. */
+const deferSlashReply = async ({ interaction }) => {
+  if (interaction?.deferReply && !interaction.deferred && !interaction.replied) await interaction.deferReply();
+};
+
 module.exports = {
+  deferSlashReply,
   buildMentions,
   runSlashCommand
 };

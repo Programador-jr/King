@@ -1,5 +1,6 @@
 const { MessageEmbed } = require("discord.js");
 const ee = require("../../botconfig/embed.json");
+const { badgeEmoji } = require("../../handlers/badges");
 const UserCoins = require("../../databases/kingcoin");
 const { KINDS, listCosmetics } = require("../../handlers/globalShop");
 const { listInventory } = require("../../handlers/shop");
@@ -21,9 +22,9 @@ module.exports = {
       listCosmetics(userId),
       listInventory(message.guild.id, userId)
     ]);
-    const cosmeticLines = cosmetics.map(({ itemNumber, kind, name, emoji }) => {
+    const cosmeticLines = cosmetics.map(({ itemNumber, kind, name, emoji, icon }) => {
       const equipped = user?.[KINDS[kind].slot]?.number === itemNumber;
-      return `\`G${itemNumber}\` ${KINDS[kind].label}: ${emoji ? `${emoji} ` : ""}**${name}**${equipped ? " (equipado)" : ""}`;
+      return `\`G${itemNumber}\` ${KINDS[kind].label}: ${kind === "badge" ? `${badgeEmoji({ emoji, icon })} ` : ""}**${name}**${equipped ? " (equipado)" : ""}`;
     });
     const roleLines = roles.map((item) => `**${item._id.name}** (comprado em <t:${Math.floor(new Date(item.lastAt).getTime() / 1000)}:d>)`);
     const embed = new MessageEmbed()

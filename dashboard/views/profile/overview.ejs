@@ -31,6 +31,9 @@
       <h2>Metas de hoje</h2>
       <p class="profile-hint">Pagam sozinhas ao serem concluídas e mudam à meia-noite, no horário de Brasília.</p>
       <% goalList(goals.quests) %>
+      <h3>Música de hoje</h3>
+      <p class="profile-hint">Cada minuto ouvindo o King no canal de voz, com o áudio ligado, vale <%= format(goals.music.coinsPerMinute) %> King Coins.</p>
+      <div class="profile-progress"><progress max="<%= goals.music.maxMinutesPerDay %>" value="<%= goals.music.minutes %>" aria-label="Minutos de música de hoje"></progress><span><%= format(Math.min(goals.music.minutes, goals.music.maxMinutesPerDay)) %> de <%= format(goals.music.maxMinutesPerDay) %> minutos</span></div>
       <h3>Limite do cassino</h3>
       <div class="profile-progress"><progress max="<%= goals.casino.maxRounds %>" value="<%= goals.casino.rounds %>" aria-label="Rodadas de hoje"></progress><span><%= format(goals.casino.rounds) %> de <%= format(goals.casino.maxRounds) %> rodadas</span></div>
       <div class="profile-progress"><progress max="<%= goals.casino.maxProfit %>" value="<%= goals.casino.profit %>" aria-label="Lucro de hoje"></progress><span><%= format(goals.casino.profit) %> de <%= format(goals.casino.maxProfit) %> de lucro</span></div>
@@ -54,7 +57,7 @@
       <ul class="profile-list">
         <% cosmetics.forEach((item) => { %>
           <li>
-            <% if (item.image) { %><img class="profile-thumb" src="<%= item.image %>" alt=""><% } else { %><i class="fas fa-<%= item.icon || 'font' %> profile-list-icon" aria-hidden="true"></i><% } %>
+            <% if (item.image) { %><img class="profile-thumb" src="<%= item.image %>" alt=""><% } else if (item.kind === 'badge') { %><img class="profile-art" src="<%= badgeImage(item) %>" alt=""><% } else { %><i class="fas fa-font profile-list-icon" aria-hidden="true"></i><% } %>
             <div><strong><%= item.name %></strong><span><%= kinds[item.kind].label %></span></div>
             <%- include('equip', { item, number: item.itemNumber, origin: 'perfil' }) %>
           </li>

@@ -98,6 +98,27 @@ async function recordProgress(userId, { today = {}, stats = {} } = {}) {
   return rewards;
 }
 
+/** Paga os minutos de música até o limite do dia. Os minutos além dele ainda contam para missões e conquistas. */
+async function recordMusicMinutes(userId, minutes) {
+  try {
+    const { coinsPerMinute, maxMinutesPerDay } = economy.music;
+    const today = await addToday(userId, dayKey(), { musicMinutes: minutes });
+    const paidMinutes = Math.min(today.musicMinutes, maxMinutesPerDay) - Math.min(today.musicMinutes - minutes, maxMinutesPerDay);
+    const reward = paidMinutes * coinsPerMinute;
+    await retryOnDuplicate(() => UserCoins.updateOne(
+      { userId },
+      { $inc: { coins: reward, totalEarned: reward, "stats.musicMinutes": minutes } },
+      { upsert: true },
+    ));
+    await payQuests(today);
+    await payAchievements(userId);
+    return reward;
+  } catch (error) {
+    console.error("[Economia] Falha ao pagar os minutos de música:", error?.message || error);
+    return 0;
+  }
+}
+
 const recordCasinoRound = (userId, { game, outcome, netChange = 0 }) => {
   const won = outcome === "win" ? 1 : 0;
   const isBlackjack = game === "blackjack";
@@ -138,5 +159,6 @@ module.exports = {
   getToday,
   questsOfDay,
   recordCasinoRound,
+  recordMusicMinutes,
   recordProgress,
 };

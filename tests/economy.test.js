@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict");
+const { existsSync } = require("node:fs");
+const path = require("node:path");
 const { beforeEach, test } = require("node:test");
 const { PermissionsBitField } = require("discord.js");
 require("../handlers/discordCompat");
@@ -8,9 +10,13 @@ const UserCoins = require("../databases/kingcoin");
 const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { calculateMultiplier } = require("../commands/Cassino/minas");
 const { endCasinoSession, registerCasinoSession } = require("../handlers/casinoUtils");
-const { dayKey, getCasinoLimitReached, questsOfDay } = require("../handlers/economyProgress");
-const { deliverGlobal, parseKind } = require("../handlers/globalShop");
-const { getAvatarSpot, getDailyGoals } = require("../handlers/profile");
+const { badgeEmoji, badgeImage, syncBadgeEmojis, BADGE_ICONS } = require("../handlers/badges");
+const { getAvatarSpot } = require("../handlers/banners");
+const { dayKey, getCasinoLimitReached, questsOfDay, recordMusicMinutes } = require("../handlers/economyProgress");
+const { SECTIONS, deliverGlobal, groupByRarity, parseKind, rarityOf } = require("../handlers/globalShop");
+const { listListeners } = require("../handlers/musicRewards");
+const { getDailyGoals } = require("../handlers/profile");
+const { renderProfileCard, renderRanking } = require("../handlers/profileCard");
 const { buyItem, createItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
 
 const GUILD_ID = "123456789012345678";
@@ -138,12 +144,21 @@ test("a loja global não tem limite, e o comando divide a lista sem perder itens
   assert.equal((await createItem("global", { name: "Mais um" })).number, 201);
   assert.equal(await createItem(GUILD_ID, { name: "Mais um" }), null);
 
-  const sent = [];
-  const send = async (message) => { sent.push(message.embeds.map((embed) => embed.toJSON())); };
-  await require("../commands/Economia/loja").run(client, { guild: { id: GUILD_ID, name: "Reino" }, reply: send, channel: { send } });
-  for (const embeds of sent) assert.ok(embeds.reduce((sum, embed) => sum + embed.description.length, 0) <= 5800);
-  const text = sent.flat().map((embed) => embed.description).join("\n");
-  for (const { number, name } of items) assert.ok(text.includes(`\`G${number}\` ${name}: **1.000**`), name);
+  // O menu abre cada seção em quantas páginas precisar.
+  let onSelect;
+  const seen = [];
+  const reply = async ({ components }) => {
+    seen.push(...components[0].toJSON().components[0].options.map(({ value }) => value));
+    return { createMessageComponentCollector: () => ({ on: (event, handler) => { if (event === "collect") onSelect = handler; } }) };
+  };
+  await require("../commands/Economia/loja").run(client, { author: { id: "membro" }, guild: { id: GUILD_ID, name: "Reino" }, reply });
+  assert.ok(seen.includes("cargos-0"));
+  const texts = [];
+  for (const value of seen) {
+    await onSelect({ values: [value], user: { id: "membro" }, update: async ({ embeds }) => { texts.push(embeds[0].toJSON().description); } });
+  }
+  for (const text of texts) assert.ok(text.length <= 4096);
+  for (const { number, name } of items) assert.ok(texts.join("\n").includes(`\`G${number}\` ${name}: **1.000**`), name);
 });
 
 test("os banners épicos emolduram a foto", () => {
@@ -154,9 +169,72 @@ test("os banners épicos emolduram a foto", () => {
   assert.equal(getAvatarSpot(undefined), null);
 });
 
+test("todo emblema tem arte, e o Discord só recebe as que faltam", async () => {
+  for (const icon of Object.keys(BADGE_ICONS)) assert.ok(existsSync(path.join(__dirname, "../dashboard/public", badgeImage({ icon }))), icon);
+  assert.equal(badgeEmoji({ icon: "helm" }), "🪖");
+  const created = [];
+  const emojis = {
+    fetch: async () => new Map([["1", { id: "1", name: "king_crown" }]]),
+    create: async ({ name }) => { created.push(name); return { id: "2", name }; },
+  };
+  await syncBadgeEmojis({ application: { emojis } });
+  assert.equal(created.length, Object.keys(BADGE_ICONS).length - 1);
+  assert.equal(badgeEmoji({ icon: "crown", emoji: "👑" }), "<:king_crown:1>");
+  assert.equal(badgeEmoji({ icon: "shield-alt" }), "<:king_shield_alt:2>");
+  assert.equal(badgeEmoji({ icon: "crown", emoji: "<:meu:123456789012345678>" }), "<:meu:123456789012345678>");
+  assert.match(badgeImage({ emoji: "<:meu:123456789012345678>" }), /^https:\/\/cdn\.discordapp\.com\/emojis\/123456789012345678/);
+  assert.equal(badgeEmoji(null), "");
+});
+
+test("a raridade segue o preço, a não ser que tenha sido escolhida", () => {
+  assert.deepEqual([1, 2000, 6000, 16000, 35000].map((price) => rarityOf({ price })), ["common", "rare", "epic", "legendary", "mythic"]);
+  assert.equal(rarityOf({ price: 1, rarity: "mythic" }), "mythic");
+  const groups = groupByRarity([{ price: 10 }, { price: 40000 }, { price: 50000 }]);
+  assert.deepEqual(groups.map(({ id, items }) => [id, items.map(({ price }) => price)]), [["mythic", [50000, 40000]], ["common", [10]]]);
+  // Todo tipo cai em uma seção, e só uma.
+  for (const item of [{ kind: "title" }, { kind: "badge" }, { kind: "banner", image: "/banners/aurora.svg" }, { kind: "banner", image: "/banners/epico-cripta.webp" }, { kind: "streakShield" }, { kind: "casinoRounds" }]) {
+    assert.equal(SECTIONS.filter(({ has }) => has(item)).length, 1, JSON.stringify(item));
+  }
+});
+
+test("os minutos de música pagam até o limite do dia", async (t) => {
+  const { coinsPerMinute, maxMinutesPerDay } = economy.music;
+  let minutes = maxMinutesPerDay - 3;
+  t.mock.method(EconomyDaily, "findOneAndUpdate", (_filter, { $inc }) => lean({ musicMinutes: (minutes += $inc.musicMinutes), day: dayKey(), claimedQuests: economy.quests.map(({ id }) => id) }));
+  t.mock.method(UserCoins, "findOne", () => lean({ stats: {} }));
+  assert.equal(await recordMusicMinutes("membro", 5), 3 * coinsPerMinute);
+  assert.equal(await recordMusicMinutes("membro", 5), 0);
+  assert.equal(state.coins, 100 + 3 * coinsPerMinute);
+});
+
+test("só ganha minutos quem está mesmo ouvindo", () => {
+  const member = (id, voice = {}, bot = false) => [id, { id, user: { bot }, voice }];
+  const channel = (id, ...members) => [id, { id, members: new Map(members) }];
+  const guild = { afkChannelId: "ausentes", channels: { cache: new Map([
+    channel("sala", member("ouvinte"), member("surdo", { selfDeaf: true }), member("robo", {}, true)), channel("ausentes", member("dorminhoco")),
+  ]) } };
+  const player = (voiceChannelId, extra) => ({ guildId: "g", voiceChannelId, playing: true, paused: false, queue: { current: {} }, ...extra });
+  const listen = (...players) => [...listListeners({ guilds: { cache: new Map([["g", guild]]) }, lavalink: { manager: { players: new Map(players.entries()) } } })];
+  assert.deepEqual(listen(player("sala")), ["ouvinte"]);
+  assert.deepEqual(listen(player("ausentes"), player("sala", { paused: true }), player("sala", { queue: {} })), []);
+  assert.deepEqual([...listListeners({ guilds: { cache: new Map() } })], []);
+});
+
+test("os cartões são desenhados com e sem carteira, moldura e emblema", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("sem rede"); });
+  const avatar = "https://cdn.discordapp.com/embed/avatars/0.png";
+  const wallet = { coins: 10, badge: { icon: "helm", name: "Elmo" }, title: { name: "Realeza" }, banner: { image: "/banners/epico-cripta.webp" } };
+  const isWebp = (buffer) => buffer.subarray(8, 12).toString() === "WEBP";
+  assert.ok(isWebp(await renderProfileCard({ name: "x".repeat(80), avatar, wallet, position: 1 })));
+  assert.ok(isWebp(await renderProfileCard({ name: "Rei", avatar, wallet: null, position: null })));
+  // Uma imagem externa fora do ar não derruba o ranking.
+  const broken = { ...wallet, banner: { image: "https://example.com/a.png" } };
+  assert.ok(isWebp(await renderRanking({ title: "Ranking", subtitle: "1", rows: [{ name: "Rei", avatar, wallet, position: 1 }, { name: "Rei", avatar, wallet: broken, position: 2, isMe: true }] })));
+});
+
 test("as metas do perfil não passam do total e as já pagas aparecem concluídas", async (t) => {
   const [first, second] = questsOfDay();
-  t.mock.method(EconomyDaily, "findOne", () => lean({ [first.counter]: 999, claimedQuests: [second.id], casinoRounds: 3, extraRounds: 20 }));
+  t.mock.method(EconomyDaily, "findOne", () => lean({ casinoRounds: 3, [first.counter]: 999, claimedQuests: [second.id], extraRounds: 20 }));
   const { quests, casino } = await getDailyGoals("membro");
   assert.deepEqual([quests[0].current, quests[0].done], [first.goal, false]);
   assert.deepEqual([quests[1].current, quests[1].done], [second.goal, true]);
@@ -184,9 +262,11 @@ test("itens globais inválidos são recusados", () => {
   assert.ok(parseGlobalItem("title", { ...body, price: "0" }).error);
   for (const kind of ["", "constructor", "cargo"]) assert.ok(parseGlobalItem(kind, body).error, kind);
   for (const amount of ["", "0", "-1", "1.5", "9999"]) assert.ok(parseKind("casinoRounds", { amount }).error, amount);
-  for (const emoji of ["", "a", "1", "<script>", "👑 a"]) assert.ok(parseKind("badge", { emoji, icon: "crown" }).error, emoji);
-  for (const emoji of ["👑", "🇧🇷", "👨‍👩‍👧", "<:king:123456789012345678>"]) assert.equal(parseKind("badge", { emoji, icon: "crown" }).fields.emoji, emoji);
-  assert.ok(parseKind("badge", { emoji: "👑", icon: "crown evil" }).error);
+  for (const emoji of ["a", "👑", "<script>", "<:king:123456789012345678> a"]) assert.ok(parseKind("badge", { emoji, icon: "crown" }).error, emoji);
+  for (const emoji of ["<:king:123456789012345678>", "<a:king:123456789012345678>"]) assert.equal(parseKind("badge", { emoji, icon: "crown" }).fields.emoji, emoji);
+  assert.equal(parseKind("badge", { emoji: "", icon: "crown" }).fields.emoji, null);
+  assert.ok(parseKind("badge", { icon: "crown", rarity: "constructor" }).error);
+  assert.ok(parseKind("badge", { icon: "crown evil" }).error);
   for (const image of ["/banners/aurora.svg", "https://example.com/a.png"]) assert.equal(parseKind("banner", { image }).fields.image, image);
   for (const image of ["", "http://example.com/a.png", "javascript:alert(1)", "/banners/../x.svg", "https://a.b/\"x"]) assert.ok(parseKind("banner", { image }).error, image);
 });

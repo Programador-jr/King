@@ -3,12 +3,13 @@ const ee = require("../../botconfig/embed.json");
 const { announceRewards, coins, recordProgress } = require("../../handlers/economyProgress");
 const { GLOBAL_SHOP, KINDS, describeKind } = require("../../handlers/globalShop");
 const { buyItem, parseItemCode } = require("../../handlers/shop");
+const { deferSlashReply } = require("../../handlers/slashCommandUtils");
 
 function describeDelivery(item) {
   if (item.guildId !== GLOBAL_SHOP) return `Você já recebeu o cargo <@&${item.roleId}>.`;
   const details = describeKind(item);
   if (item.kind === "banner") return `${details}, já equipado.`;
-  return KINDS[item.kind].slot ? `${details} já equipado: aparece no seu saldo e no ranking.` : `${details}.`;
+  return KINDS[item.kind].slot ? `${details} já equipado: aparece no seu perfil e no ranking.` : `${details}.`;
 }
 
 module.exports = {
@@ -19,10 +20,7 @@ module.exports = {
   usage: "comprar <codigo>",
   cooldown: 3,
   run: async (client, message, args) => {
-    // A entrega do cargo pode passar dos 3 segundos que o Discord dá para responder.
-    if (message.interaction && !message.interaction.deferred && !message.interaction.replied) {
-      await message.interaction.deferReply();
-    }
+    await deferSlashReply(message);
     const fail = (description) => message.reply({
       embeds: [new MessageEmbed().setColor(ee.wrongcolor).setTitle(`${client.allEmojis.x} Compra não realizada`).setDescription(description)]
     });

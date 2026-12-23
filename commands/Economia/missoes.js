@@ -14,6 +14,7 @@ module.exports = {
     const day = dayKey();
     const today = await getToday(message.author.id, day);
     const { maxRoundsPerDay, maxProfitPerDay } = economy.casino;
+    const { coinsPerMinute, maxMinutesPerDay } = economy.music;
     return message.reply({
       embeds: [
         new MessageEmbed()
@@ -26,6 +27,10 @@ module.exports = {
               ? `Concluída (+${coins(quest.reward)})`
               : `${Math.min(today?.[quest.counter] || 0, quest.goal)} de ${quest.goal}, vale ${coins(quest.reward)}`
           })))
+          .addField(
+            "Música hoje",
+            `${Math.min(today?.musicMinutes || 0, maxMinutesPerDay)} de ${maxMinutesPerDay} minutos, cada um vale ${coins(coinsPerMinute)}\nConta quem ouve no canal de voz com o King, com o áudio ligado.`
+          )
           .addField(
             "Cassino hoje",
             `${today?.casinoRounds || 0} de ${maxRoundsPerDay + (today?.extraRounds || 0)} rodadas\nLucro de ${coins(Math.max(0, today?.casinoProfit || 0))}, com limite de ${coins(maxProfitPerDay)}`

@@ -15,6 +15,13 @@
       <input class="form-control modern-input" id="<%= id %>-price" name="price" type="number" min="1" max="1000000000" step="1" required value="<%= item?.price || '' %>">
     </div>
     <% if (isGlobal) { %>
+      <div>
+        <label class="form-label" for="<%= id %>-rarity">Raridade</label>
+        <select class="form-select modern-select" id="<%= id %>-rarity" name="rarity">
+          <option value="">Pela faixa de preço</option>
+          <% Object.entries(rarities).forEach(([rarity, { label }]) => { %><option value="<%= rarity %>" <%= item?.rarity === rarity ? 'selected' : '' %>><%= label %></option><% }) %>
+        </select>
+      </div>
       <% if (!item) { %>
         <div>
           <label class="form-label" for="<%= id %>-kind">Tipo</label>
@@ -25,11 +32,12 @@
       <% } %>
       <% if (!item || item.kind === 'badge') { %>
         <div data-kinds="badge">
-          <label class="form-label" for="<%= id %>-emoji">Emoji no Discord</label>
-          <input class="form-control modern-input" id="<%= id %>-emoji" name="emoji" maxlength="60" value="<%= item?.emoji || '' %>">
+          <label class="form-label" for="<%= id %>-emoji">Emoji do Discord (opcional)</label>
+          <input class="form-control modern-input" id="<%= id %>-emoji" name="emoji" maxlength="60" placeholder="&lt;:nome:id&gt;" value="<%= isDiscordEmoji(item?.emoji) ? item.emoji : '' %>">
+          <p class="form-helper">Vazio usa a arte escolhida ao lado, que já vira emoji do King.</p>
         </div>
         <div data-kinds="badge">
-          <label class="form-label" for="<%= id %>-icon">Ícone no painel</label>
+          <label class="form-label" for="<%= id %>-icon">Arte do emblema</label>
           <select class="form-select modern-select" id="<%= id %>-icon" name="icon">
             <% Object.entries(badgeIcons).forEach(([icon, label]) => { %><option value="<%= icon %>" <%= item?.icon === icon ? 'selected' : '' %>><%= label %></option><% }) %>
           </select>
@@ -91,6 +99,7 @@
       .shop-item summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 0; cursor: pointer; overflow-wrap: anywhere; }
       .shop-item summary .shop-edit { margin-left: auto; }
       .shop-item form { padding-bottom: 16px; }
+      .shop-badge { width: 26px; height: 26px; vertical-align: middle; }
       .shop-fields [hidden] { display: none; }
       .shop-notice { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--ok); border-radius: 8px; color: var(--text-main); }
       .shop-notice.is-error { border-color: var(--danger); }
@@ -128,7 +137,8 @@
                   <strong><%= isGlobal ? 'G' : '' %><%= item.number %>. <%= item.name %></strong>
                   <span><i class="fas fa-coins" aria-hidden="true"></i> <%= item.price.toLocaleString('pt-BR') %></span>
                   <% if (isGlobal) { %>
-                    <span><i class="fas fa-tag" aria-hidden="true"></i> <%= kinds[item.kind]?.label %><% if (item.icon) { %> <i class="fas fa-<%= item.icon %>" aria-hidden="true"></i><% } %><%= item.amount ? ` (${item.amount})` : '' %></span>
+                    <span><i class="fas fa-tag" aria-hidden="true"></i> <%= kinds[item.kind]?.label %><% if (item.kind === 'badge') { %> <img class="shop-badge" src="<%= badgeImage(item) %>" alt=""><% } %><%= item.amount ? ` (${item.amount})` : '' %></span>
+                    <span><i class="fas fa-gem" aria-hidden="true"></i> <%= rarities[rarityOf(item)].label %></span>
                   <% } else { %>
                     <span><i class="fas fa-user-tag" aria-hidden="true"></i> <%= item.roleName %></span>
                     <span><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> <%= item.sellerName %></span>

@@ -27,24 +27,7 @@
     <%- include('header'); -%>
 
     <main class="dashboard-page profile-page">
-      <header class="profile-head <%= page === 'overview' ? '' : 'is-compact' %> <%= avatarSpot ? 'is-epic' : '' %>" <% if (avatarSpot) { %>style="--avatar-x: <%= avatarSpot.x %>; --avatar-y: <%= avatarSpot.y %>; --avatar-size: <%= avatarSpot.size %>"<% } %>>
-        <img class="profile-banner" src="<%= wallet?.banner?.image || '/banners/padrao.svg' %>" alt="">
-        <div class="profile-id">
-          <img class="profile-avatar" src="<%= person.avatar %>" alt="">
-          <div class="profile-name">
-            <h1>
-              <%= person.name %>
-              <% if (wallet?.badge) { %><i class="fas fa-<%= wallet.badge.icon || 'certificate' %> profile-badge" title="<%= wallet.badge.name %>" role="img" aria-label="Emblema <%= wallet.badge.name %>"></i><% } %>
-            </h1>
-            <% if (wallet?.title) { %><p><%= wallet.title.name %></p><% } %>
-          </div>
-          <div class="profile-balance">
-            <strong><i class="fas fa-coins" aria-hidden="true"></i> <%= format(coins) %></strong>
-            <span>King Coins</span>
-          </div>
-          <% if (avatarSpot) { %><div class="profile-place-plate"><strong><i class="fas fa-trophy" aria-hidden="true"></i> <%= format(profile.position) %>º</strong> <span>no ranking</span></div><% } %>
-        </div>
-      </header>
+      <%- include('profile/card', { card: { person, wallet, position: profile.position, avatarSpot }, tag: 'header', heading: 'h1', style: page === 'overview' ? '' : 'is-compact', showPlace: false }) %>
 
       <div class="profile-bar">
         <nav class="profile-tabs" aria-label="Seções do perfil">
