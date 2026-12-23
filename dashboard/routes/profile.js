@@ -6,8 +6,9 @@ const { badgeImage } = require("../../handlers/badges");
 const { getAvatarSpot } = require("../../handlers/banners");
 const { GLOBAL_SHOP, KINDS, SECTIONS, describeKind, groupByRarity, listCosmetics, toggleEquipped } = require("../../handlers/globalShop");
 const {
-  describePerson, getDailyGoals, getGameStats, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
+  describePerson, getDailyGoals, getGameStats, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds, searchPeople,
 } = require("../../handlers/profile");
+const { findRecipient, parseGift, sendGift } = require("../../handlers/gifts");
 const { buyItem, findRoleProblem, itemCode, listItems, parseItemCode } = require("../../handlers/shop");
 const { getBotData } = require("../viewData");
 
@@ -15,8 +16,9 @@ const { getBotData } = require("../viewData");
 const toPlainText = (text) => text.replace(/<a?:\w+:\d+>/g, "King Coins").replace(/\*\*|`/g, "");
 
 const ROLE_SECTION = { id: "cargos", label: "Cargos", hint: "As moedas vão para quem vende o cargo", icon: "user-tag" };
+const COIN_SECTION = { id: "moedas", label: "King Coins", icon: "coins" };
 /** Só aceita seções que existem, porque o valor volta para o endereço. */
-const readSection = (value) => [...SECTIONS, ROLE_SECTION].find(({ id }) => id === value);
+const readSection = (value) => [...SECTIONS, ROLE_SECTION, COIN_SECTION].find(({ id }) => id === value);
 
 /** Perfil da pessoa: saldo, metas, itens, loja e ranking. */
 module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest }) => {
@@ -41,6 +43,12 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       const section = readSection(req.body?.secao);
       return section ? `/perfil/loja?secao=${section.id}` : "/perfil/loja";
     };
+    const isBannerSection = ({ id }) => ["molduras", "banners"].includes(id);
+    /** Itens da loja com o que as telas mostram; owned vale para o dono de "cosmetics". */
+    const listGoods = (items, cosmetics) => {
+      const owned = new Set(cosmetics.map(({ itemNumber }) => itemNumber));
+      return items.map((item) => ({ ...item, code: itemCode(item), details: describeKind(item), owned: owned.has(item.number) }));
+    };
     const emptyProfile = { wallet: null, position: null, achievements: [] };
     const isEquipped = (wallet, kind, number) => Boolean(KINDS[kind].slot) && wallet?.[KINDS[kind].slot]?.number === number;
     const loadHeader = async (userId) => ({ person: await describePerson(client, userId), profile: await getPublicProfile(userId) || emptyProfile });
@@ -50,7 +58,11 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       const [header, goals, cosmetics, roles] = await Promise.all([loadHeader(id), getDailyGoals(id), listCosmetics(id), listBoughtRoles(id)]);
       return render(req, res, "overview", {
         ...header, goals, kinds: KINDS, activity: await getGameStats(id, header.profile.wallet),
-        cosmetics: cosmetics.map((item) => ({ ...item, equipped: isEquipped(header.profile.wallet, item.kind, item.itemNumber) })),
+        cosmetics: await Promise.all(cosmetics.map(async (item) => ({
+          ...item,
+          equipped: isEquipped(header.profile.wallet, item.kind, item.itemNumber),
+          giftedByName: item.giftedBy && (await describePerson(client, item.giftedBy)).name,
+        }))),
         roles: roles.map((item) => {
           const guild = client.guilds.cache.get(item.guildId);
           return { ...item, guildName: guild?.name || "Servidor sem o King", roleName: guild?.roles.cache.get(item.roleId)?.name || item.name };
@@ -65,21 +77,17 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       ]);
       const guild = guilds.find((item) => item.id === req.query.servidor) || guilds[0] || null;
       const member = guild && (guild.members.cache.get(id) || await guild.members.fetch(id));
-      const owned = new Set(cosmetics.map(({ itemNumber }) => itemNumber));
       const sections = [
         ...SECTIONS.map((item) => ({ ...item, count: items.filter(item.has).length })).filter(({ count }) => count),
         { ...ROLE_SECTION, count: guilds.length ? await ShopItem.countDocuments({ guildId: { $in: guilds.map((item) => item.id) } }) : 0 },
       ];
       const section = sections.find((item) => item.id === req.query.secao) || (req.query.servidor ? ROLE_SECTION : sections[0]);
-      const listed = section.has ? items.filter(section.has).map((item) => ({
+      const listed = section.has ? listGoods(items.filter(section.has), cosmetics).map((item) => ({
         ...item,
-        code: itemCode(item),
-        details: describeKind(item),
-        owned: owned.has(item.number),
         equipped: isEquipped(header.profile.wallet, item.kind, item.number),
       })) : [];
       return render(req, res, "shop", {
-        ...header, guilds, guild, kinds: KINDS, sections, section, groups: groupByRarity(listed), isBanner: ["molduras", "banners"].includes(section.id),
+        ...header, guilds, guild, kinds: KINDS, sections, section, groups: groupByRarity(listed), isBanner: isBannerSection(section),
         roles: guild ? (await listItems(guild.id)).map((item) => ({
           ...item,
           code: itemCode(item),
@@ -102,6 +110,28 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
         rows: await Promise.all(rows.map(async (wallet, index) => ({
           wallet, position: index + 1, avatarSpot: getAvatarSpot(wallet.banner?.image), person: await describePerson(client, wallet.userId),
         }))),
+      });
+    }));
+
+    router.get("/perfil/presentear", checkAuth, withErrors(async (req, res) => {
+      const { id } = req.user;
+      const recipientId = String(req.query.para || "");
+      const search = recipientId ? "" : String(req.query.busca || "").trim();
+      if (recipientId) {
+        const { error } = await findRecipient(client, id, recipientId);
+        if (error) return back(res, "/perfil/presentear", "error", error);
+      }
+      const [header, items, cosmetics, recipient, people] = await Promise.all([
+        loadHeader(id), listItems(GLOBAL_SHOP), recipientId ? listCosmetics(recipientId) : [],
+        recipientId ? describePerson(client, recipientId) : null, search ? searchPeople(client, req.user, search) : [],
+      ]);
+      const sections = [COIN_SECTION, ...SECTIONS.filter((item) => items.some(item.has))];
+      const goods = listGoods(items, cosmetics);
+      const chosen = goods.find(({ code }) => code === req.query.item) || null;
+      const section = sections.find((item) => (chosen ? item.has?.(chosen) : item.id === req.query.secao)) || COIN_SECTION;
+      return render(req, res, "gift", {
+        ...header, kinds: KINDS, sections, section, recipient, people, search, chosen, isBanner: isBannerSection(section),
+        groups: groupByRarity(chosen ? [chosen] : goods.filter((item) => section.has?.(item))),
       });
     }));
 
@@ -134,6 +164,22 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       const { quests, achievements } = await recordProgress(id, { stats: { purchases: 1 } });
       const rewards = [...quests, ...achievements].map(({ name, reward }) => ` Meta concluída: ${name}, com ${reward} King Coins.`);
       return back(res, path, "success", `Você comprou ${result.item.name}.${rewards.join("")}`);
+    }));
+
+    router.post("/perfil/presentear", checkAuth, denyBanned, withFeedback("/perfil/presentear", async (req, res) => {
+      const { id } = req.user;
+      const recipientId = String(req.body?.para || "");
+      const section = readSection(req.body?.secao) || COIN_SECTION;
+      const path = /^\d{17,20}$/.test(recipientId) ? `/perfil/presentear?para=${recipientId}&secao=${section.id}` : "/perfil/presentear";
+      const gift = parseGift(req.body?.presente);
+      if (!gift) return back(res, path, "error", "Informe uma quantia inteira maior que zero ou escolha um item.");
+      const sender = client.users.cache.get(id) || await client.users.fetch(id).catch(() => null) || { id, username: req.user.username };
+      const { error, recipient, amount, item, notified } = await sendGift(client, sender, recipientId, gift);
+      if (error) return back(res, path, "error", error);
+      if (item) await recordProgress(id, { stats: { purchases: 1 } });
+      const name = recipient.globalName || recipient.username;
+      const what = item ? item.name : `${amount.toLocaleString("pt-BR")} King Coins`;
+      return back(res, path, "success", `Você enviou ${what} para ${name}. ${notified ? "O King já avisou no Discord." : "O King não conseguiu avisar, porque a pessoa não aceita mensagens privadas."}`);
     }));
 
     router.post("/perfil/equipar", checkAuth, denyBanned, withFeedback("/perfil", async (req, res) => {

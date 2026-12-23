@@ -1,0 +1,9 @@
+<% const reason = item.owned ? 'Já tem' : item.stock === 0 ? 'Esgotado' : coins < item.price ? 'Saldo insuficiente' : ''; %>
+<form method="POST" action="/perfil/presentear" class="profile-buy">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="para" value="<%= recipient.id %>">
+  <input type="hidden" name="secao" value="<%= section.id %>">
+  <input type="hidden" name="presente" value="<%= item.code %>">
+  <span class="profile-price"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(item.price) %><% if (item.stock) { %><small>restam <%= format(item.stock) %></small><% } %></span>
+  <button type="submit" class="btn-modern <%= reason ? 'btn-modern-secondary' : 'btn-modern-primary' %>" data-confirm="Enviar <%= item.name %> para <%= recipient.name %>?" data-confirm-text="Custa <%= format(item.price) %> King Coins do seu saldo e não pode ser devolvido." <%= reason ? 'disabled' : '' %>><% if (!reason) { %><i class="fas fa-gift" aria-hidden="true"></i> <% } %><span><%= reason || 'Presentear' %></span></button>
+</form>

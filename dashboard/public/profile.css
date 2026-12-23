@@ -126,6 +126,20 @@
 .profile-goods .profile-buy { flex-wrap: wrap; justify-content: space-between; width: 100%; margin-top: auto !important; padding-top: 12px; }
 .profile-art { flex: none; width: 40px; height: 40px; }
 
+.profile-actions { display: flex; align-items: center; gap: 8px; }
+.profile-actions form { margin: 0; }
+.profile-gift { min-width: 44px; padding-inline: 12px !important; }
+.profile-search { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.profile-search input { flex: 1 1 220px; min-width: 0; max-width: 420px; }
+.profile-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; margin-top: 16px !important; }
+.profile-people a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--theme-border); border-radius: 12px; color: var(--text-main); text-decoration: none; }
+.profile-people a:hover { border-color: var(--accent); }
+.profile-people strong, .profile-recipient strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.profile-recipient { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; color: var(--text-main); }
+.profile-gift-chips { margin-top: 16px; }
+.profile-send label { color: var(--text-main); font-weight: 600; }
+.profile-send .profile-hint { margin-top: 12px !important; }
+
 .profile-podium { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px !important; }
 .profile-podium li:first-child { grid-column: 1 / -1; width: 100%; max-width: 760px; margin-inline: auto; }
 .profile-podium :is(.profile-balance, .profile-place-plate) { flex: none; white-space: nowrap; }
@@ -172,6 +186,7 @@
   .profile-balance { text-align: left; }
   .profile-card { padding: 18px 16px; }
   .profile-bar { align-items: stretch; flex-direction: column; }
+  .profile-tabs a { flex: 1; flex-direction: column; justify-content: center; gap: 4px; padding-inline: 4px; font-size: 0.88rem; }
   .profile-list .profile-buy { flex-basis: 100%; justify-content: space-between; }
   .profile-thumb { width: 48px; }
   .profile-ranking a { gap: 10px; padding-inline: 10px; }

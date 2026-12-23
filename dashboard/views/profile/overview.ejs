@@ -98,7 +98,7 @@
       <% cosmetics.forEach((item) => { %>
         <li>
           <% if (item.image) { %><img class="profile-thumb" src="<%= item.image %>" alt=""><% } else if (item.kind === 'badge') { %><img class="profile-art" src="<%= badgeImage(item) %>" alt=""><% } else { %><i class="fas fa-font profile-list-icon" aria-hidden="true"></i><% } %>
-          <div><strong><%= item.name %></strong><span><%= kinds[item.kind].label %></span></div>
+          <div><strong><%= item.name %></strong><span><%= kinds[item.kind].label %><%= item.giftedByName ? `, presente de ${item.giftedByName}` : '' %></span></div>
           <% if (isOwner) { %><%- include('equip', { item, number: item.itemNumber, origin: 'perfil' }) %><% } else if (item.equipped) { %><span class="profile-side"><i class="fas fa-check" aria-hidden="true"></i> Em uso</span><% } %>
         </li>
       <% }) %>

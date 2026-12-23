@@ -121,13 +121,15 @@ function findRoleSaleProblem({ guild, id, roles }, item) {
   return problem && `${problem} Avise a equipe do servidor.`;
 }
 
-async function purchase(client, member, { isGlobal, number }) {
+async function purchase(client, member, { isGlobal, number }, recipientId) {
   const { guild, user } = member;
+  const isGift = recipientId !== user.id;
+  if (isGift && !isGlobal) return { error: "Só itens da loja global podem ser enviados de presente." };
   // A aposta só é descontada no fim da rodada; gastar no meio deixaria o saldo negativo.
   if (getActiveCasinoSession(user.id)) return { error: "Termine sua rodada no cassino antes de comprar." };
   const item = await findItem(isGlobal ? GLOBAL_SHOP : guild.id, number);
   if (!item) return { error: "Este item não existe na loja." };
-  const problem = isGlobal ? await findGlobalProblem(user.id, item) : findRoleSaleProblem(member, item);
+  const problem = isGlobal ? await findGlobalProblem(recipientId, item, isGift) : findRoleSaleProblem(member, item);
   if (problem) return { error: problem };
 
   const limited = item.stock !== null;
@@ -143,12 +145,12 @@ async function purchase(client, member, { isGlobal, number }) {
     wallet = await spendCoins(user.id, item.price);
     if (wallet) {
       record = await ShopPurchase.create({
-        guildId: item.guildId, userId: user.id, itemNumber: item.number, name: item.name, price: item.price,
+        guildId: item.guildId, userId: recipientId, itemNumber: item.number, name: item.name, price: item.price,
         roleId: item.roleId, sellerId: item.sellerId, kind: item.kind,
-        emoji: item.emoji, icon: item.icon, image: item.image,
+        emoji: item.emoji, icon: item.icon, image: item.image, giftedBy: isGift ? user.id : null,
       });
       if (isGlobal) {
-        await deliverGlobal(user.id, item);
+        await deliverGlobal(recipientId, item, isGift);
       } else {
         await member.roles.add(item.roleId, `Compra na loja: item #${item.number}`);
         roleGiven = true;
@@ -178,14 +180,18 @@ async function purchase(client, member, { isGlobal, number }) {
 /**
  * Uma compra por vez por pessoa: dois cliques não pagam duas vezes pelo mesmo cargo.
  * Itens globais só precisam de { id, user }; cargos precisam do membro do servidor.
+ * Com recipientId, o item vai de presente: quem compra paga e a outra pessoa recebe.
  */
-async function buyItem(client, member, code) {
+async function buyItem(client, member, code, recipientId = member.id) {
+  // Quem recebe também fica reservado: duas pessoas não pagam juntas pelo mesmo presente.
+  const people = new Set([member.id, recipientId]);
   if (buying.has(member.id)) return { error: "Sua compra anterior ainda está sendo processada." };
-  buying.add(member.id);
+  if (buying.has(recipientId)) return { error: "Esta pessoa está recebendo outro item agora. Tente de novo em instantes." };
+  people.forEach((id) => buying.add(id));
   try {
-    return await purchase(client, member, code);
+    return await purchase(client, member, code, recipientId);
   } finally {
-    buying.delete(member.id);
+    people.forEach((id) => buying.delete(id));
   }
 }
 

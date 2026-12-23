@@ -8,6 +8,8 @@ const { renderProfileCard } = require("./profileCard");
 
 const RANKING_SIZE = 25;
 const MEMBERS_TIMEOUT_MS = 8000;
+const MAX_PEOPLE = 12;
+const MAX_SEARCHED_GUILDS = 15;
 const GAMES = {
   blackjack: { label: "Blackjack", icon: "heart" },
   minas: { label: "Minas", icon: "bomb" },
@@ -101,6 +103,27 @@ async function listMemberIds(guild) {
   return [...cache.keys()];
 }
 
+const searchable = (text) => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Procura pessoas pelo nome nos servidores em comum, ou pelo ID. */
+async function searchPeople(client, user, text) {
+  const query = String(text || "").trim().replace(/^@/, "").slice(0, 32);
+  if (/^\d{17,20}$/.test(query)) return query === user.id ? [] : [await describePerson(client, query)];
+  if (query.length < 2) return [];
+  const guilds = (await listSharedGuilds(client, user)).slice(0, MAX_SEARCHED_GUILDS);
+  const found = new Map();
+  await Promise.all(guilds.map(async (guild) => {
+    // O Discord procura pelo começo do nome; o cache completa com quem tem o texto no meio.
+    const fetched = await guild.members.fetch({ query, limit: MAX_PEOPLE, time: MEMBERS_TIMEOUT_MS }).catch(() => new Map());
+    for (const member of [...fetched.values(), ...guild.members.cache.values()]) {
+      const { user: person } = member;
+      if (person.bot || person.id === user.id || found.has(person.id)) continue;
+      if ([person.username, person.globalName, member.nickname].some((name) => searchable(name).includes(searchable(query)))) found.set(person.id, person);
+    }
+  }));
+  return Promise.all([...found.keys()].slice(0, MAX_PEOPLE).map((id) => describePerson(client, id)));
+}
+
 /** Servidores em que a pessoa e o bot estão. A lista da sessão pode estar velha, por isso o membro é conferido. */
 async function listSharedGuilds(client, user) {
   const known = (user.guilds || []).map(({ id }) => client.guilds.cache.get(id)).filter(Boolean);
@@ -115,12 +138,12 @@ const listGuildsWithRoles = async (guilds) => {
 
 const listBoughtRoles = (userId) => ShopPurchase.find({ userId, roleId: { $ne: null } }).sort({ createdAt: -1 }).limit(50).lean();
 
-/** Cartão do perfil da pessoa para enviar no Discord. */
-async function getProfileCard(client, userId) {
+/** Cartão do perfil da pessoa para enviar no Discord. Com preview, mostra como ficaria com outro item. */
+async function getProfileCard(client, userId, preview = {}) {
   const [person, profile] = await Promise.all([describePerson(client, userId, { still: true }), getPublicProfile(userId)]);
-  return renderProfileCard({ ...person, wallet: profile?.wallet, position: profile?.position });
+  return renderProfileCard({ ...person, wallet: { ...profile?.wallet, ...preview }, position: profile?.position });
 }
 
 module.exports = {
-  describePerson, getDailyGoals, getGameStats, getProfileCard, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds,
+  describePerson, getDailyGoals, getGameStats, getProfileCard, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds, searchPeople,
 };

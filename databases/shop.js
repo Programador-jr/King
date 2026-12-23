@@ -36,7 +36,9 @@ const shopPurchaseSchema = new mongoose.Schema({
   kind: { type: String, default: null },
   emoji: { type: String, default: null },
   icon: { type: String, default: null },
-  image: { type: String, default: null }
+  image: { type: String, default: null },
+  // Quem pagou, quando o item foi um presente.
+  giftedBy: { type: String, default: null }
 }, {
   timestamps: true
 });

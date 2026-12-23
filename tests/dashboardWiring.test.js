@@ -148,13 +148,13 @@ test("salvar configuracoes exige o token CSRF e a mesma origem", async () => {
 });
 
 test("o perfil exige login e as compras pela web exigem o token CSRF", async () => {
-  for (const path of ["/perfil", "/perfil/loja", "/perfil/ranking", "/perfil/u/123456789012345678"]) {
+  for (const path of ["/perfil", "/perfil/loja", "/perfil/ranking", "/perfil/presentear", "/perfil/u/123456789012345678"]) {
     const response = await fetch(`${baseUrl}${path}`, { redirect: "manual" });
     assert.equal(response.status, 302, path);
     assert.doesNotMatch(response.headers.get("location"), /perfil/, path);
   }
   const { cookie } = await login();
-  for (const path of ["/perfil/comprar", "/perfil/equipar"]) {
+  for (const path of ["/perfil/comprar", "/perfil/equipar", "/perfil/presentear"]) {
     const response = await post(path, { cookie, body: { codigo: "g1", numero: "1" } });
     assert.equal(response.status, 403, path);
   }

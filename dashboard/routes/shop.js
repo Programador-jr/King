@@ -3,7 +3,7 @@ const path = require("node:path");
 const express = require("express");
 const { PermissionFlagsBits } = require("discord.js");
 const BotConfig = require("../../botconfig/config.json");
-const { BADGE_ICONS, badgeImage, isDiscordEmoji } = require("../../handlers/badges");
+const { BADGE_ICONS, badgeImage } = require("../../handlers/badges");
 const { GLOBAL_SHOP, KINDS, RARITIES, rarityOf } = require("../../handlers/globalShop");
 const {
   MAX_ITEMS, createItem, deleteItem, findItem, findRoleProblem, listItems, parseGlobalItem, parseItem, updateItem,
@@ -36,11 +36,11 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
       console.error("[Loja] Erro no painel:", error);
       return back(res, "error", "Não foi possível salvar. Tente de novo.");
     });
-    const renderShop = async (req, res, data) => res.render("shop", {
+    const renderShop = async (req, res, data, view = "shop") => res.render(view, {
       req, user: req.user, bot: getBotData(client), websiteInfo, BotConfig,
       Permissions: PermissionFlagsBits, callback: resolveCallbackForRequest(req),
       items: await listItems(res.locals.shopId), maxItems: res.locals.shopId === GLOBAL_SHOP ? Infinity : MAX_ITEMS, base: res.locals.shopUrl,
-      guild: null, kinds: null, roles: [], channels: [], logChannelId: "", ...data,
+      ...data,
     });
 
     router.get(base, checkAuth, checkManager, async (req, res, next) => {
@@ -69,7 +69,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
       }
     });
 
-    router.get(globalBase, checkDevAuth, useGlobalShop, (req, res, next) => renderShop(req, res, { kinds: KINDS, badgeIcons: BADGE_ICONS, badgeImage, isDiscordEmoji, rarities: RARITIES, rarityOf, bannerImages }).catch(next));
+    router.get(globalBase, checkDevAuth, useGlobalShop, (req, res, next) => renderShop(req, res, { kinds: KINDS, badgeIcons: BADGE_ICONS, badgeImage, rarities: RARITIES, rarityOf, bannerImages }, "global-shop").catch(next));
 
     /** Criar, editar e remover funcionam igual nas duas lojas; só mudam o acesso e a validação. */
     const addItemRoutes = (root, guards, { parseNew, parseEdit }) => {
