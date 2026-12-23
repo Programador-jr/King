@@ -16,6 +16,7 @@ const { createDashboardRequestSecurity } = require("./requestSecurity");
 const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser } = require("./sessionConfig");
 const { checkApiAuth, createAccessControl } = require("./accessControl");
 const { createOAuthCallback } = require("./oauthCallback");
+const createAssetUrl = require("./assetVersion");
 
 const ROUTES = ["auth", "public", "dev", "guilds", "music", "tickets", "ticketPanels", "automod", "shop", "profile", "topgg"];
 
@@ -100,6 +101,8 @@ module.exports = client => {
 
     app.set('view engine', 'ejs');
     app.set('views', path.join(__dirname, './views'))
+    // Usada nas views para o navegador nao segurar CSS e JS antigos depois de um deploy.
+    app.locals.asset = createAssetUrl(path.join(__dirname, "public"));
 
     // A ordem importa: limite antes de ler o corpo, e CSRF depois (o token dos formularios vem no corpo).
     app.use(dashboardSecurity.requestRateLimit);

@@ -16,13 +16,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="<%= asset('/style.css') %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/index.css">
+    <link rel="stylesheet" href="<%= asset('/index.css') %>">
     <title><%= title %> | <%= bot.username %></title>
-    <link rel="stylesheet" href="/panel-refresh.css">
-    <link rel="stylesheet" href="/profile.css">
+    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/profile.css') %>">
   </head>
   <body>
     <%- include('header'); -%>
