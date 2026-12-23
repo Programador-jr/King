@@ -1,5 +1,6 @@
 ﻿const { MessageEmbed, MessageActionRow, MessageButton } = require("discord.js");
 const ee = require("../../botconfig/embed.json");
+const { recordGame } = require("../../handlers/economyProgress");
 
 const SYMBOL_X = "X";
 const SYMBOL_O = "O";
@@ -252,17 +253,25 @@ function getFinishPayload(state, winner) {
   };
 }
 
+function recordRound(state) {
+  for (const playerId of Object.values(state.players)) {
+    if (playerId && playerId !== BOT_PLAYER) recordGame(playerId, "jogodavelha");
+  }
+}
+
 function evaluateRound(state) {
   const winner = getWinner(state.board);
   if (winner) {
     state.status = "finished";
     state.lastWinnerSymbol = winner;
+    recordRound(state);
     return { finished: true, winner };
   }
 
   if (isDraw(state.board)) {
     state.status = "finished";
     state.lastWinnerSymbol = null;
+    recordRound(state);
     return { finished: true, winner: null };
   }
 

@@ -102,8 +102,8 @@ async function sendDevActionLog(action, data) {
   }
   if (data.reason) embed.fields.push({ name: "Motivo", value: String(data.reason), inline: false });
   if (data.durationLabel) embed.fields.push({ name: "Duracao", value: String(data.durationLabel), inline: true });
-  if (typeof data.amount === "number") embed.fields.push({ name: "KC", value: "+/- " + data.amount.toLocaleString() + " " + emojis.King_Coin, inline: true });
-  if (typeof data.newBalance === "number") embed.fields.push({ name: "Novo saldo", value: data.newBalance.toLocaleString() + " " + emojis.King_Coin, inline: true });
+  if (typeof data.amount === "number") embed.fields.push({ name: "KC", value: "+/- " + data.amount.toLocaleString("pt-BR") + " " + emojis.King_Coin, inline: true });
+  if (typeof data.newBalance === "number") embed.fields.push({ name: "Novo saldo", value: data.newBalance.toLocaleString("pt-BR") + " " + emojis.King_Coin, inline: true });
   await sendWebhookLog({ embeds: [embed] });
 }
 

@@ -1,0 +1,213 @@
+<%
+  const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
+  const format = (value) => value.toLocaleString('pt-BR');
+  const perkIcons = { streakShield: 'shield-alt', casinoRounds: 'dice' };
+  const isFrame = (image) => String(image || '').startsWith('/banners/epico-');
+  // O que a pessoa escolhe ao criar. Moldura e banner são o mesmo tipo, com artes diferentes.
+  const types = [
+    { id: 'frame', kind: 'banner', label: 'Moldura', icon: 'crown', hint: 'Emoldura foto, nome e saldo' },
+    { id: 'banner', kind: 'banner', label: 'Banner', icon: 'image', hint: 'Imagem no topo do perfil' },
+    { id: 'badge', kind: 'badge', label: 'Emblema', icon: 'shield-alt', hint: 'Fica ao lado do nome' },
+    { id: 'title', kind: 'title', label: 'Título', icon: 'font', hint: 'Texto abaixo do nome' },
+    { id: 'streakShield', kind: 'streakShield', label: 'Proteção', icon: 'umbrella', hint: 'Protege a sequência diária' },
+    { id: 'casinoRounds', kind: 'casinoRounds', label: 'Rodadas', icon: 'dice', hint: 'Rodadas extras no cassino' },
+  ];
+  const typeOf = (item) => (item.kind === 'banner' ? (isFrame(item.image) ? 'frame' : 'banner') : item.kind);
+  const artName = (image) => image.replace(/^\/banners\/(epico-)?|\.\w+$/g, '').replace(/-/g, ' ');
+  const cards = items.map((item) => ({ ...item, type: typeOf(item), tier: rarityOf(item), art: item.kind === 'badge' ? badgeImage(item) : item.image }))
+    .sort((a, b) => b.price - a.price);
+  const filters = types.map((type) => ({ ...type, count: cards.filter((item) => item.type === type.id).length }));
+  const data = {
+    types, base,
+    rarities: Object.entries(rarities).map(([id, { label, from }]) => ({ id, label, from })),
+    maxAmounts: Object.fromEntries(Object.entries(kinds).map(([kind, { maxAmount }]) => [kind, maxAmount])),
+    items: cards.map(({ number, name, description, price, stock, type, kind, icon, emoji, image, amount, rarity }) => ({ number, name, description, price, stock, type, kind, icon, emoji, image, amount, rarity })),
+  };
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/index.css">
+    <title>Loja global | <%= bot.username %></title>
+    <link rel="stylesheet" href="/panel-refresh.css">
+    <link rel="stylesheet" href="/profile.css">
+    <link rel="stylesheet" href="/global-shop.css">
+  </head>
+  <body>
+    <%- include('header'); -%>
+
+    <main class="dashboard-page profile-page">
+      <header class="gs-head">
+        <div>
+          <h1>Loja global</h1>
+          <p class="profile-hint"><%= items.length %> <%= items.length === 1 ? 'item vendido' : 'itens vendidos' %> em todos os servidores. Clique em um item para editar.</p>
+        </div>
+        <a class="btn-modern btn-modern-secondary" href="/dev"><i class="fas fa-arrow-left" aria-hidden="true"></i> <span>Voltar</span></a>
+        <button type="button" class="btn-modern btn-modern-primary" data-new><i class="fas fa-plus" aria-hidden="true"></i> <span>Novo item</span></button>
+      </header>
+
+      <% if (req.query.error) { %>
+        <p class="gs-notice is-error" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <%= req.query.error %></p>
+      <% } else if (req.query.saved) { %>
+        <p class="gs-notice" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> <%= req.query.saved %></p>
+      <% } %>
+
+      <div class="gs-tools">
+        <label class="visually-hidden" for="gs-search">Procurar item</label>
+        <input class="form-control modern-input" id="gs-search" type="search" placeholder="Procurar por nome ou código" autocomplete="off">
+        <div class="gs-filters" role="group" aria-label="Filtrar por tipo">
+          <button type="button" data-filter="" aria-pressed="true">Todos <small><%= cards.length %></small></button>
+          <% filters.forEach(({ id, label, icon, count }) => { %>
+            <button type="button" data-filter="<%= id %>" aria-pressed="false"><i class="fas fa-<%= icon %>" aria-hidden="true"></i> <%= label %> <small><%= count %></small></button>
+          <% }) %>
+        </div>
+      </div>
+
+      <ul class="gs-grid">
+        <% cards.forEach((item) => { %>
+          <li class="profile-rarity is-<%= item.tier %>" data-type="<%= item.type %>" data-search="g<%= item.number %> <%= item.name.toLowerCase() %>">
+            <button type="button" class="gs-card" data-edit="<%= item.number %>">
+              <span class="gs-art is-<%= item.type %>">
+                <% if (item.art) { %><img src="<%= item.art %>" alt="" loading="lazy"><% } else { %><i class="fas fa-<%= perkIcons[item.kind] || 'font' %>" aria-hidden="true"></i><% } %>
+              </span>
+              <span class="gs-info">
+                <strong><%= item.name %></strong>
+                <span class="gs-tier"><%= rarities[item.tier].label %><%= item.amount ? `, ${item.amount} por compra` : '' %></span>
+                <span class="gs-line">
+                  <span class="profile-price"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(item.price) %></span>
+                  <small>G<%= item.number %><%= item.stock === null ? '' : item.stock ? `, restam ${format(item.stock)}` : ', esgotado' %></small>
+                  <i class="fas fa-pen" aria-hidden="true"></i>
+                </span>
+              </span>
+            </button>
+          </li>
+        <% }) %>
+      </ul>
+      <p class="gs-empty" role="status" hidden>Nenhum item encontrado.</p>
+    </main>
+
+    <dialog class="gs-dialog" aria-labelledby="gs-title">
+      <form method="POST" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="kind">
+        <header>
+          <h2 id="gs-title">Novo item</h2>
+          <button type="button" class="gs-close" data-close aria-label="Fechar"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </header>
+
+        <div class="gs-body">
+          <div class="gs-fields">
+            <p class="gs-notice is-error" role="alert" data-error hidden></p>
+
+            <fieldset data-types-row>
+              <legend>O que você vai vender?</legend>
+              <div class="gs-types">
+                <% types.forEach(({ id, label, icon, hint }) => { %>
+                  <label><input type="radio" name="type" value="<%= id %>"><span><i class="fas fa-<%= icon %>" aria-hidden="true"></i> <strong><%= label %></strong><small><%= hint %></small></span></label>
+                <% }) %>
+              </div>
+            </fieldset>
+
+            <fieldset data-for="frame banner">
+              <legend>Arte</legend>
+              <div class="gs-gallery">
+                <% bannerImages.forEach((image) => { %>
+                  <label data-for="<%= isFrame(image) ? 'frame' : 'banner' %>"><input type="radio" name="image" value="<%= image %>"><span><img src="<%= image %>" alt="<%= artName(image) %>" loading="lazy"></span></label>
+                <% }) %>
+              </div>
+              <div class="gs-field" data-for="banner">
+                <label for="gs-url">Ou cole o endereço de uma imagem</label>
+                <input class="form-control modern-input" id="gs-url" type="url" maxlength="308" placeholder="https://" autocomplete="off">
+                <small>Precisa começar com https. O tamanho ideal é 1200 x 300.</small>
+              </div>
+            </fieldset>
+
+            <fieldset data-for="badge">
+              <legend>Arte</legend>
+              <div class="gs-gallery is-badges">
+                <% Object.entries(badgeIcons).forEach(([icon, label]) => { %>
+                  <label title="<%= label %>"><input type="radio" name="icon" value="<%= icon %>"><span><img src="<%= badgeImage({ icon }) %>" alt="<%= label %>" loading="lazy"></span></label>
+                <% }) %>
+              </div>
+            </fieldset>
+
+            <div class="gs-row">
+              <div class="gs-field">
+                <label for="gs-name">Nome</label>
+                <input class="form-control modern-input" id="gs-name" name="name" maxlength="50" autocomplete="off">
+              </div>
+              <div class="gs-field">
+                <label for="gs-price">Preço em King Coins</label>
+                <input class="form-control modern-input" id="gs-price" name="price" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="1000000000" placeholder="5.000">
+              </div>
+              <div class="gs-field" data-for="streakShield casinoRounds">
+                <label for="gs-amount">Quantidade por compra</label>
+                <input class="form-control modern-input" id="gs-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1">
+                <small data-amount-hint></small>
+              </div>
+            </div>
+
+            <fieldset>
+              <legend>Raridade</legend>
+              <div class="gs-tiers">
+                <label><input type="radio" name="rarity" value=""><span>Pelo preço</span></label>
+                <% Object.entries(rarities).reverse().forEach(([id, { label }]) => { %>
+                  <label class="profile-rarity is-<%= id %>"><input type="radio" name="rarity" value="<%= id %>"><span><%= label %></span></label>
+                <% }) %>
+              </div>
+            </fieldset>
+
+            <div class="gs-field">
+              <label for="gs-description">Descrição (opcional)</label>
+              <input class="form-control modern-input" id="gs-description" name="description" maxlength="200" autocomplete="off">
+            </div>
+
+            <details class="gs-more">
+              <summary>Mais opções</summary>
+              <div class="gs-row">
+                <div class="gs-field">
+                  <label for="gs-stock">Estoque</label>
+                  <input class="form-control modern-input" id="gs-stock" name="stock" type="text" inputmode="numeric" autocomplete="off" data-number data-min="0" data-max="1000000" placeholder="Sem limite">
+                  <small>Vazio vende sem limite.</small>
+                </div>
+                <div class="gs-field" data-for="badge">
+                  <label for="gs-emoji">Emoji do Discord no lugar da arte</label>
+                  <input class="form-control modern-input" id="gs-emoji" name="emoji" maxlength="60" placeholder="&lt;:nome:id&gt;" autocomplete="off">
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <aside class="gs-preview profile-rarity" aria-label="Prévia na loja">
+            <p class="profile-hint">Assim aparece na loja</p>
+            <div class="gs-card">
+              <span class="gs-art"><img alt="" hidden><i class="fas" aria-hidden="true"></i></span>
+              <span class="gs-info">
+                <strong data-preview="name"></strong>
+                <span class="gs-tier" data-preview="tier"></span>
+                <small data-preview="description"></small>
+                <span class="profile-price"><i class="fas fa-coins" aria-hidden="true"></i> <span data-preview="price"></span></span>
+              </span>
+            </div>
+          </aside>
+        </div>
+
+        <footer>
+          <button type="button" class="btn-modern btn-modern-secondary" data-delete><i class="fas fa-trash" aria-hidden="true"></i> <span>Remover</span></button>
+          <button type="button" class="btn-modern btn-modern-secondary" data-close><span>Cancelar</span></button>
+          <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-save" aria-hidden="true"></i> <span data-submit>Salvar</span></button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script type="application/json" id="gs-data"><%- JSON.stringify(data).replace(/</g, '\\u003c') %></script>
+    <script src="/global-shop.js" defer></script>
+    <%- include('footer'); -%>
+  </body>
+</html>

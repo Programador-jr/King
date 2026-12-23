@@ -216,7 +216,7 @@
               <div class="modal-body">
                 <input type="hidden" name="action" value="addkc">
                 <div><label for="addkc-target">ID do usuario</label><input id="addkc-target" name="targetId" type="text" required></div>
-                <div><label for="addkc-amount">Quantia</label><input id="addkc-amount" name="amount" type="number" min="1" required></div>
+                <div><label for="addkc-amount">Quantia</label><input id="addkc-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" required></div>
               </div>
               <div class="modal-footer" style="border-top: 1px solid var(--theme-border);">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--theme-border);">Cancelar</button>
@@ -240,7 +240,7 @@
               <div class="modal-body">
                 <input type="hidden" name="action" value="removekc">
                 <div><label for="removekc-target">ID do usuario</label><input id="removekc-target" name="targetId" type="text" required></div>
-                <div><label for="removekc-amount">Quantia</label><input id="removekc-amount" name="amount" type="number" min="1" required></div>
+                <div><label for="removekc-amount">Quantia</label><input id="removekc-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" required></div>
               </div>
               <div class="modal-footer" style="border-top: 1px solid var(--theme-border);">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--theme-border);">Cancelar</button>

@@ -1,0 +1,75 @@
+body > main.home { width: 100%; max-width: none; margin-inline: 0; }
+.home section { opacity: 1; animation: none; }
+.home :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; text-align: left; list-style: none; }
+.home :is(h1, h2, h3) { color: var(--text-main); text-wrap: balance; }
+.home-wrap, .home-section { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+/* A arte tem 1600 x 400 e fica na base: o texto ocupa o espaço livre acima das chamas. */
+.home-hero { position: relative; isolation: isolate; width: 100%; margin: 0; padding: clamp(56px, 9vw, 112px) 0 clamp(190px, 27vw, 400px); overflow: hidden; }
+.home-hero::before { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: max(230px, 25vw); background: url("/banners/king-em-chamas.webp") 62% 100% / auto 100% repeat-x; mask-image: linear-gradient(transparent, #000 45%, #000 80%, transparent); }
+.home-hero h1 { max-width: 13ch; font-size: clamp(2.6rem, 7vw, 5.2rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.035em; }
+.home-hero p { max-width: 52ch; margin-top: 22px; color: var(--text-soft); font-size: clamp(1.02rem, 1.5vw, 1.18rem); line-height: 1.6; }
+.home-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+
+.home-section { margin-block: clamp(56px, 9vw, 112px); }
+.home-section h2 { max-width: 20ch; font-size: clamp(1.8rem, 4vw, 2.9rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; }
+.home-section h2 + p { max-width: 60ch; margin-top: 16px; color: var(--text-soft); font-size: 1.05rem; line-height: 1.65; }
+.home-split { display: grid; grid-template-columns: 1fr minmax(0, 460px); align-items: center; gap: clamp(32px, 6vw, 80px); }
+
+.home-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px !important; }
+.home-filters li { padding: 7px 14px; border-radius: 8px; background: rgb(255 255 255 / 7%); color: var(--text-soft); font-size: 0.95rem; }
+.home-filters li:last-child { background: none; }
+
+.home-chat { padding: 20px; border: 1px solid var(--theme-border); border-radius: 18px; background: var(--bg-800); }
+.home-command { color: var(--text-soft); }
+.home-command b { color: var(--accent-soft); }
+.home-command i, .home-next i { margin-right: 6px; opacity: 0.7; }
+.home-player { margin: 14px 0; padding: 20px; border-radius: 12px; background: var(--bg-700); }
+.home-player-top { display: flex; align-items: center; gap: 16px; }
+.home-player-top :is(small, strong, span) { display: block; }
+.home-player-top :is(small, div > span), .home-next { color: var(--text-400); font-size: 0.92rem; }
+.home-player-top strong { color: var(--text-main); font-size: 1.15rem; }
+.home-disc { flex: none; display: grid !important; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: repeating-radial-gradient(#0b0b0d 0 3px, #1d1d21 3px 5px); animation: home-spin 6s linear infinite; }
+.home-disc img { width: 32px; height: 32px; border-radius: 50%; }
+.home-track { height: 5px; margin-top: 20px; border-radius: 3px; background: rgb(255 255 255 / 14%); }
+.home-track span { display: block; width: 36%; height: 100%; border-radius: inherit; background: var(--accent); }
+.home-times { display: flex; justify-content: space-between; margin-top: 6px; color: var(--text-400); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.home-controls { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 10px; color: var(--text-soft); }
+.home-controls .fa-pause { color: var(--text-main); font-size: 1.5rem; }
+@keyframes home-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) { .home-disc { animation: none; } }
+
+.home-realm { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 60px); margin-top: 36px; }
+.home .fa-coins { color: #e6bf62; }
+.home-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+.home-options button { padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 10px; background: rgb(255 255 255 / 6%); }
+.home-options button:hover { border-color: var(--text-400); }
+.home-options button[aria-pressed="true"] { border-color: var(--accent); }
+.home-options img { display: block; width: 100%; aspect-ratio: 1264 / 480; object-fit: cover; }
+.home-options.is-badges { grid-template-columns: repeat(8, 1fr); }
+.home-options.is-badges img { aspect-ratio: 1; padding: 14%; object-fit: contain; }
+.home-earn h3 { font-size: 1.2rem; }
+.home-earn ul { margin: 8px 0 22px; }
+.home-earn li { display: flex; gap: 16px; padding: 15px 0; }
+.home-earn li + li { border-top: 1px solid var(--panel-divider); }
+.home-earn li i { flex: none; width: 24px; margin-top: 4px; color: var(--accent-soft); text-align: center; }
+.home-earn :is(strong, span) { display: block; }
+.home-earn strong { color: var(--text-main); }
+.home-earn li span { color: var(--text-400); font-size: 0.95rem; }
+
+.home-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px !important; }
+.home-tools a { display: flex; gap: 16px; height: 100%; padding: 24px; border: 1px solid var(--panel-divider); border-radius: 16px; background: var(--panel-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 45%); color: inherit; text-decoration: none; transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.home-tools a:hover { border-color: rgba(var(--accent-rgb), 0.45); background: var(--panel-surface-raised); box-shadow: 0 16px 36px rgba(var(--accent-rgb), 0.18); transform: translateY(-2px); }
+.home-tools a:active { transform: scale(0.99); }
+.home-tools a > i { flex: none; width: 30px; margin-top: 3px; color: var(--accent-soft); font-size: 1.4rem; text-align: center; }
+.home-tools h3 { font-size: 1.15rem; }
+.home-tools a:hover h3 { color: var(--accent-soft); }
+.home-tools p { margin-top: 6px; color: var(--text-soft); line-height: 1.6; }
+
+@media (max-width: 860px) {
+  .home-split, .home-realm, .home-tools { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .home-actions .btn-modern { flex: 1 1 100%; }
+  .home-options.is-badges { grid-template-columns: repeat(4, 1fr); }
+}

@@ -6,7 +6,7 @@
     <img class="profile-avatar" src="<%= card.person.avatar %>" alt="">
     <div class="profile-name">
       <<%= heading %> class="profile-title">
-        <%= card.person.name %>
+        <span><%= card.person.name %></span>
         <% if (wallet?.badge) { %><img class="profile-badge" src="<%= badgeImage(wallet.badge) %>" alt="Emblema <%= wallet.badge.name %>" title="<%= wallet.badge.name %>"><% } %>
       </<%= heading %>>
       <% if (wallet?.title) { %><p><%= wallet.title.name %></p><% } %>

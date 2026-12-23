@@ -137,7 +137,7 @@ function wasSuccessful(res, jsonBody) {
   return true;
 }
 
-function createDashboardAudit({ getSettings, save, ignorePaths = ["/webhooks/topgg", "/logout", "/perfil/comprar", "/perfil/equipar"], logger = console }) {
+function createDashboardAudit({ getSettings, save, ignorePaths = ["/webhooks/topgg", "/logout", "/perfil/comprar", "/perfil/equipar", "/perfil/presentear"], logger = console }) {
   return function dashboardAudit(req, res, next) {
     if (!AUDITED_METHODS.has(req.method) || ignorePaths.includes(req.path)) return next();
     if (!req.isAuthenticated?.() || !req.user?.id) return next();

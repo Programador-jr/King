@@ -23,6 +23,12 @@ const userCoinsSchema = new mongoose.Schema({
     blackjackWins: { type: Number, default: 0 },
     casinoWins: { type: Number, default: 0 },
     dailyStreak: { type: Number, default: 0 },
+    // Partidas dos jogos sem aposta. As do cassino ficam em casino_history.
+    games: {
+      caraoucoroa: { type: Number, default: 0 },
+      jogodavelha: { type: Number, default: 0 },
+      ppt: { type: Number, default: 0 }
+    },
     musicMinutes: { type: Number, default: 0 },
     purchases: { type: Number, default: 0 },
     quests: { type: Number, default: 0 },
@@ -34,6 +40,8 @@ const userCoinsSchema = new mongoose.Schema({
   banner: { type: Object, default: null },
   // Cada proteção cobre um dia sem resgatar a recompensa diária.
   streakShields: { type: Number, default: 0 },
+  // Últimas pessoas presenteadas, da mais recente para a mais antiga. Pode repetir.
+  recentGifts: { type: [String], default: undefined },
   achievements: {
     type: [String],
     default: []

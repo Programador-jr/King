@@ -5,6 +5,7 @@ const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { getActiveCasinoSession } = require("./casinoUtils");
 const { coins } = require("./economyProgress");
 const { GLOBAL_SHOP, deliverGlobal, findGlobalProblem, parseKind } = require("./globalShop");
+const { parseWhole } = require("./numbers");
 const { payCoins, refundCoins, spendCoins } = require("./wallet");
 
 /** Só para os cargos de cada servidor: a loja global não tem limite. */
@@ -35,16 +36,14 @@ function findRoleProblem(guild, roleId, seller = null) {
   return null;
 }
 
-const integer = (value) => (/^\d{1,12}$/.test(String(value ?? "").trim()) ? Number(value) : NaN);
-
 /** Campos comuns às duas lojas. Devolve { item } ou { error }. */
 function parseBasics(body) {
   const name = String(body.name || "").trim().slice(0, 50);
   if (!name) return { error: "Informe o nome do item." };
-  const price = integer(body.price);
+  const price = parseWhole(body.price);
   if (!(price >= 1 && price <= MAX_PRICE)) return { error: "O preço precisa ser um número inteiro entre 1 e 1 bilhão." };
   const hasStock = String(body.stock ?? "").trim() !== "";
-  const stock = hasStock ? integer(body.stock) : null;
+  const stock = hasStock ? parseWhole(body.stock) : null;
   if (hasStock && !(stock <= MAX_STOCK)) return { error: "O estoque precisa ser um número inteiro de até 1 milhão, ou ficar vazio." };
   return { item: { name, description: String(body.description || "").trim().slice(0, 200), price, stock } };
 }
@@ -122,13 +121,15 @@ function findRoleSaleProblem({ guild, id, roles }, item) {
   return problem && `${problem} Avise a equipe do servidor.`;
 }
 
-async function purchase(client, member, { isGlobal, number }) {
+async function purchase(client, member, { isGlobal, number }, recipientId) {
   const { guild, user } = member;
+  const isGift = recipientId !== user.id;
+  if (isGift && !isGlobal) return { error: "Só itens da loja global podem ser enviados de presente." };
   // A aposta só é descontada no fim da rodada; gastar no meio deixaria o saldo negativo.
   if (getActiveCasinoSession(user.id)) return { error: "Termine sua rodada no cassino antes de comprar." };
   const item = await findItem(isGlobal ? GLOBAL_SHOP : guild.id, number);
   if (!item) return { error: "Este item não existe na loja." };
-  const problem = isGlobal ? await findGlobalProblem(user.id, item) : findRoleSaleProblem(member, item);
+  const problem = isGlobal ? await findGlobalProblem(recipientId, item, isGift) : findRoleSaleProblem(member, item);
   if (problem) return { error: problem };
 
   const limited = item.stock !== null;
@@ -144,12 +145,12 @@ async function purchase(client, member, { isGlobal, number }) {
     wallet = await spendCoins(user.id, item.price);
     if (wallet) {
       record = await ShopPurchase.create({
-        guildId: item.guildId, userId: user.id, itemNumber: item.number, name: item.name, price: item.price,
+        guildId: item.guildId, userId: recipientId, itemNumber: item.number, name: item.name, price: item.price,
         roleId: item.roleId, sellerId: item.sellerId, kind: item.kind,
-        emoji: item.emoji, icon: item.icon, image: item.image,
+        emoji: item.emoji, icon: item.icon, image: item.image, giftedBy: isGift ? user.id : null,
       });
       if (isGlobal) {
-        await deliverGlobal(user.id, item);
+        await deliverGlobal(recipientId, item, isGift);
       } else {
         await member.roles.add(item.roleId, `Compra na loja: item #${item.number}`);
         roleGiven = true;
@@ -179,14 +180,18 @@ async function purchase(client, member, { isGlobal, number }) {
 /**
  * Uma compra por vez por pessoa: dois cliques não pagam duas vezes pelo mesmo cargo.
  * Itens globais só precisam de { id, user }; cargos precisam do membro do servidor.
+ * Com recipientId, o item vai de presente: quem compra paga e a outra pessoa recebe.
  */
-async function buyItem(client, member, code) {
+async function buyItem(client, member, code, recipientId = member.id) {
+  // Quem recebe também fica reservado: duas pessoas não pagam juntas pelo mesmo presente.
+  const people = new Set([member.id, recipientId]);
   if (buying.has(member.id)) return { error: "Sua compra anterior ainda está sendo processada." };
-  buying.add(member.id);
+  if (buying.has(recipientId)) return { error: "Esta pessoa está recebendo outro item agora. Tente de novo em instantes." };
+  people.forEach((id) => buying.add(id));
   try {
-    return await purchase(client, member, code);
+    return await purchase(client, member, code, recipientId);
   } finally {
-    buying.delete(member.id);
+    people.forEach((id) => buying.delete(id));
   }
 }
 

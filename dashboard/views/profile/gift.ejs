@@ -1,0 +1,60 @@
+<% const link = (params) => `/perfil/presentear?${new URLSearchParams(Object.entries(params).filter(([, value]) => value))}`; %>
+<section class="profile-card">
+  <h2>Quem vai receber</h2>
+  <% if (recipient) { %>
+    <div class="profile-recipient">
+      <img class="profile-face" src="<%= recipient.avatar %>" alt="">
+      <strong><%= recipient.name %></strong>
+      <a class="btn-modern btn-modern-secondary" href="<%= link({ secao: section.id, item: chosen?.code }) %>"><i class="fas fa-exchange-alt" aria-hidden="true"></i> <span>Trocar pessoa</span></a>
+    </div>
+  <% } else { %>
+    <p class="profile-hint">Escolha alguém da lista ou procure pelo nome.<% if (chosen) { %> O presente escolhido é <strong><%= chosen.name %></strong>.<% } %></p>
+    <form method="GET" action="/perfil/presentear" class="profile-search" role="search">
+      <input type="hidden" name="secao" value="<%= section.id %>">
+      <% if (chosen) { %><input type="hidden" name="item" value="<%= chosen.code %>"><% } %>
+      <label class="visually-hidden" for="busca">Nome ou ID da pessoa</label>
+      <input class="form-control modern-input" id="busca" name="busca" value="<%= search %>" minlength="2" maxlength="32" required autocomplete="off" placeholder="Nome ou ID do Discord">
+      <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-search" aria-hidden="true"></i> <span>Procurar</span></button>
+    </form>
+    <% if (search && !people.length) { %><p class="profile-hint" role="status">Ninguém encontrado com "<%= search %>". Confira o nome ou use o ID do Discord.</p><% } %>
+    <% [['', people], ['Presenteados recentemente', suggested?.recent || []], ['Pessoas dos seus servidores', suggested?.nearby || []]].forEach(([label, list]) => { if (!list.length) return; %>
+      <% if (label) { %><h3><%= label %></h3><% } %>
+      <ul class="profile-people">
+        <% list.forEach((person) => { %>
+          <li><a href="<%= link({ para: person.id, secao: section.id, item: chosen?.code }) %>"><img class="profile-face" src="<%= person.avatar %>" alt="" loading="lazy"> <strong><%= person.name %></strong> <i class="fas fa-chevron-right" aria-hidden="true"></i></a></li>
+        <% }) %>
+      </ul>
+    <% }) %>
+  <% } %>
+</section>
+
+<% if (recipient) { %>
+  <section class="profile-section">
+    <h2>O que você vai enviar</h2>
+    <p class="profile-hint">O valor sai do seu saldo. O King avisa <%= recipient.name %> por mensagem privada no Discord.</p>
+    <nav class="profile-chips profile-gift-chips" aria-label="Tipos de presente">
+      <% sections.forEach(({ id, label, icon }) => { %>
+        <a href="<%= link({ para: recipient.id, secao: id }) %>" <%- id === section.id ? 'aria-current="page"' : '' %>><i class="fas fa-<%= icon %>" aria-hidden="true"></i> <%= label %></a>
+      <% }) %>
+    </nav>
+
+    <% if (section.id === 'moedas') { %>
+      <form method="POST" action="/perfil/presentear" class="profile-card profile-send">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="para" value="<%= recipient.id %>">
+        <input type="hidden" name="secao" value="moedas">
+        <label for="presente">Quantia de King Coins</label>
+        <div class="profile-search">
+          <input class="form-control modern-input" id="presente" name="presente" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="<%= coins %>" required placeholder="5.000" <%= coins ? '' : 'disabled' %>>
+          <button type="submit" class="btn-modern btn-modern-primary" data-confirm="Enviar {valor} King Coins para <%= recipient.name %>?" data-confirm-text="O valor sai do seu saldo e não pode ser devolvido." <%= coins ? '' : 'disabled' %>><i class="fas fa-gift" aria-hidden="true"></i> <span>Enviar</span></button>
+        </div>
+        <p class="profile-hint">Você tem <%= format(coins) %> King Coins.</p>
+      </form>
+    <% } else { %>
+      <% if (chosen) { %><a class="btn-modern btn-modern-secondary" href="<%= link({ para: recipient.id, secao: section.id }) %>"><i class="fas fa-th-large" aria-hidden="true"></i> <span>Ver outros itens</span></a><% } %>
+      <%- include('goods', { action: 'give' }) %>
+    <% } %>
+  </section>
+<% } %>
+
+<script src="/confirm.js" defer></script>

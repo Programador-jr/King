@@ -2,6 +2,33 @@
   "use strict";
 
   const instances = new Set();
+  let sequence = 0;
+
+  // O select nativo fica escondido, entao o botao e a lista herdam o nome dele
+  const nameFromSelect = (select, uid, trigger, list) => {
+    const label = select.labels?.[0];
+    const valueId = `${uid}-value`;
+    let nameId = select.getAttribute("aria-labelledby");
+
+    if (label) {
+      label.id ||= `${uid}-label`;
+      nameId = label.id;
+      label.addEventListener("click", () => trigger.focus());
+    }
+
+    if (nameId) {
+      trigger.setAttribute("aria-labelledby", `${nameId} ${valueId}`);
+      list.setAttribute("aria-labelledby", nameId);
+      return;
+    }
+
+    const name = select.getAttribute("aria-label");
+    if (!name) return;
+    trigger.id = `${uid}-trigger`;
+    trigger.setAttribute("aria-label", name);
+    trigger.setAttribute("aria-labelledby", `${trigger.id} ${valueId}`);
+    list.setAttribute("aria-label", name);
+  };
 
   const normalizeForSearch = (value) =>
     String(value || "")
@@ -27,6 +54,7 @@
     if (select.dataset.msEnhanced === "1") return;
 
     const isMultiple = Boolean(select.multiple);
+    const uid = `ms-${(sequence += 1)}`;
 
     const wrapper = document.createElement("div");
     wrapper.className = "ms";
@@ -42,11 +70,11 @@
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "ms-trigger";
-    trigger.setAttribute("aria-haspopup", "listbox");
     trigger.setAttribute("aria-expanded", "false");
 
     const triggerText = document.createElement("span");
     triggerText.className = "ms-trigger-text";
+    triggerText.id = `${uid}-value`;
     trigger.appendChild(triggerText);
 
     const panel = document.createElement("div");
@@ -66,7 +94,8 @@
 
     const optionsWrap = document.createElement("div");
     optionsWrap.className = "ms-options";
-    optionsWrap.setAttribute("role", "listbox");
+    optionsWrap.setAttribute("role", "group");
+    nameFromSelect(select, uid, trigger, optionsWrap);
 
     panel.appendChild(searchWrap);
     panel.appendChild(optionsWrap);

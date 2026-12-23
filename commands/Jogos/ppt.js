@@ -1,5 +1,6 @@
 const { MessageEmbed, MessageActionRow, MessageButton } = require("discord.js");
 const ee = require("../../botconfig/embed.json");
+const { recordGame } = require("../../handlers/economyProgress");
 
 const CHOICES = ["pedra", "papel", "tesoura"];
 const WINS = {
@@ -85,6 +86,7 @@ module.exports = {
         .addField("Minha jogada", `${CHOICE_EMOJI[botChoice]} \`${botChoice}\``, true)
         .addField("Resultado", `**${result}**`, false)
         .setFooter(ee.footertext, ee.footericon);
+      recordGame(message.author.id, "ppt");
       return message.reply({ embeds: [embed] });
     }
 
@@ -135,6 +137,7 @@ module.exports = {
       const result = resolveResult(userChoice, botChoice);
 
       collector.stop("played");
+      recordGame(message.author.id, "ppt");
       return interaction.update({
         embeds: [
           new MessageEmbed()

@@ -6,16 +6,18 @@ const { PermissionsBitField } = require("discord.js");
 require("../handlers/discordCompat");
 const economy = require("../botconfig/economy.json");
 const EconomyDaily = require("../databases/economyDaily");
+const CasinoHistory = require("../databases/casinoHistory");
 const UserCoins = require("../databases/kingcoin");
 const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { calculateMultiplier } = require("../commands/Cassino/minas");
-const { endCasinoSession, registerCasinoSession } = require("../handlers/casinoUtils");
+const { endCasinoSession, parseBet, registerCasinoSession } = require("../handlers/casinoUtils");
 const { badgeEmoji, badgeImage, syncBadgeEmojis, BADGE_ICONS } = require("../handlers/badges");
 const { getAvatarSpot } = require("../handlers/banners");
-const { dayKey, getCasinoLimitReached, questsOfDay, recordMusicMinutes } = require("../handlers/economyProgress");
-const { SECTIONS, deliverGlobal, groupByRarity, parseKind, rarityOf } = require("../handlers/globalShop");
+const { dayKey, getCasinoLimitReached, getDailyReward, questsOfDay, recordMusicMinutes } = require("../handlers/economyProgress");
+const { SECTIONS, RARITIES, deliverGlobal, groupByRarity, parseKind, rarityOf } = require("../handlers/globalShop");
 const { listListeners } = require("../handlers/musicRewards");
-const { getDailyGoals } = require("../handlers/profile");
+const { formatNumber, parseWhole } = require("../handlers/numbers");
+const { getDailyGoals, getGameStats } = require("../handlers/profile");
 const { renderProfileCard, renderRanking } = require("../handlers/profileCard");
 const { buyItem, createItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
 
@@ -232,6 +234,33 @@ test("os cartões são desenhados com e sem carteira, moldura e emblema", async 
   assert.ok(isWebp(await renderRanking({ title: "Ranking", subtitle: "1", rows: [{ name: "Rei", avatar, wallet, position: 1 }, { name: "Rei", avatar, wallet: broken, position: 2, isMe: true }] })));
 });
 
+test("5.000 vale cinco mil, e valores ambíguos são recusados", () => {
+  assert.equal(formatNumber(5000), "5.000");
+  for (const text of ["5000", "5.000", "5,000", " 5.000 "]) assert.equal(parseWhole(text), 5000, text);
+  assert.equal(parseWhole("1.250.000"), 1250000);
+  assert.equal(parseWhole("0"), 0);
+  for (const text of ["", null, undefined, "5.00", "5,50", "1.5", "50.00.000", "1.000,000", "0.500", "-5", "1e3", "99999999999999999999"]) assert.ok(Number.isNaN(parseWhole(text)), String(text));
+  assert.equal(parseBet("5.000", 100), 5000);
+  assert.equal(parseBet("tudo", 750), 750);
+  assert.equal(parseBet("0"), null);
+  assert.equal(parseItem(createMember().guild, createMember(), { name: "VIP", roleId: "vip", price: "5.000", stock: "1.000" }).item.price, 5000);
+});
+
+test("os jogos mais jogados juntam o cassino e os jogos sem aposta", async (t) => {
+  let pipeline;
+  t.mock.method(CasinoHistory, "aggregate", async (stages) => {
+    pipeline = stages;
+    return [{ _id: "slots", rounds: 4, wins: 1, bet: 400, net: -150, best: 90 }, { _id: "minas", rounds: 10, wins: 6, bet: 900, net: 200, best: 300 }];
+  });
+  const { games, casino } = await getGameStats("membro", { stats: { games: { ppt: 7, jogodavelha: 0 } } });
+  assert.equal(pipeline[0].$match.userId, "membro");
+  assert.deepEqual(games.map(({ label, rounds, wins }) => [label, rounds, wins]), [["Minas", 10, 6], ["Pedra, papel e tesoura", 7, undefined], ["Caça-níqueis", 4, 1]]);
+  assert.deepEqual(casino, { rounds: 14, wins: 7, bet: 1300, net: 50, best: 300 });
+
+  t.mock.method(CasinoHistory, "aggregate", async () => []);
+  assert.deepEqual(await getGameStats("membro", null), { games: [], casino: { rounds: 0, wins: 0, bet: 0, net: 0, best: 0 } });
+});
+
 test("as metas do perfil não passam do total e as já pagas aparecem concluídas", async (t) => {
   const [first, second] = questsOfDay();
   t.mock.method(EconomyDaily, "findOne", () => lean({ casinoRounds: 3, [first.counter]: 999, claimedQuests: [second.id], extraRounds: 20 }));
@@ -356,4 +385,30 @@ test("o Minas nunca devolve em média mais do que foi apostado", () => {
       }
     }
   }
+});
+
+test("a recompensa diária cresce com a sequência até o limite", () => {
+  const { reward, streakBonus, maxStreakBonus } = economy.daily;
+  assert.equal(getDailyReward(1), reward);
+  assert.equal(getDailyReward(2), reward + streakBonus);
+  assert.equal(getDailyReward(500), reward + maxStreakBonus);
+});
+
+test("quem joga um pouco todo dia alcança cada raridade em um prazo razoável", () => {
+  // Um dia comum: recompensa diária, duas missões médias e meia hora de música. Sem contar o cassino.
+  const quest = economy.quests.reduce((sum, { reward }) => sum + reward, 0) / economy.quests.length;
+  const daysTo = (price) => {
+    for (let day = 1, total = 0; ; day += 1) {
+      total += getDailyReward(day) + 2 * quest + 30 * economy.music.coinsPerMinute;
+      if (total >= price) return day;
+    }
+  };
+  const between = (id, min, max) => {
+    const days = daysTo(RARITIES[id].from);
+    assert.ok(days >= min && days <= max, `${id}: ${days} dias`);
+  };
+  between("rare", 2, 4);
+  between("epic", 5, 10);
+  between("legendary", 12, 21);
+  between("mythic", 25, 40);
 });

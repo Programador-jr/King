@@ -11,7 +11,7 @@
   <form method="GET" action="/perfil/ranking" class="profile-filter">
     <input type="hidden" name="escopo" value="servidores">
     <label for="servidor">Servidor</label>
-    <select id="servidor" name="servidor" class="form-select" onchange="this.form.submit()">
+    <select id="servidor" name="servidor" class="form-select" onchange="this.form.requestSubmit()">
       <% guilds.forEach((item) => { %><option value="<%= item.id %>" <%= item.id === guild.id ? 'selected' : '' %>><%= item.name %></option><% }) %>
     </select>
   </form>

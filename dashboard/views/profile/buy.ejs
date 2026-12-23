@@ -1,0 +1,26 @@
+<%
+  // Motivo do botão desligado, ou vazio quando dá para comprar.
+  const reason = item.owned ? 'Já é seu' : item.selling ? 'Você vende' : item.unavailable ? 'Indisponível'
+    : item.stock === 0 ? 'Esgotado' : coins < item.price ? `Faltam ${format(item.price - coins)}` : '';
+%>
+<div class="profile-buy">
+  <% if (item.owned && !guildId) { %>
+    <span class="profile-price"><i class="fas fa-check" aria-hidden="true"></i> <%= item.equipped ? 'Equipado' : 'Já é seu' %></span>
+  <% } else { %>
+    <span class="profile-price"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(item.price) %><% if (item.stock) { %><small>restam <%= format(item.stock) %></small><% } %></span>
+  <% } %>
+  <div class="profile-actions">
+    <% if (!guildId) { %><a class="btn-modern btn-modern-secondary profile-gift" href="/perfil/presentear?secao=<%= section.id %>&item=<%= item.code %>" aria-label="Dar <%= item.name %> de presente" title="Dar de presente"><i class="fas fa-gift" aria-hidden="true"></i></a><% } %>
+    <% if (item.owned && !guildId) { %>
+      <%- include('equip', { item, number: item.number, origin: 'loja', section: section.id }) %>
+    <% } else { %>
+      <form method="POST" action="/perfil/comprar">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="secao" value="<%= section.id %>">
+        <input type="hidden" name="codigo" value="<%= item.code %>">
+        <% if (guildId) { %><input type="hidden" name="servidor" value="<%= guildId %>"><% } %>
+        <button type="submit" class="btn-modern <%= reason ? 'btn-modern-secondary' : 'btn-modern-primary' %>" data-confirm="Comprar <%= item.name %>?" data-confirm-text="Custa <%= format(item.price) %> King Coins e não pode ser devolvido." <%= reason ? 'disabled' : '' %>><span><%= reason || 'Comprar' %></span></button>
+      </form>
+    <% } %>
+  </div>
+</div>

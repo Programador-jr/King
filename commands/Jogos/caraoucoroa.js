@@ -1,5 +1,6 @@
 const { MessageEmbed } = require("discord.js");
 const ee = require("../../botconfig/embed.json");
+const { recordGame } = require("../../handlers/economyProgress");
 
 const normalizeGuess = (value) =>
   String(value || "")
@@ -37,6 +38,7 @@ module.exports = {
       );
     }
 
+    recordGame(message.author.id, "caraoucoroa");
     return message.reply({ embeds: [embed] });
   }
 };

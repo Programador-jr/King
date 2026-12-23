@@ -40,6 +40,12 @@ const addExtraRounds = (userId, amount) => retryOnDuplicate(() => EconomyDaily.u
   { upsert: true },
 ));
 
+/** Recompensa diária: o bônus cresce com a sequência até o limite, para quem volta sempre alcançar os itens mais caros. */
+const getDailyReward = (streak) => {
+  const { reward, streakBonus, maxStreakBonus } = economy.daily;
+  return reward + Math.min(maxStreakBonus, streakBonus * (streak - 1));
+};
+
 /** Marca antes de pagar: dois eventos juntos nunca pagam a mesma missão duas vezes. */
 async function payQuests(today) {
   const paid = [];
@@ -98,6 +104,9 @@ async function recordProgress(userId, { today = {}, stats = {} } = {}) {
   return rewards;
 }
 
+/** Conta uma partida de um jogo sem aposta, para o perfil. */
+const recordGame = (userId, game) => recordProgress(userId, { stats: { [`games.${game}`]: 1 } });
+
 /** Paga os minutos de música até o limite do dia. Os minutos além dele ainda contam para missões e conquistas. */
 async function recordMusicMinutes(userId, minutes) {
   try {
@@ -155,10 +164,12 @@ module.exports = {
   announceRewards,
   coins,
   dayKey,
+  getDailyReward,
   getCasinoLimitReached,
   getToday,
   questsOfDay,
   recordCasinoRound,
+  recordGame,
   recordMusicMinutes,
   recordProgress,
 };

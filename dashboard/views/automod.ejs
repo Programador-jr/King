@@ -99,7 +99,7 @@
       color: var(--text-main);
     }
     
-    .rule-title i { color: var(--accent); }
+    .rule-title i { color: var(--accent-text); }
     .rule-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
 
     .info-box {
@@ -141,21 +141,21 @@
             
             <div class="d-flex align-items-center justify-content-between mb-4">
               <div>
-                <label style="font-weight: 600;">Ativar Auto-Moderação</label>
+                <label style="font-weight: 600;" for="automodEnabled">Ativar Auto-Moderação</label>
                 <small class="text-muted d-block">Ativa todas as regras de moderação</small>
               </div>
               <label class="toggle-switch">
-                <input type="checkbox" name="automodEnabled" value="on" <%= settings && settings.automodEnabled ? 'checked' : '' %>>
+                <input type="checkbox" id="automodEnabled" name="automodEnabled" value="on" <%= settings && settings.automodEnabled ? 'checked' : '' %>>
                 <span class="toggle-slider"></span>
               </label>
             </div>
 
             <div class="mb-4">
-              <label class="form-label">
+              <label class="form-label" for="automodBypassRoles">
                 <i class="fas fa-shield-alt"></i> Cargos Ignorados
               </label>
               <small class="text-muted d-block mb-2">Membros com esses cargos não serão afetados por nenhuma regra de moderação</small>
-              <select name="automodBypassRoles" class="form-select" multiple size="4">
+              <select name="automodBypassRoles" id="automodBypassRoles" class="form-select" multiple size="4">
                 <% guild.roles.cache.filter(r => r.name !== '@everyone').sort((a, b) => b.position - a.position).forEach(role => { %>
                   <option value="<%= role.id %>" 
                     <%= settings && settings.automodBypassRoles && settings.automodBypassRoles.includes(role.id) ? 'selected' : '' %>>
@@ -167,24 +167,24 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label">Tipo de Log</label>
-              <div class="d-flex gap-3">
+              <span class="form-label d-inline-block" id="automodLogTypeLabel">Tipo de Log</span>
+              <div class="d-flex gap-3" role="radiogroup" aria-labelledby="automodLogTypeLabel">
                 <div class="form-check">
-                  <input class="form-check-input" type="radio" name="automodLogType" value="channel" 
+                  <input class="form-check-input" type="radio" id="automodLogTypeChannel" name="automodLogType" value="channel" 
                     <%= !settings || settings.automodLogType === 'channel' ? 'checked' : '' %>>
-                  <label class="form-check-label">Canal de Texto</label>
+                  <label class="form-check-label" for="automodLogTypeChannel">Canal de Texto</label>
                 </div>
                 <div class="form-check">
-                  <input class="form-check-input" type="radio" name="automodLogType" value="webhook" 
+                  <input class="form-check-input" type="radio" id="automodLogTypeWebhook" name="automodLogType" value="webhook" 
                     <%= settings && settings.automodLogType === 'webhook' ? 'checked' : '' %>>
-                  <label class="form-check-label">Webhook</label>
+                  <label class="form-check-label" for="automodLogTypeWebhook">Webhook</label>
                 </div>
               </div>
             </div>
 
             <div class="mb-3" id="logChannelSection">
-              <label class="form-label">Canal de Logs</label>
-              <select name="automodLogChannelId" class="form-select">
+              <label class="form-label" for="automodLogChannelId">Canal de Logs</label>
+              <select name="automodLogChannelId" id="automodLogChannelId" class="form-select">
                 <option value="">Selecione um canal...</option>
                 <% guild.channels.cache.filter(c => c.isTextBased()).forEach(channel => { %>
                   <option value="<%= channel.id %>" <%= settings && settings.automodLogChannelId === channel.id ? 'selected' : '' %>>
@@ -195,8 +195,8 @@
             </div>
 
             <div class="mb-3" id="logWebhookSection" style="<%= settings && settings.automodLogType === 'webhook' ? '' : 'display:none;' %>">
-              <label class="form-label">URL do Webhook</label>
-              <input type="text" name="automodLogWebhook" class="form-control" 
+              <label class="form-label" for="automodLogWebhook">URL do Webhook</label>
+              <input type="text" name="automodLogWebhook" id="automodLogWebhook" class="form-control" 
                 value="<%= settings && settings.automodLogWebhook ? settings.automodLogWebhook : '' %>"
                 placeholder="https://discord.com/api/webhooks/...">
             </div>
@@ -204,7 +204,7 @@
             <hr class="my-4">
 
             <div class="mb-3">
-              <label class="form-label">Mensagem do Log</label>
+              <label class="form-label" for="logMessageInput">Mensagem do Log</label>
               <div class="d-flex gap-2">
                 <input type="text" name="automodLogMessage" readonly class="form-control" 
                   id="logMessageInput" 
@@ -224,8 +224,8 @@
             <p class="text-muted small mb-3">Configurações válidas para todas as regras de moderação.</p>
 
             <div class="col-md-6">
-              <label class="form-label">Role de Mute</label>
-              <select name="automodMuteRole" class="form-select">
+              <label class="form-label" for="automodMuteRole">Role de Mute</label>
+              <select name="automodMuteRole" id="automodMuteRole" class="form-select">
                 <option value="">Nenhuma</option>
                 <% guild.roles.cache.filter(r => r.name !== '@everyone').sort((a, b) => b.position - a.position).forEach(role => { %>
                   <option value="<%= role.id %>" <%= settings && settings.automodMuteRole === role.id ? 'selected' : '' %>>
@@ -237,8 +237,8 @@
 
             <div class="row mt-3">
               <div class="col-md-4">
-                <label class="form-label">1ª Infração</label>
-                <select name="automodPenalty1" class="form-select">
+                <label class="form-label" for="automodPenalty1">1ª Infração</label>
+                <select name="automodPenalty1" id="automodPenalty1" class="form-select">
                   <option value="none" <%= !settings || settings.automodPenalty1 === 'none' ? 'selected' : '' %>>Nenhuma</option>
                   <option value="warn" <%= settings && settings.automodPenalty1 === 'warn' ? 'selected' : '' %>>Apenas aviso</option>
                   <option value="mute" <%= settings && settings.automodPenalty1 === 'mute' ? 'selected' : '' %>>Mute</option>
@@ -247,8 +247,8 @@
                 </select>
               </div>
               <div class="col-md-4">
-                <label class="form-label">2ª Infração</label>
-                <select name="automodPenalty2" class="form-select">
+                <label class="form-label" for="automodPenalty2">2ª Infração</label>
+                <select name="automodPenalty2" id="automodPenalty2" class="form-select">
                   <option value="none" <%= !settings || settings.automodPenalty2 === 'none' ? 'selected' : '' %>>Nenhuma</option>
                   <option value="warn" <%= settings && settings.automodPenalty2 === 'warn' ? 'selected' : '' %>>Apenas aviso</option>
                   <option value="mute" <%= settings && settings.automodPenalty2 === 'mute' ? 'selected' : '' %>>Mute</option>
@@ -257,8 +257,8 @@
                 </select>
               </div>
               <div class="col-md-4">
-                <label class="form-label">3ª Infração (máxima)</label>
-                <select name="automodPenalty3" class="form-select">
+                <label class="form-label" for="automodPenalty3">3ª Infração (máxima)</label>
+                <select name="automodPenalty3" id="automodPenalty3" class="form-select">
                   <option value="none" <%= !settings || settings.automodPenalty3 === 'none' ? 'selected' : '' %>>Nenhuma</option>
                   <option value="warn" <%= settings && settings.automodPenalty3 === 'warn' ? 'selected' : '' %>>Apenas aviso</option>
                   <option value="mute" <%= settings && settings.automodPenalty3 === 'mute' ? 'selected' : '' %>>Mute</option>
@@ -279,20 +279,20 @@
                   Anti-Spam
                 </div>
                 <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiSpamEnabled" value="on" <%= settings && settings.automodAntiSpamEnabled ? 'checked' : '' %>>
+                  <input type="checkbox" name="automodAntiSpamEnabled" aria-label="Ativar Anti-Spam" value="on" <%= settings && settings.automodAntiSpamEnabled ? 'checked' : '' %>>
                   <span class="toggle-slider"></span>
                 </label>
               </div>
               <div class="rule-desc">Bloqueia spam de mensagens repetidas</div>
               <div class="row">
                 <div class="col-md-6">
-                  <label class="form-label">Máximo de mensagens</label>
-                  <input type="number" name="automodAntiSpamMaxMessages" class="form-control" 
+                  <label class="form-label" for="automodAntiSpamMaxMessages">Máximo de mensagens</label>
+                  <input type="number" name="automodAntiSpamMaxMessages" id="automodAntiSpamMaxMessages" class="form-control" 
                     value="<%= settings ? settings.automodAntiSpamMaxMessages : 5 %>" min="2" max="20">
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label">Em segundos</label>
-                  <input type="number" name="automodAntiSpamMaxSeconds" class="form-control" 
+                  <label class="form-label" for="automodAntiSpamMaxSeconds">Em segundos</label>
+                  <input type="number" name="automodAntiSpamMaxSeconds" id="automodAntiSpamMaxSeconds" class="form-control" 
                     value="<%= settings ? settings.automodAntiSpamMaxSeconds : 3 %>" min="1" max="60">
                 </div>
               </div>
@@ -305,7 +305,7 @@
                   Anti-Links
                 </div>
                 <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiLinksEnabled" value="on" <%= settings && settings.automodAntiLinksEnabled ? 'checked' : '' %>>
+                  <input type="checkbox" name="automodAntiLinksEnabled" aria-label="Ativar Anti-Links" value="on" <%= settings && settings.automodAntiLinksEnabled ? 'checked' : '' %>>
                   <span class="toggle-slider"></span>
                 </label>
               </div>
@@ -319,7 +319,7 @@
                   Anti-Invite
                 </div>
                 <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiInviteEnabled" value="on" <%= settings && settings.automodAntiInviteEnabled ? 'checked' : '' %>>
+                  <input type="checkbox" name="automodAntiInviteEnabled" aria-label="Ativar Anti-Invite" value="on" <%= settings && settings.automodAntiInviteEnabled ? 'checked' : '' %>>
                   <span class="toggle-slider"></span>
                 </label>
               </div>
@@ -333,22 +333,22 @@
                   Anti-Palavras
                 </div>
                 <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiWordsEnabled" value="on" <%= settings && settings.automodAntiWordsEnabled ? 'checked' : '' %>>
+                  <input type="checkbox" name="automodAntiWordsEnabled" aria-label="Ativar Anti-Palavras" value="on" <%= settings && settings.automodAntiWordsEnabled ? 'checked' : '' %>>
                   <span class="toggle-slider"></span>
                 </label>
               </div>
               <div class="rule-desc">Bloqueia palavras específicas com sistema de infrações progressivas</div>
               
               <div class="mt-3">
-                <label class="form-label">Mensagem de aviso</label>
-                <input type="text" name="automodAntiWordsWarnMessage" class="form-control" 
+                <label class="form-label" for="automodAntiWordsWarnMessage">Mensagem de aviso</label>
+                <input type="text" name="automodAntiWordsWarnMessage" id="automodAntiWordsWarnMessage" class="form-control" 
                   value="<%= settings && settings.automodAntiWordsWarnMessage ? settings.automodAntiWordsWarnMessage : 'Você usou palavras proibidas neste servidor.' %>"
                   placeholder="Mensagem exibida ao usuário">
               </div>
 
               <div class="mt-3">
-                <label class="form-label">Palavras bloqueadas (separadas por vírgula)</label>
-                <textarea name="automodAntiWordsList" class="form-control" rows="3" 
+                <label class="form-label" for="automodAntiWordsList">Palavras bloqueadas (separadas por vírgula)</label>
+                <textarea name="automodAntiWordsList" id="automodAntiWordsList" class="form-control" rows="3" 
                   placeholder="palavra1, palavra2, palavra3"><%= settings && settings.automodAntiWordsList && Array.isArray(settings.automodAntiWordsList) ? settings.automodAntiWordsList.join(', ') : '' %></textarea>
                 <small class="text-muted">Digite as palavras separadas por vírgula. Ex: palavra1, palavra2, palavra3</small>
               </div>
@@ -361,14 +361,14 @@
                   Anti-Contas Novas
                 </div>
                 <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiNewAccountsEnabled" value="on" <%= settings && settings.automodAntiNewAccountsEnabled ? 'checked' : '' %>>
+                  <input type="checkbox" name="automodAntiNewAccountsEnabled" aria-label="Ativar Anti-Contas Novas" value="on" <%= settings && settings.automodAntiNewAccountsEnabled ? 'checked' : '' %>>
                   <span class="toggle-slider"></span>
                 </label>
               </div>
               <div class="rule-desc">Kicka membros com contas muito novas</div>
               <div class="col-md-6">
-                <label class="form-label">Idade mínima (dias)</label>
-                <input type="number" name="automodAntiNewAccountsMinDays" class="form-control" 
+                <label class="form-label" for="automodAntiNewAccountsMinDays">Idade mínima (dias)</label>
+                <input type="number" name="automodAntiNewAccountsMinDays" id="automodAntiNewAccountsMinDays" class="form-control" 
                   value="<%= settings ? settings.automodAntiNewAccountsMinDays : 1 %>" min="0" max="365">
               </div>
             </div>
@@ -423,12 +423,12 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <label class="form-label fw-bold">Mensagem:</label>
+          <label class="form-label fw-bold" for="logMessageEditor">Mensagem:</label>
           <textarea id="logMessageEditor" class="form-control" rows="3" 
             placeholder="{user} | {type} | {reason}"></textarea>
           
           <div class="mt-3">
-            <label class="form-label fw-bold">Preview (dados reais):</label>
+            <span class="form-label fw-bold d-inline-block">Preview (dados reais):</span>
             <div id="logMessagePreview" class="p-3 rounded" style="background: #2f3136; color: #dcddde; font-family: monospace; min-height: 50px;"></div>
           </div>
           

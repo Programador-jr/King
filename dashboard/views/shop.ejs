@@ -1,6 +1,5 @@
 <%
   const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
-  const isGlobal = Boolean(kinds);
   const editing = items.map((item) => ({ item, id: `item-${item.number}`, action: `${base}/items/${item.number}` }));
 %>
 <%# Campos usados tanto para criar quanto para editar. %>
@@ -12,50 +11,8 @@
     </div>
     <div>
       <label class="form-label" for="<%= id %>-price">Preço em King Coins</label>
-      <input class="form-control modern-input" id="<%= id %>-price" name="price" type="number" min="1" max="1000000000" step="1" required value="<%= item?.price || '' %>">
+      <input class="form-control modern-input" id="<%= id %>-price" name="price" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="1000000000" required value="<%= item?.price?.toLocaleString('pt-BR') || '' %>">
     </div>
-    <% if (isGlobal) { %>
-      <div>
-        <label class="form-label" for="<%= id %>-rarity">Raridade</label>
-        <select class="form-select modern-select" id="<%= id %>-rarity" name="rarity">
-          <option value="">Pela faixa de preço</option>
-          <% Object.entries(rarities).forEach(([rarity, { label }]) => { %><option value="<%= rarity %>" <%= item?.rarity === rarity ? 'selected' : '' %>><%= label %></option><% }) %>
-        </select>
-      </div>
-      <% if (!item) { %>
-        <div>
-          <label class="form-label" for="<%= id %>-kind">Tipo</label>
-          <select class="form-select modern-select" id="<%= id %>-kind" name="kind">
-            <% Object.entries(kinds).forEach(([kind, { label }]) => { %><option value="<%= kind %>"><%= label %></option><% }) %>
-          </select>
-        </div>
-      <% } %>
-      <% if (!item || item.kind === 'badge') { %>
-        <div data-kinds="badge">
-          <label class="form-label" for="<%= id %>-emoji">Emoji do Discord (opcional)</label>
-          <input class="form-control modern-input" id="<%= id %>-emoji" name="emoji" maxlength="60" placeholder="&lt;:nome:id&gt;" value="<%= isDiscordEmoji(item?.emoji) ? item.emoji : '' %>">
-          <p class="form-helper">Vazio usa a arte escolhida ao lado, que já vira emoji do King.</p>
-        </div>
-        <div data-kinds="badge">
-          <label class="form-label" for="<%= id %>-icon">Arte do emblema</label>
-          <select class="form-select modern-select" id="<%= id %>-icon" name="icon">
-            <% Object.entries(badgeIcons).forEach(([icon, label]) => { %><option value="<%= icon %>" <%= item?.icon === icon ? 'selected' : '' %>><%= label %></option><% }) %>
-          </select>
-        </div>
-      <% } %>
-      <% if (!item || item.kind === 'banner') { %>
-        <div data-kinds="banner" class="shop-wide">
-          <label class="form-label" for="<%= id %>-image">Imagem do banner (escolha uma arte ou cole um endereço https; ideal 1200 x 300)</label>
-          <input class="form-control modern-input" id="<%= id %>-image" name="image" maxlength="308" list="banner-images" value="<%= item?.image || '' %>">
-        </div>
-      <% } %>
-      <% if (!item || kinds[item.kind]?.maxAmount) { %>
-        <div data-kinds="streakShield casinoRounds">
-          <label class="form-label" for="<%= id %>-amount">Quantidade por compra</label>
-          <input class="form-control modern-input" id="<%= id %>-amount" name="amount" type="number" min="1" max="<%= item ? kinds[item.kind].maxAmount : 100 %>" step="1" value="<%= item?.amount || 1 %>">
-        </div>
-      <% } %>
-    <% } else { %>
     <div>
       <label class="form-label" for="<%= id %>-role">Cargo</label>
       <select class="form-select modern-select" id="<%= id %>-role" name="roleId" required>
@@ -68,10 +25,9 @@
         <% }) %>
       </select>
     </div>
-    <% } %>
     <div>
       <label class="form-label" for="<%= id %>-stock">Estoque (vazio = sem limite)</label>
-      <input class="form-control modern-input" id="<%= id %>-stock" name="stock" type="number" min="0" max="1000000" step="1" value="<%= item?.stock ?? '' %>">
+      <input class="form-control modern-input" id="<%= id %>-stock" name="stock" type="text" inputmode="numeric" autocomplete="off" data-number data-min="0" data-max="1000000" value="<%= item?.stock?.toLocaleString('pt-BR') ?? '' %>">
     </div>
     <div class="shop-wide">
       <label class="form-label" for="<%= id %>-description">Descrição (opcional)</label>
@@ -89,7 +45,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/index.css">
-    <title><%= isGlobal ? 'Loja global' : `Loja | ${guild.name}` %></title>
+    <title>Loja | <%= guild.name %></title>
     <link rel="stylesheet" href="/panel-refresh.css">
     <style>
       .shop-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
@@ -99,8 +55,6 @@
       .shop-item summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 0; cursor: pointer; overflow-wrap: anywhere; }
       .shop-item summary .shop-edit { margin-left: auto; }
       .shop-item form { padding-bottom: 16px; }
-      .shop-badge { width: 26px; height: 26px; vertical-align: middle; }
-      .shop-fields [hidden] { display: none; }
       .shop-notice { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--ok); border-radius: 8px; color: var(--text-main); }
       .shop-notice.is-error { border-color: var(--danger); }
     </style>
@@ -110,8 +64,8 @@
 
     <section class="dashboard-page settings-page modern-section">
       <div class="section-header">
-        <h1><i class="fas fa-store" aria-hidden="true"></i> <%= isGlobal ? 'Loja global' : 'Loja' %></h1>
-        <p class="section-description"><% if (isGlobal) { %>Itens vendidos em todos os servidores. As moedas gastas aqui saem de circulação.<% } else { %>Cargos que os membros de <b><%= guild.name %></b> compram com King Coins. As moedas vão para quem cadastrou o cargo.<% } %></p>
+        <h1><i class="fas fa-store" aria-hidden="true"></i> Loja</h1>
+        <p class="section-description">Cargos que os membros de <b><%= guild.name %></b> compram com King Coins. As moedas vão para quem cadastrou o cargo.</p>
       </div>
 
       <div class="settings-container">
@@ -125,8 +79,8 @@
           <div class="settings-card-header">
             <div class="settings-card-icon"><i class="fas fa-tags" aria-hidden="true"></i></div>
             <div class="settings-card-title">
-              <h3><%= isGlobal ? 'Itens à venda' : 'Cargos à venda' %></h3>
-              <p><%= items.length %><%= isGlobal ? '' : ` de ${maxItems}` %></p>
+              <h3>Cargos à venda</h3>
+              <p><%= items.length %> de <%= maxItems %></p>
             </div>
           </div>
           <div class="settings-card-body">
@@ -134,16 +88,11 @@
             <% editing.forEach(({ item, id, action }) => { %>
               <details class="shop-item">
                 <summary>
-                  <strong><%= isGlobal ? 'G' : '' %><%= item.number %>. <%= item.name %></strong>
+                  <strong><%= item.number %>. <%= item.name %></strong>
                   <span><i class="fas fa-coins" aria-hidden="true"></i> <%= item.price.toLocaleString('pt-BR') %></span>
-                  <% if (isGlobal) { %>
-                    <span><i class="fas fa-tag" aria-hidden="true"></i> <%= kinds[item.kind]?.label %><% if (item.kind === 'badge') { %> <img class="shop-badge" src="<%= badgeImage(item) %>" alt=""><% } %><%= item.amount ? ` (${item.amount})` : '' %></span>
-                    <span><i class="fas fa-gem" aria-hidden="true"></i> <%= rarities[rarityOf(item)].label %></span>
-                  <% } else { %>
                     <span><i class="fas fa-user-tag" aria-hidden="true"></i> <%= item.roleName %></span>
                     <span><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> <%= item.sellerName %></span>
-                  <% } %>
-                  <% if (item.stock !== null) { %><span><i class="fas fa-box" aria-hidden="true"></i> <%= item.stock > 0 ? `restam ${item.stock}` : 'esgotado' %></span><% } %>
+                  <% if (item.stock !== null) { %><span><i class="fas fa-box" aria-hidden="true"></i> <%= item.stock > 0 ? `restam ${item.stock.toLocaleString('pt-BR')}` : 'esgotado' %></span><% } %>
                   <span class="shop-edit"><i class="fas fa-pen" aria-hidden="true"></i> Editar</span>
                 </summary>
                 <% if (item.problem) { %>
@@ -167,8 +116,8 @@
             <div class="settings-card-header">
               <div class="settings-card-icon"><i class="fas fa-plus" aria-hidden="true"></i></div>
               <div class="settings-card-title">
-                <h3><%= isGlobal ? 'Novo item' : 'Novo cargo' %></h3>
-                <p><%= isGlobal ? 'O tipo não pode ser trocado depois' : 'Você recebe as moedas. Só aparecem cargos sem permissões de moderação que o King consegue entregar' %></p>
+                <h3>Novo cargo</h3>
+                <p>Você recebe as moedas. Só aparecem cargos sem permissões de moderação que o King consegue entregar</p>
               </div>
             </div>
             <div class="settings-card-body">
@@ -183,9 +132,6 @@
           </div>
         <% } %>
 
-        <% if (isGlobal) { %>
-          <a class="btn-modern btn-modern-secondary" href="/dev"><i class="fas fa-arrow-left" aria-hidden="true"></i> <span>Voltar</span></a>
-        <% } else { %>
         <div class="settings-card">
           <div class="settings-card-header">
             <div class="settings-card-icon"><i class="fas fa-receipt" aria-hidden="true"></i></div>
@@ -211,22 +157,8 @@
             </form>
           </div>
         </div>
-        <% } %>
       </div>
     </section>
-
-    <% if (isGlobal) { %>
-      <datalist id="banner-images"><% bannerImages.forEach((image) => { %><option value="<%= image %>"></option><% }) %></datalist>
-      <script>
-        // No item novo, mostra só os campos do tipo escolhido.
-        const kind = document.getElementById("new-kind");
-        const showFields = () => kind.form.querySelectorAll("[data-kinds]").forEach((field) => {
-          field.hidden = !field.dataset.kinds.split(" ").includes(kind.value);
-          field.querySelector("input, select").disabled = field.hidden;
-        });
-        if (kind) { kind.addEventListener("change", showFields); showFields(); }
-      </script>
-    <% } %>
 
     <%- include('footer'); -%>
   </body>

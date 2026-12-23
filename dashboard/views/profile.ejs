@@ -1,12 +1,13 @@
 <%
   const { wallet } = profile;
   const coins = wallet?.coins || 0;
-  const title = page === 'shop' ? 'Loja' : page === 'ranking' ? 'Ranking' : person.name;
+  const title = page === 'shop' ? 'Loja' : page === 'gift' ? 'Presentear' : page === 'ranking' ? 'Ranking' : person.name;
   const tab = (id, href, icon, label) => ({ id, href, icon, label });
   const tabs = [
     tab('overview', '/perfil', 'fa-user', 'Perfil'),
     tab('shop', '/perfil/loja', 'fa-store', 'Loja'),
     tab('ranking', '/perfil/ranking', 'fa-trophy', 'Ranking'),
+    ...(isOwner ? [tab('gift', '/perfil/presentear', 'fa-gift', 'Presentear')] : []),
   ];
 %>
 <!DOCTYPE html>
@@ -37,6 +38,8 @@
         </nav>
         <% if (isOwner) { %>
           <button type="button" class="btn-modern btn-modern-secondary" onclick="openLogoutModal()"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span>Sair</span></button>
+        <% } else { %>
+          <a class="btn-modern btn-modern-primary" href="/perfil/presentear?para=<%= person.id %>"><i class="fas fa-gift" aria-hidden="true"></i> <span>Presentear</span></a>
         <% } %>
       </div>
 

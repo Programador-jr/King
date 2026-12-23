@@ -174,7 +174,7 @@
     }
   };
 
-  const setLyricsState = ({ source = "-", meta = "", text = "", isError = false } = {}) => {
+  const setLyricsState = ({ source = "-", meta = "", text = "", isError = false, isLoading = false } = {}) => {
     const sourceEl = document.getElementById("lyrics-source");
     const metaEl = document.getElementById("lyrics-song-meta");
     const contentEl = document.getElementById("lyrics-content");
@@ -187,7 +187,9 @@
     }
 
     if (contentEl) {
-      contentEl.innerHTML = "";
+      contentEl.innerHTML = isLoading ? '<div class="skeleton sk-line"></div>'.repeat(8) : "";
+      contentEl.setAttribute("aria-busy", String(isLoading));
+      if (isLoading) return;
       const pre = document.createElement("pre");
       pre.className = text ? "lyrics-pre" : "lyrics-placeholder";
       pre.textContent = text || "Não foi possível carregar a letra.";
@@ -213,7 +215,7 @@
     setLyricsState({
       source: "-",
       meta: "Buscando letra da música atual...",
-      text: "Carregando..."
+      isLoading: true
     });
 
     try {

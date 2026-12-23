@@ -68,27 +68,29 @@ function describeKind({ kind, emoji, icon, amount }) {
   return KINDS[kind]?.label || "";
 }
 
-/** Motivo pelo qual a pessoa não pode comprar o item, ou null. */
-async function findGlobalProblem(userId, item) {
+/** Motivo pelo qual a pessoa não pode receber o item, ou null. Com isGift, a resposta é para quem presenteia. */
+async function findGlobalProblem(userId, item, isGift = false) {
   if (KINDS[item.kind]?.slot) {
     const owned = await ShopPurchase.exists({ guildId: GLOBAL_SHOP, userId, itemNumber: item.number });
+    if (owned && isGift) return "Esta pessoa já tem este item.";
     return owned ? "Você já tem este item. Use `/economia equipar` para trocar o que aparece no seu perfil." : null;
   }
   if (item.kind === "casinoRounds") {
     const { maxExtraRoundsPerDay } = economy.casino;
     const extra = (await getToday(userId))?.extraRounds || 0;
-    return extra + item.amount > maxExtraRoundsPerDay ? `O limite é de ${maxExtraRoundsPerDay} rodadas extras por dia, e você já tem ${extra}.` : null;
+    if (extra + item.amount <= maxExtraRoundsPerDay) return null;
+    return isGift ? "Esta pessoa já está no limite de rodadas extras de hoje." : `O limite é de ${maxExtraRoundsPerDay} rodadas extras por dia, e você já tem ${extra}.`;
   }
   return null;
 }
 
 const wornItem = ({ number, itemNumber, name, emoji, icon, image }) => ({ number: itemNumber ?? number, name, emoji, icon, image });
 
-/** Entrega o item. O que tem slot já sai equipado. */
-async function deliverGlobal(userId, item) {
+/** Entrega o item. O que tem slot já sai equipado, menos nos presentes: quem recebe escolhe o que usar. */
+async function deliverGlobal(userId, item, isGift = false) {
   const slot = KINDS[item.kind]?.slot;
-  if (slot) return UserCoins.updateOne({ userId }, { $set: { [slot]: wornItem(item) } });
-  if (item.kind === "streakShield") return UserCoins.updateOne({ userId }, { $inc: { streakShields: item.amount } });
+  if (slot) return isGift ? null : UserCoins.updateOne({ userId }, { $set: { [slot]: wornItem(item) } });
+  if (item.kind === "streakShield") return UserCoins.updateOne({ userId }, { $inc: { streakShields: item.amount } }, { upsert: true });
   if (item.kind === "casinoRounds") return addExtraRounds(userId, item.amount);
   throw new Error(`Tipo de item desconhecido: ${item.kind}`);
 }
@@ -100,7 +102,7 @@ async function toggleEquipped(userId, number) {
   if (!slot) return { error: "Você não tem um título, emblema ou banner com este código. Veja os seus em `/economia inventario`." };
   const user = await UserCoins.findOne({ userId }).lean();
   const equipped = user?.[slot]?.number !== number;
-  await UserCoins.updateOne({ userId }, { $set: { [slot]: equipped ? wornItem(item) : null } });
+  await UserCoins.updateOne({ userId }, { $set: { [slot]: equipped ? wornItem(item) : null } }, { upsert: true });
   return { item, equipped };
 }
 
