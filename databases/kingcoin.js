@@ -40,6 +40,8 @@ const userCoinsSchema = new mongoose.Schema({
   banner: { type: Object, default: null },
   // Cada proteção cobre um dia sem resgatar a recompensa diária.
   streakShields: { type: Number, default: 0 },
+  // Últimas pessoas presenteadas, da mais recente para a mais antiga. Pode repetir.
+  recentGifts: { type: [String], default: undefined },
   achievements: {
     type: [String],
     default: []

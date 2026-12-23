@@ -13,6 +13,7 @@ const { refundCoins, spendCoins } = require("./wallet");
 
 /** Cada presente manda uma mensagem privada: o intervalo evita que o bot seja usado para incomodar alguém. */
 const COOLDOWN_MS = 5000;
+const RECENT_GIFTS = 20;
 const resting = new Set();
 
 /** Lê "5.000" (moedas) ou "G3" (item global). Devolve { amount }, { code } ou null. */
@@ -92,6 +93,8 @@ async function sendGift(client, sender, recipientId, gift) {
       : await sendCoins(sender.id, recipientId, gift.amount);
     if (result.error) return result;
     sent = true;
+    await UserCoins.updateOne({ userId: sender.id }, { $push: { recentGifts: { $each: [recipientId], $position: 0, $slice: RECENT_GIFTS } } })
+      .catch((error) => console.error("[Presentes] Falha ao guardar a pessoa recente:", error?.message || error));
     return { ...result, recipient, notified: await notifyRecipient(client, sender, recipient, result) };
   } finally {
     if (sent) setTimeout(() => resting.delete(sender.id), COOLDOWN_MS).unref();

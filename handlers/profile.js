@@ -10,6 +10,10 @@ const RANKING_SIZE = 25;
 const MEMBERS_TIMEOUT_MS = 8000;
 const MAX_PEOPLE = 12;
 const MAX_SEARCHED_GUILDS = 15;
+const MAX_RECENT = 6;
+const MAX_NEARBY = 18;
+/** Estar na mesma chamada vale mais do que qualquer número de servidores em comum. */
+const VOICE_SCORE = 1000;
 const GAMES = {
   blackjack: { label: "Blackjack", icon: "heart" },
   minas: { label: "Minas", icon: "bomb" },
@@ -124,6 +128,30 @@ async function searchPeople(client, user, text) {
   return Promise.all([...found.keys()].slice(0, MAX_PEOPLE).map((id) => describePerson(client, id)));
 }
 
+/**
+ * O Discord não mostra a lista de amigos a bots, então estas são as pessoas mais próximas:
+ * as presenteadas há pouco e quem divide canal de voz ou mais servidores com a pessoa.
+ */
+async function suggestPeople(client, user, recentIds = []) {
+  const recent = [...new Set(recentIds)].filter((id) => id !== user.id).slice(0, MAX_RECENT);
+  const skipped = new Set([user.id, ...recent]);
+  const guilds = (await listSharedGuilds(client, user)).slice(0, MAX_SEARCHED_GUILDS);
+  await Promise.all(guilds.map(listMemberIds));
+  const scores = new Map();
+  for (const guild of guilds) {
+    const channelId = guild.members.cache.get(user.id)?.voice?.channelId;
+    for (const member of guild.members.cache.values()) {
+      if (member.user.bot || skipped.has(member.id)) continue;
+      const together = channelId && member.voice?.channelId === channelId;
+      scores.set(member.id, (scores.get(member.id) || 0) + (together ? VOICE_SCORE : 1));
+    }
+  }
+  const nearby = [...scores].sort((a, b) => b[1] - a[1]).slice(0, MAX_NEARBY).map(([id]) => id);
+  const describe = (ids) => Promise.all(ids.map((id) => describePerson(client, id)));
+  const [recentPeople, nearbyPeople] = await Promise.all([describe(recent), describe(nearby)]);
+  return { recent: recentPeople, nearby: nearbyPeople };
+}
+
 /** Servidores em que a pessoa e o bot estão. A lista da sessão pode estar velha, por isso o membro é conferido. */
 async function listSharedGuilds(client, user) {
   const known = (user.guilds || []).map(({ id }) => client.guilds.cache.get(id)).filter(Boolean);
@@ -145,5 +173,5 @@ async function getProfileCard(client, userId, preview = {}) {
 }
 
 module.exports = {
-  describePerson, getDailyGoals, getGameStats, getProfileCard, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds, searchPeople,
+  describePerson, getDailyGoals, getGameStats, getProfileCard, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds, searchPeople, suggestPeople,
 };

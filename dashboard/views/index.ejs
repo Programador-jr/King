@@ -1,68 +1,126 @@
+<%
+  const format = (value) => (value || 0).toLocaleString('pt-BR');
+  const inviteUrl = `https://discord.com/oauth2/authorize?client_id=${bot.id}&scope=bot%20applications.commands&permissions=2102658175`;
+  const { daily, music, questsPerDay } = economy;
+  const filters = ['nightcore', '8d', 'vaporwave', 'karaoke', 'bassboost', 'tremolo', 'treble'].filter((name) => name in BotFilters);
+  const earnings = [
+    ['gift', 'Recompensa diária', `De ${format(daily.reward)} a ${format(daily.reward + daily.maxStreakBonus)}, conforme a sequência`],
+    ['headphones', 'Ouvindo música', `${music.coinsPerMinute} por minuto, até ${format(music.coinsPerMinute * music.maxMinutesPerDay)} por dia`],
+    ['scroll', 'Missões', `${questsPerDay} novas todo dia`],
+    ['trophy', 'Conquistas', 'Pagam uma vez e ficam no perfil'],
+  ];
+  const tools = [
+    ['gavel', 'Moderação com histórico', 'Avisos, silenciamentos e banimentos viram casos numerados, e a pessoa punida pode recorrer.', 'moderacao'],
+    ['robot', 'Moderação automática', 'Regras contra spam, links e palavras proibidas agem mesmo quando a equipe está longe.', 'dashboard'],
+    ['ticket-alt', 'Atendimento por tickets', 'Um painel no canal abre conversas privadas com a equipe, e cada uma deixa uma transcrição.', 'tickets'],
+    ['store', 'Loja de cargos', 'Venda cargos do servidor por King Coins. As moedas vão para quem cadastrou.', 'economia'],
+  ].map(([icon, title, text, slug]) => ({ icon, title, text, href: docSlugs.includes(slug) ? `/docs/${slug}` : '/docs' }));
+  const person = { name: user ? user.global_name || user.username : 'Seu nome', avatar: user?.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=256` : bot.avatar };
+  const [first] = frames;
+%>
 <!DOCTYPE html>
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="<%= bot.username %> é um bot de Discord com música, economia, jogos, moderação e tickets, tudo configurado por comandos ou pelo painel.">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
     <link rel="stylesheet" href="/index.css">
-    <title><%= websiteInfo.name %></title>
+    <title><%= bot.username %> | Bot de música, jogos e moderação para Discord</title>
     <link rel="stylesheet" href="/panel-refresh.css">
+    <link rel="stylesheet" href="/profile.css">
+    <link rel="stylesheet" href="/home.css">
   </head>
   <body class="theme-discord">
     <%- include('header'); -%>
 
-    <main class="home-page">
+    <main class="home">
       <section class="home-hero">
-        <div class="home-hero-copy">
-          <span class="home-eyebrow">M&Uacute;SICA E FERRAMENTAS PARA DISCORD</span>
-          <h1>O som da sua comunidade, <span>do seu jeito.</span></h1>
-          <p>Toque suas playlists, organize a fila e cuide do servidor em um s&oacute; lugar. O King deixa a experi&ecirc;ncia simples para quem administra e para quem s&oacute; quer dar o play.</p>
-          <div class="hero-actions">
-            <a class="btn-modern btn-modern-primary" href="https://discord.com/oauth2/authorize?client_id=<%= bot.id %>&amp;scope=bot%20applications.commands&amp;permissions=2102658175" target="_blank" rel="noopener noreferrer">Adicionar ao Discord</a>
-            <a class="btn-modern btn-modern-secondary" href="/dashboard">Abrir painel</a>
-            <a class="btn-modern btn-modern-vote" href="<%= topggVoteUrl %>" target="_blank" rel="noopener noreferrer">Votar no Top.gg</a>
+        <div class="home-wrap">
+          <h1>Todo servidor merece um King.</h1>
+          <p>Música na chamada, moedas para gastar, jogos para disputar e as ferramentas que a sua equipe usa para manter a ordem.</p>
+          <div class="home-actions">
+            <a class="btn-modern btn-modern-primary" href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord" aria-hidden="true"></i> <span>Adicionar ao Discord</span></a>
+            <a class="btn-modern btn-modern-secondary" href="/dashboard"><span>Abrir painel</span></a>
           </div>
-          <div class="home-source-list" aria-label="Fontes de m&uacute;sica compat&iacute;veis"><span>YouTube</span><span>Spotify</span><span>SoundCloud</span><span>Playlists</span></div>
-        </div>
-        <div class="home-hero-art">
-          <img src="/images/home/music.svg" alt="Ilustra&ccedil;&atilde;o de m&uacute;sica, fones e equalizador" fetchpriority="high">
-          <div class="home-art-caption"><span class="home-live-dot"></span><div><strong>Seu servidor, sua trilha</strong><small>Fila, filtros e controles em harmonia</small></div></div>
         </div>
       </section>
 
-      <section class="home-quick-stats" aria-label="Recursos do King">
-        <div><strong><%= typeof commands.size === 'number' ? commands.size : commands.length %></strong><span>comandos para sua comunidade</span></div>
-        <div><strong><%= Object.keys(BotFilters).length %></strong><span>filtros de &aacute;udio</span></div>
-        <div><strong><%= SPOTIFY_MIXES ? SPOTIFY_MIXES.length : ytMixesTotal %></strong><span>mixes para come&ccedil;ar</span></div>
-      </section>
-
-      <section class="home-features">
-        <div class="home-section-heading"><span class="home-eyebrow">FEITO PARA O DIA A DIA</span><h2>Mais tempo curtindo. Menos tempo configurando.</h2><p>Recursos essenciais para manter sua comunidade em movimento.</p></div>
-        <div class="home-feature-grid">
-          <article class="home-feature-card"><img class="home-feature-image" src="/images/home/community.svg" alt="Ilustra&ccedil;&atilde;o de ferramentas para comunidades" loading="lazy"><h3>Uma casa para sua comunidade</h3><p>Modera&ccedil;&atilde;o, utilidades, jogos e m&uacute;sica organizados em um s&oacute; bot.</p></article>
-          <article class="home-feature-card"><img class="home-feature-image" src="/images/home/music.svg" alt="Ilustra&ccedil;&atilde;o de controles de m&uacute;sica e &aacute;udio" loading="lazy"><h3>Som com a sua identidade</h3><p>Personalize a reprodu&ccedil;&atilde;o com filtros e mantenha o controle da fila.</p></article>
-          <article class="home-feature-card"><img class="home-feature-image" src="/images/home/sources.svg" alt="Ilustra&ccedil;&atilde;o de fontes de m&uacute;sica conectadas" loading="lazy"><h3>Suas playlists, sem complica&ccedil;&atilde;o</h3><p>Encontre m&uacute;sicas e use mixes prontos para preencher a pr&oacute;xima sess&atilde;o.</p></article>
-          <article class="home-feature-card"><img class="home-feature-image" src="/images/home/settings.svg" alt="Ilustra&ccedil;&atilde;o de configura&ccedil;&otilde;es e automa&ccedil;&otilde;es" loading="lazy"><h3>Configura&ccedil;&otilde;es sem mist&eacute;rio</h3><p>Gerencie permiss&otilde;es, canais e prefer&ecirc;ncias do servidor pelo painel.</p></article>
-          <article class="home-feature-card"><img class="home-feature-image" src="/images/home/tickets.svg" alt="Ilustra&ccedil;&atilde;o de atendimento por tickets" loading="lazy"><h3>Atendimento organizado</h3><p>Centralize solicita&ccedil;&otilde;es com tickets, automa&ccedil;&otilde;es e registros para a equipe.</p></article>
-          <article class="home-feature-card home-vote-card"><img class="home-feature-image" src="/images/home/vote.svg" alt="Ilustra&ccedil;&atilde;o de um voto apoiando o King" loading="lazy"><h3>Ajude o King a crescer</h3><p>Seu voto no Top.gg ajuda outras comunidades a encontrarem o bot. Voc&ecirc; tamb&eacute;m recebe moedas King como recompensa.</p><a class="home-vote-link" href="<%= topggVoteUrl %>" target="_blank" rel="noopener noreferrer">Votar no Top.gg</a></article>
+      <section class="home-section home-split">
+        <div>
+          <h2>Peça a música. O King entra na chamada.</h2>
+          <p>Mande o nome, o link ou uma playlist inteira do YouTube, Spotify ou SoundCloud. Quem está ouvindo controla a fila pelos botões da mensagem ou pelo site.</p>
+          <ul class="home-filters" aria-label="Alguns filtros de áudio">
+            <% filters.forEach((name) => { %><li><%= name %></li><% }) %>
+            <li><a href="/docs/filtros">Ver os <%= Object.keys(BotFilters).length %> filtros</a></li>
+          </ul>
+        </div>
+        <div class="home-chat" role="img" aria-label="Exemplo: alguém usa o comando play e o King responde com a música tocando agora">
+          <p class="home-command"><i class="fas fa-terminal"></i> <b>/play</b> noite no castelo</p>
+          <div class="home-player">
+            <div class="home-player-top">
+              <span class="home-disc"><img src="<%= bot.avatar %>" alt=""></span>
+              <div><small>Tocando agora</small><strong>Noite no Castelo</strong><span>Trilha da Corte</span></div>
+            </div>
+            <div class="home-track"><span></span></div>
+            <div class="home-times"><span>1:24</span><span>3:52</span></div>
+            <div class="home-controls"><i class="fas fa-random"></i><i class="fas fa-undo"></i><i class="fas fa-pause"></i><i class="fas fa-forward"></i><i class="fas fa-redo"></i></div>
+          </div>
+          <p class="home-next"><i class="fas fa-list"></i> A seguir: Marcha dos Cavaleiros e mais 6</p>
         </div>
       </section>
 
-      <section class="home-get-started">
-        <div class="home-section-heading"><span class="home-eyebrow">COMECE EM POUCOS PASSOS</span><h2>Pronto para dar o play?</h2></div>
-        <div class="home-steps">
-          <article><span>01</span><h3>Adicione o King</h3><p>Convide o bot para o seu servidor pelo Discord.</p></article>
-          <article><span>02</span><h3>Entre no canal de voz</h3><p>Escolha onde a comunidade vai ouvir junto.</p></article>
-          <article><span>03</span><h3>Escolha a m&uacute;sica</h3><p>Use um comando ou abra o painel para controlar a fila.</p></article>
+      <section class="home-section">
+        <h2>Quem participa ganha. E mostra.</h2>
+        <p>As King Coins valem em todos os servidores. Troque por molduras, emblemas e títulos que aparecem no perfil e no ranking, ou mande de presente.</p>
+        <div class="home-realm">
+          <div class="home-try">
+            <%- include('profile/card', { card: { person, wallet: { coins: 12500, banner: first, badge: badges[0], title: { name: 'Guarda Real' } }, position: 1, avatarSpot: first.spot }, tag: 'div', heading: 'h3', style: '', showPlace: true, format }) %>
+            <div class="home-options" role="group" aria-label="Experimentar moldura">
+              <% frames.forEach(({ image, name, spot }, index) => { %>
+                <button type="button" data-frame="<%= image %>" data-spot="<%= [spot.x, spot.y, spot.size].join(',') %>" aria-pressed="<%= index === 0 %>" aria-label="Moldura <%= name %>" title="<%= name %>"><img src="<%= image %>" alt="" loading="lazy"></button>
+              <% }) %>
+            </div>
+            <div class="home-options is-badges" role="group" aria-label="Experimentar emblema">
+              <% badges.forEach((badge, index) => { %>
+                <button type="button" data-badge="<%= badgeImage(badge) %>" aria-pressed="<%= index === 0 %>" aria-label="Emblema <%= badge.name %>" title="<%= badge.name %>"><img src="<%= badgeImage(badge) %>" alt="" loading="lazy"></button>
+              <% }) %>
+            </div>
+          </div>
+          <div class="home-earn">
+            <h3>Como ganhar King Coins</h3>
+            <ul>
+              <% earnings.forEach(([icon, title, text]) => { %><li><i class="fas fa-<%= icon %>" aria-hidden="true"></i><div><strong><%= title %></strong><span><%= text %></span></div></li><% }) %>
+            </ul>
+            <a class="btn-modern btn-modern-secondary" href="/perfil/loja"><i class="fas fa-store" aria-hidden="true"></i> <span>Visitar a loja</span></a>
+          </div>
         </div>
-        <a class="btn-modern btn-modern-primary" href="https://discord.com/oauth2/authorize?client_id=<%= bot.id %>&amp;scope=bot%20applications.commands&amp;permissions=2102658175" target="_blank" rel="noopener noreferrer">Adicionar King ao servidor</a>
+      </section>
+
+      <section class="home-section">
+        <h2>A equipe também ganha reforço.</h2>
+        <p>Tudo funciona com <code>/</code> ou com prefixo, e o painel guarda as configurações de cada servidor.</p>
+        <ul class="home-tools">
+          <% tools.forEach(({ icon, title, text, href }) => { %>
+            <li><a href="<%= href %>"><i class="fas fa-<%= icon %>" aria-hidden="true"></i><div><h3><%= title %></h3><p><%= text %></p></div></a></li>
+          <% }) %>
+        </ul>
+      </section>
+
+      <section class="home-section home-end">
+        <h2>Chame o King para o seu servidor</h2>
+        <div class="home-actions">
+          <a class="btn-modern btn-modern-primary" href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord" aria-hidden="true"></i> <span>Adicionar ao Discord</span></a>
+          <a class="btn-modern btn-modern-secondary" href="/commands"><span>Ver os comandos</span></a>
+          <a class="btn-modern btn-modern-secondary" href="<%= topggVoteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fas fa-vote-yea" aria-hidden="true"></i> <span>Votar no Top.gg</span></a>
+        </div>
       </section>
     </main>
+
+    <script src="/home.js" defer></script>
     <%- include('footer'); -%>
-    <button class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'});">↑</button>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js" integrity="sha384-b5kHyXgcpbZJO/tY9Ul7kGkf1S0CWuKcCD38l8YkeH8z8QjE0GmW1gYU5S9FOnJ0" crossorigin="anonymous"></script>
   </body>
 </html>

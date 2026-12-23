@@ -13,8 +13,8 @@ const { calculateMultiplier } = require("../commands/Cassino/minas");
 const { endCasinoSession, parseBet, registerCasinoSession } = require("../handlers/casinoUtils");
 const { badgeEmoji, badgeImage, syncBadgeEmojis, BADGE_ICONS } = require("../handlers/badges");
 const { getAvatarSpot } = require("../handlers/banners");
-const { dayKey, getCasinoLimitReached, questsOfDay, recordMusicMinutes } = require("../handlers/economyProgress");
-const { SECTIONS, deliverGlobal, groupByRarity, parseKind, rarityOf } = require("../handlers/globalShop");
+const { dayKey, getCasinoLimitReached, getDailyReward, questsOfDay, recordMusicMinutes } = require("../handlers/economyProgress");
+const { SECTIONS, RARITIES, deliverGlobal, groupByRarity, parseKind, rarityOf } = require("../handlers/globalShop");
 const { listListeners } = require("../handlers/musicRewards");
 const { formatNumber, parseWhole } = require("../handlers/numbers");
 const { getDailyGoals, getGameStats } = require("../handlers/profile");
@@ -385,4 +385,30 @@ test("o Minas nunca devolve em média mais do que foi apostado", () => {
       }
     }
   }
+});
+
+test("a recompensa diária cresce com a sequência até o limite", () => {
+  const { reward, streakBonus, maxStreakBonus } = economy.daily;
+  assert.equal(getDailyReward(1), reward);
+  assert.equal(getDailyReward(2), reward + streakBonus);
+  assert.equal(getDailyReward(500), reward + maxStreakBonus);
+});
+
+test("quem joga um pouco todo dia alcança cada raridade em um prazo razoável", () => {
+  // Um dia comum: recompensa diária, duas missões médias e meia hora de música. Sem contar o cassino.
+  const quest = economy.quests.reduce((sum, { reward }) => sum + reward, 0) / economy.quests.length;
+  const daysTo = (price) => {
+    for (let day = 1, total = 0; ; day += 1) {
+      total += getDailyReward(day) + 2 * quest + 30 * economy.music.coinsPerMinute;
+      if (total >= price) return day;
+    }
+  };
+  const between = (id, min, max) => {
+    const days = daysTo(RARITIES[id].from);
+    assert.ok(days >= min && days <= max, `${id}: ${days} dias`);
+  };
+  between("rare", 2, 4);
+  between("epic", 5, 10);
+  between("legendary", 12, 21);
+  between("mythic", 25, 40);
 });

@@ -6,7 +6,7 @@ const { badgeImage } = require("../../handlers/badges");
 const { getAvatarSpot } = require("../../handlers/banners");
 const { GLOBAL_SHOP, KINDS, SECTIONS, describeKind, groupByRarity, listCosmetics, toggleEquipped } = require("../../handlers/globalShop");
 const {
-  describePerson, getDailyGoals, getGameStats, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds, searchPeople,
+  describePerson, getDailyGoals, getGameStats, getPublicProfile, getRanking, listBoughtRoles, listGuildsWithRoles, listMemberIds, listSharedGuilds, searchPeople, suggestPeople,
 } = require("../../handlers/profile");
 const { findRecipient, parseGift, sendGift } = require("../../handlers/gifts");
 const { buyItem, findRoleProblem, itemCode, listItems, parseItemCode } = require("../../handlers/shop");
@@ -125,12 +125,13 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
         loadHeader(id), listItems(GLOBAL_SHOP), recipientId ? listCosmetics(recipientId) : [],
         recipientId ? describePerson(client, recipientId) : null, search ? searchPeople(client, req.user, search) : [],
       ]);
+      const suggested = recipient || search ? null : await suggestPeople(client, req.user, header.profile.wallet?.recentGifts);
       const sections = [COIN_SECTION, ...SECTIONS.filter((item) => items.some(item.has))];
       const goods = listGoods(items, cosmetics);
       const chosen = goods.find(({ code }) => code === req.query.item) || null;
       const section = sections.find((item) => (chosen ? item.has?.(chosen) : item.id === req.query.secao)) || COIN_SECTION;
       return render(req, res, "gift", {
-        ...header, kinds: KINDS, sections, section, recipient, people, search, chosen, isBanner: isBannerSection(section),
+        ...header, kinds: KINDS, sections, section, recipient, people, suggested, search, chosen, isBanner: isBannerSection(section),
         groups: groupByRarity(chosen ? [chosen] : goods.filter((item) => section.has?.(item))),
       });
     }));

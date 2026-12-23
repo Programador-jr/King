@@ -2,9 +2,8 @@ const Discord = require("discord.js");
 const ee = require("../../botconfig/embed.json");
 const emojis = require("../../botconfig/emojis.json");
 const UserCoins = require("../../databases/kingcoin");
-const { announceRewards, recordProgress } = require("../../handlers/economyProgress");
+const { announceRewards, getDailyReward, recordProgress } = require("../../handlers/economyProgress");
 
-const DAILY_AMOUNT = 100;
 const COOLDOWN_MS = 24 * 60 * 60 * 1000;
 /** Passando disso desde o último resgate, a sequência recomeça. */
 const STREAK_WINDOW_MS = 2 * COOLDOWN_MS;
@@ -29,14 +28,15 @@ module.exports = {
     let userData = await UserCoins.findOne({ userId });
 
     if (!userData) {
-      userData = await UserCoins.create({ userId, coins: DAILY_AMOUNT, lastDaily: new Date(), totalEarned: DAILY_AMOUNT, stats: { dailyStreak: 1 } });
+      const amount = getDailyReward(1);
+      userData = await UserCoins.create({ userId, coins: amount, lastDaily: new Date(), totalEarned: amount, stats: { dailyStreak: 1 } });
       
       const embed = new Discord.MessageEmbed()
         .setColor(ee.color)
         .setAuthor(`${message.author.tag}`, message.author.displayAvatarURL({ dynamic: true, size: 2048 }))
         .setTitle(`${emojis.King_Coin} Bem-vindo ao King Coin!`)
-        .setDescription(`Você recebeu **${DAILY_AMOUNT}** ${emojis.King_Coin} como bônus de boas-vindas!`)
-        .addField("Saldo Atual", `**${DAILY_AMOUNT}** ${emojis.King_Coin}`, true)
+        .setDescription(`Você recebeu **${amount}** ${emojis.King_Coin} como bônus de boas-vindas!`)
+        .addField("Saldo Atual", `**${amount}** ${emojis.King_Coin}`, true)
         .setFooter(ee.footertext, ee.footericon);
 
       await message.reply({ embeds: [embed] });
@@ -66,11 +66,12 @@ module.exports = {
     // Só gasta proteções quando elas cobrem todos os dias perdidos e há uma sequência para salvar.
     const usedShields = missedDays && previousStreak > 1 && (userData.streakShields || 0) >= missedDays ? missedDays : 0;
     const streak = lastDaily && (!missedDays || usedShields) ? previousStreak + 1 : 1;
+    const amount = getDailyReward(streak);
     // O lastDaily no filtro impede que dois resgates simultâneos paguem duas vezes.
     const updated = await UserCoins.findOneAndUpdate(
       { userId, lastDaily: userData.lastDaily ?? null },
       {
-        $inc: { coins: DAILY_AMOUNT, totalEarned: DAILY_AMOUNT, ...(usedShields && { streakShields: -usedShields }) },
+        $inc: { coins: amount, totalEarned: amount, ...(usedShields && { streakShields: -usedShields }) },
         $set: { lastDaily: now, "stats.dailyStreak": streak }
       },
       { returnDocument: "after" }
@@ -83,9 +84,10 @@ module.exports = {
       .setColor(ee.color)
       .setAuthor(`${message.author.tag}`, message.author.displayAvatarURL({ dynamic: true, size: 2048 }))
       .setTitle(`Recompensa Diária!`)
-      .setDescription(`Você recebeu **${DAILY_AMOUNT}** ${emojis.King_Coin}!`)
+      .setDescription(`Você recebeu **${amount}** ${emojis.King_Coin}!`)
       .addField("Novo Saldo", `**${newBalance.toLocaleString("pt-BR")}** ${emojis.King_Coin}`, true)
       .addField("Sequência", `**${streak}** ${streak === 1 ? "dia" : "dias"}`, true)
+      .addField("Amanhã", `**${getDailyReward(streak + 1)}** ${emojis.King_Coin}`, true)
       .setFooter(ee.footertext, ee.footericon);
 
     if (usedShields) {

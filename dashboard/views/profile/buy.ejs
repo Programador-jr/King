@@ -1,7 +1,7 @@
 <%
   // Motivo do botão desligado, ou vazio quando dá para comprar.
   const reason = item.owned ? 'Já é seu' : item.selling ? 'Você vende' : item.unavailable ? 'Indisponível'
-    : item.stock === 0 ? 'Esgotado' : coins < item.price ? 'Saldo insuficiente' : '';
+    : item.stock === 0 ? 'Esgotado' : coins < item.price ? `Faltam ${format(item.price - coins)}` : '';
 %>
 <div class="profile-buy">
   <% if (item.owned && !guildId) { %>

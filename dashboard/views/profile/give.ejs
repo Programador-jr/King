@@ -1,4 +1,4 @@
-<% const reason = item.owned ? 'Já tem' : item.stock === 0 ? 'Esgotado' : coins < item.price ? 'Saldo insuficiente' : ''; %>
+<% const reason = item.owned ? 'Já tem' : item.stock === 0 ? 'Esgotado' : coins < item.price ? `Faltam ${format(item.price - coins)}` : ''; %>
 <form method="POST" action="/perfil/presentear" class="profile-buy">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="para" value="<%= recipient.id %>">

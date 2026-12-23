@@ -8,20 +8,23 @@
       <a class="btn-modern btn-modern-secondary" href="<%= link({ secao: section.id, item: chosen?.code }) %>"><i class="fas fa-exchange-alt" aria-hidden="true"></i> <span>Trocar pessoa</span></a>
     </div>
   <% } else { %>
-    <p class="profile-hint">Procure alguém dos servidores em que você e o King estão.<% if (chosen) { %> O presente escolhido é <strong><%= chosen.name %></strong>.<% } %></p>
+    <p class="profile-hint">Escolha alguém da lista ou procure pelo nome.<% if (chosen) { %> O presente escolhido é <strong><%= chosen.name %></strong>.<% } %></p>
     <form method="GET" action="/perfil/presentear" class="profile-search" role="search">
       <input type="hidden" name="secao" value="<%= section.id %>">
       <% if (chosen) { %><input type="hidden" name="item" value="<%= chosen.code %>"><% } %>
       <label class="visually-hidden" for="busca">Nome ou ID da pessoa</label>
-      <input class="form-control modern-input" id="busca" name="busca" value="<%= search %>" minlength="2" maxlength="32" required autocomplete="off" placeholder="Nome ou ID do Discord" autofocus>
+      <input class="form-control modern-input" id="busca" name="busca" value="<%= search %>" minlength="2" maxlength="32" required autocomplete="off" placeholder="Nome ou ID do Discord">
       <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-search" aria-hidden="true"></i> <span>Procurar</span></button>
     </form>
     <% if (search && !people.length) { %><p class="profile-hint" role="status">Ninguém encontrado com "<%= search %>". Confira o nome ou use o ID do Discord.</p><% } %>
-    <ul class="profile-people">
-      <% people.forEach((person) => { %>
-        <li><a href="<%= link({ para: person.id, secao: section.id, item: chosen?.code }) %>"><img class="profile-face" src="<%= person.avatar %>" alt=""> <strong><%= person.name %></strong> <i class="fas fa-chevron-right" aria-hidden="true"></i></a></li>
-      <% }) %>
-    </ul>
+    <% [['', people], ['Presenteados recentemente', suggested?.recent || []], ['Pessoas dos seus servidores', suggested?.nearby || []]].forEach(([label, list]) => { if (!list.length) return; %>
+      <% if (label) { %><h3><%= label %></h3><% } %>
+      <ul class="profile-people">
+        <% list.forEach((person) => { %>
+          <li><a href="<%= link({ para: person.id, secao: section.id, item: chosen?.code }) %>"><img class="profile-face" src="<%= person.avatar %>" alt="" loading="lazy"> <strong><%= person.name %></strong> <i class="fas fa-chevron-right" aria-hidden="true"></i></a></li>
+        <% }) %>
+      </ul>
+    <% }) %>
   <% } %>
 </section>
 

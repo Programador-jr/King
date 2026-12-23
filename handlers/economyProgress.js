@@ -40,6 +40,12 @@ const addExtraRounds = (userId, amount) => retryOnDuplicate(() => EconomyDaily.u
   { upsert: true },
 ));
 
+/** Recompensa diária: o bônus cresce com a sequência até o limite, para quem volta sempre alcançar os itens mais caros. */
+const getDailyReward = (streak) => {
+  const { reward, streakBonus, maxStreakBonus } = economy.daily;
+  return reward + Math.min(maxStreakBonus, streakBonus * (streak - 1));
+};
+
 /** Marca antes de pagar: dois eventos juntos nunca pagam a mesma missão duas vezes. */
 async function payQuests(today) {
   const paid = [];
@@ -158,6 +164,7 @@ module.exports = {
   announceRewards,
   coins,
   dayKey,
+  getDailyReward,
   getCasinoLimitReached,
   getToday,
   questsOfDay,

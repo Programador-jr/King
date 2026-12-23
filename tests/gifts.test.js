@@ -7,6 +7,7 @@ const UserCoins = require("../databases/kingcoin");
 const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { endCasinoSession, registerCasinoSession } = require("../handlers/casinoUtils");
 const { parseGift, sendGift } = require("../handlers/gifts");
+const { suggestPeople } = require("../handlers/profile");
 
 const ANA = "200000000000000001";
 const BOT = "200000000000000002";
@@ -138,4 +139,17 @@ test("os comandos aceitam a pessoa e o presente em qualquer ordem", async () => 
   assert.match(last().title, /Presente enviado/);
   assert.deepEqual(replies.at(-1).allowedMentions.users, [ANA]);
   assert.equal(wallets.get(ANA).coins, 25);
+});
+
+test("a lista sugere primeiro quem recebeu há pouco e quem está na mesma chamada", async () => {
+  const member = (id, channelId, bot = false) => [id, { id, user: { id, bot }, voice: { channelId } }];
+  const guild = (id, ...members) => ({ id, memberCount: members.length, members: { cache: new Map(members) } });
+  const guilds = [
+    guild("1", member("eu", "voz"), member("recente"), member("dois"), member("chamada", "voz"), member("robo", "voz", true)),
+    guild("2", member("eu"), member("dois"), member("um")),
+  ];
+  const bot = { guilds: { cache: new Map(guilds.map((item) => [item.id, item])) }, users: { cache: new Map(), fetch: async () => null } };
+  const { recent, nearby } = await suggestPeople(bot, { id: "eu", guilds: [{ id: "1" }, { id: "2" }] }, ["recente", "recente"]);
+  assert.deepEqual(recent.map(({ id }) => id), ["recente"]);
+  assert.deepEqual(nearby.map(({ id }) => id), ["chamada", "dois", "um"]);
 });

@@ -1,13 +1,23 @@
 const express = require("express");
 const { PermissionFlagsBits } = require("discord.js");
 const BotConfig = require("../../botconfig/config.json");
+const economy = require("../../botconfig/economy.json");
 const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const BotMetrics = require("../../databases/botMetrics");
 const { articles: docsArticles, categories: docsCategories } = require("../docsContent");
 const { createStatusProvider, formatUptime } = require("../status");
+const { BADGE_ICONS, badgeImage } = require("../../handlers/badges");
+const { getAvatarSpot } = require("../../handlers/banners");
 const { getBotData } = require("../viewData");
+
+/** O que dá para experimentar no cartão da página inicial. */
+const HOME_FRAMES = [["guardiao-do-king", "Guardião do King"], ["reino-do-dragao", "Reino do Dragão"], ["reino-em-chamas", "Reino em Chamas"], ["ametista", "Ametista"], ["cripta", "Cripta"]].map(([file, name]) => {
+  const image = `/banners/epico-${file}.webp`;
+  return { image, name, spot: getAvatarSpot(image) };
+});
+const HOME_BADGES = ["crown", "helm", "dragon", "lion", "wolf", "swords", "castle", "griffin"].map((icon) => ({ icon, name: BADGE_ICONS[icon] }));
 
 /** Paginas abertas a qualquer visitante: inicio, documentacao, status, termos e comandos. */
 module.exports = ({ client, websiteInfo, resolveCallbackForRequest }) => {
@@ -21,22 +31,16 @@ module.exports = ({ client, websiteInfo, resolveCallbackForRequest }) => {
         res.render("index", {
           req: req,
           user: req.isAuthenticated() ? req.user : null,
-          //guild: client.guilds.cache.get(req.params.guildID),
           bot: getBotData(client),
           topggVoteUrl: "https://top.gg/discord/servers/821126636597288960/vote",
-          Permissions: PermissionFlagsBits,
-          websiteInfo: websiteInfo,
-          callback: resolveCallbackForRequest(req),
-          categories: client.categories,
-          commands: client.commands,
-          BotConfig: BotConfig,
           BotFilters: BotFilters,
-          SPOTIFY_MIXES: SPOTIFY_MIXES,
-          YT_MIXES: YT_MIXES,
-          BotEmojis: BotEmojis,
-          ytMixesTotal: Object.keys(YT_MIXES || {}).length,
+          economy,
+          frames: HOME_FRAMES,
+          badges: HOME_BADGES,
+          badgeImage,
+          docSlugs: docsArticles.map(({ slug }) => slug),
         });
-    })
+    });
 
     const docsSearchEntries = docsArticles.map((article) => ({
       ...article,
