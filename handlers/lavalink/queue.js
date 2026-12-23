@@ -198,6 +198,15 @@ module.exports = (Base) => class LavalinkQueue extends Base {
             playing: { enumerable: true, get: () => player.playing },
             paused: { enumerable: true, get: () => player.paused },
             stopped: { enumerable: true, get: () => false },
+            /** Posicao em ms e quando o Lavalink a mediu pela ultima vez. */
+            clock: {
+                enumerable: true,
+                get: () => ({
+                    position: player.position || 0,
+                    lastPosition: player.lastPosition || 0,
+                    changedAt: player.lastPositionChange || 0,
+                }),
+            },
             currentTime: { enumerable: true, get: () => Math.floor((player.position || 0) / 1000) },
             formattedCurrentTime: {
                 enumerable: true,

@@ -29,7 +29,7 @@ const ROUTES = [
   { pattern: /^\/api\/tickets\/(\d+)\/(\d+)\/close$/, action: "Ticket fechado", params: ["ticketNumber"] },
   { pattern: /^\/api\/tickets\/(\d+)\/(\d+)\/reopen$/, action: "Ticket reaberto", params: ["ticketNumber"] },
   { pattern: /^\/api\/tickets\/(\d+)\/close$/, action: "Ticket fechado", details: ["ticketNumber"] },
-  { pattern: /^\/api\/queue\/(\d+)\/control$/, action: "Controle da fila", details: ["action", "index", "seconds"] },
+  { pattern: /^\/api\/queue\/(\d+)\/control$/, action: "Controle da fila", details: ["action", "index", "to", "volume", "seconds"] },
 ];
 const GUILD_IN_PATH = /^\/(?:dashboard|api\/(?:tickets|queue))\/(\d+)(?:\/|$)/;
 
@@ -178,7 +178,7 @@ const FIELD_LABELS = {
   moderationLogType: "Tipo do log de moderação", moderationLogChannelId: "Canal do log de moderação",
   moderationLogWebhook: "Webhook do log de moderação", ticketRoles: "Cargos de suporte", ticketWelcomeEmbed: "Embed de abertura",
   ticketCloseEmbed: "Embed de fechamento", automodEnabled: "Auto-Mod ativo", action: "Ação", targetId: "Usuário", amount: "Quantia",
-  duration: "Duração", reason: "Motivo", channelId: "Canal", panelId: "Painel", ticketNumber: "Ticket", index: "Posição", seconds: "Segundos",
+  duration: "Duração", reason: "Motivo", channelId: "Canal", panelId: "Painel", ticketNumber: "Ticket", index: "Posição", to: "Nova posição", volume: "Volume", seconds: "Segundos",
 };
 
 /** Troca IDs de cargos e canais pelos nomes do servidor e traduz os campos conhecidos. */

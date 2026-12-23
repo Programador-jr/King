@@ -5,8 +5,12 @@ const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { getSongSearchData, getLyricsWithFallback } = require("../../handlers/lyricsService");
+const { requestSkip } = require("../../handlers/skipVote");
 const { getBotData, getQueueBotData } = require("../viewData");
-const { userCanManageGuild } = require("../accessControl");
+const { MESSAGES, canRunAction, fetchMember, getAccessLevel } = require("../playerAccess");
+const { createPlayerHub, songKey } = require("../playerStream");
+
+const MAX_VOLUME = 150;
 
 /** Fila, letras e controles do player. */
 module.exports = ({
@@ -17,6 +21,13 @@ module.exports = ({
   resolveCallbackForRequest,
 }) => {
     const router = express.Router();
+    const hub = createPlayerHub({ client });
+
+    /** Quem esta vendo a pagina, com o membro do servidor quando ha login. */
+    const getViewer = async (req, guild) => {
+      const userId = req.isAuthenticated() ? req.user?.id : null;
+      return { userId, member: await fetchMember(guild, userId) };
+    };
 
     // Queue Dash
     router.get("/queue/:guildID", async (req,res) => {
@@ -29,10 +40,13 @@ module.exports = ({
       } catch {
         // ignore stats errors
       }
+      const guild = client.guilds.cache.get(String(req.params.guildID || ""));
       res.render("queue", {
+        playerState: guild ? hub.getState(guild.id, await getViewer(req, guild)) : null,
+        maxVolume: MAX_VOLUME,
         req: req,
         user: req.isAuthenticated() ? req.user : null,
-        guild: client.guilds.cache.get(req.params.guildID),
+        guild,
         bot: getQueueBotData(client),
         Permissions: PermissionFlagsBits,
         websiteInfo: websiteInfo,
@@ -47,17 +61,29 @@ module.exports = ({
       });
     })
 
+    // Estado do player ao vivo. Aberto a visitantes, como a propria pagina da fila.
+    router.get("/api/queue/:guildID/events", async (req, res) => {
+      const guild = client.guilds.cache.get(String(req.params.guildID || ""));
+      if (!guild) return res.status(404).json({ ok: false, message: "Servidor não encontrado." });
+      const viewer = await getViewer(req, guild);
+      if (req.destroyed || res.destroyed) return undefined;
+      if (!hub.subscribe(guild.id, viewer, res)) {
+        return res.status(503).json({ ok: false, message: "Muitas pessoas acompanhando o player agora." });
+      }
+      return undefined;
+    });
+
     router.get("/api/queue/:guildID/lyrics", async (req, res) => {
       try {
         const guildId = String(req.params.guildID || "");
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nao encontrado." });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado." });
         }
 
         const queue = client.distube.getQueue(guildId);
         if (!queue || !Array.isArray(queue.songs) || queue.songs.length === 0) {
-          return res.status(404).json({ ok: false, message: "Nao ha musica tocando agora." });
+          return res.status(404).json({ ok: false, message: "Não há música tocando agora." });
         }
 
         const currentSong = queue.songs[0];
@@ -69,7 +95,7 @@ module.exports = ({
         if (!result?.lyrics) {
           return res.status(404).json({
             ok: false,
-            message: "Nao encontrei letra para essa musica.",
+            message: "Não encontrei letra para essa música.",
             song: {
               title: query.title || currentSong.name || "",
               artist: query.artist || currentSong.uploader?.name || "",
@@ -101,20 +127,25 @@ module.exports = ({
         const guildId = String(req.params.guildID || "");
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nao encontrado." });
-        }
-
-        if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "Voce nao tem permissao para controlar esta fila." });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado." });
         }
 
         let queue = client.distube.getQueue(guildId);
         if (!queue || !Array.isArray(queue.songs) || queue.songs.length === 0) {
-          return res.status(400).json({ ok: false, message: "Nao ha musica tocando agora." });
+          return res.status(400).json({ ok: false, message: "Não há música tocando agora." });
         }
 
         const action = String(req.body?.action || "").trim();
-        let message = "Acao executada.";
+        const { member } = await getViewer(req, guild);
+        const level = getAccessLevel({ client, userId: req.user?.id, member, queue });
+        if (!canRunAction(level, action)) {
+          return res.status(403).json({ ok: false, message: MESSAGES[level] });
+        }
+
+        // A fila pode mudar entre o clique e a chegada do pedido.
+        const queueChanged = (index) => songKey(queue.songs[index]) !== String(req.body?.key || "");
+        const replyQueueChanged = () => res.status(409).json({ ok: false, message: "A fila mudou. Confira e tente de novo." });
+        let message = "Ação executada.";
         const formatClock = (totalSeconds) => {
           const safe = Math.max(0, Number(totalSeconds) || 0);
           const h = Math.floor(safe / 3600);
@@ -128,24 +159,35 @@ module.exports = ({
           case "toggle_pause": {
             if (queue.paused) {
               await queue.resume();
-              message = "Reproducao retomada.";
+              message = "Reprodução retomada.";
             } else {
               await queue.pause();
-              message = "Reproducao pausada.";
+              message = "Reprodução pausada.";
             }
             break;
           }
           case "skip": {
+            const vote = requestSkip({ client, member, queue });
+            if (vote.status === "no-next") {
+              return res.status(400).json({ ok: false, message: "Não há próxima música na fila." });
+            }
+            if (vote.status === "other-channel") {
+              return res.status(403).json({ ok: false, message: MESSAGES.voice });
+            }
+            if (vote.status === "voted" || vote.status === "repeated") {
+              const text = vote.status === "voted" ? "Voto registrado" : "Você já votou";
+              return res.json({ ok: true, message: `${text}: ${vote.votes}/${vote.needed}.`, hasQueue: true });
+            }
             await queue.skip();
-            message = "Musica pulada.";
+            message = vote.status === "passed" ? "Votação aprovada, música pulada." : "Música pulada.";
             break;
           }
           case "previous": {
             if (!Array.isArray(queue.previousSongs) || queue.previousSongs.length === 0) {
-              return res.status(400).json({ ok: false, message: "Nao ha musica anterior." });
+              return res.status(400).json({ ok: false, message: "Não há música anterior." });
             }
             await queue.previous();
-            message = "Voltando para a musica anterior.";
+            message = "Voltando para a música anterior.";
             break;
           }
           case "shuffle": {
@@ -161,7 +203,7 @@ module.exports = ({
           case "loop_cycle": {
             const nextMode = queue.repeatMode === 2 ? 0 : queue.repeatMode + 1;
             await queue.setRepeatMode(nextMode);
-            message = nextMode === 2 ? "Loop da fila ativado." : nextMode === 1 ? "Loop da musica ativado." : "Loop desativado.";
+            message = nextMode === 2 ? "Loop da fila ativado." : nextMode === 1 ? "Loop da música ativado." : "Loop desativado.";
             break;
           }
           case "stop": {
@@ -172,26 +214,48 @@ module.exports = ({
           case "play_index": {
             const index = Number(req.body?.index);
             if (!Number.isInteger(index) || index < 0 || index >= queue.songs.length) {
-              return res.status(400).json({ ok: false, message: "Indice de musica invalido." });
+              return res.status(400).json({ ok: false, message: "Índice de música inválido." });
             }
+            if (queueChanged(index)) return replyQueueChanged();
             if (index === 0) {
               await queue.seek(0);
-              message = "Reiniciando musica atual.";
+              message = "Reiniciando música atual.";
             } else {
               await queue.jump(index);
-              message = `Tocando a musica #${index + 1}.`;
+              message = `Tocando a música #${index + 1}.`;
             }
+            break;
+          }
+          case "move": {
+            const index = Number(req.body?.index);
+            const to = Number(req.body?.to);
+            const valid = (value) => Number.isInteger(value) && value > 0 && value < queue.songs.length;
+            if (!valid(index) || !valid(to)) {
+              return res.status(400).json({ ok: false, message: "Posição inválida." });
+            }
+            if (queueChanged(index)) return replyQueueChanged();
+            if (index !== to) await queue.move(index, to);
+            message = `Música movida para a posição ${to + 1}.`;
+            break;
+          }
+          case "set_volume": {
+            const volume = req.body?.volume === "" || req.body?.volume === null ? NaN : Number(req.body?.volume);
+            if (!Number.isInteger(volume) || volume < 0 || volume > MAX_VOLUME) {
+              return res.status(400).json({ ok: false, message: `O volume vai de 0 a ${MAX_VOLUME}.` });
+            }
+            await queue.setVolume(volume);
+            message = `Volume em ${volume}%.`;
             break;
           }
           case "seek_seconds": {
             const currentSong = queue.songs?.[0];
             const duration = Number(currentSong?.duration || 0);
             if (!Number.isFinite(duration) || duration <= 0) {
-              return res.status(400).json({ ok: false, message: "Esta musica nao permite alterar o tempo." });
+              return res.status(400).json({ ok: false, message: "Esta música não permite alterar o tempo." });
             }
             const rawSeconds = Number(req.body?.seconds);
             if (!Number.isFinite(rawSeconds)) {
-              return res.status(400).json({ ok: false, message: "Tempo invalido para seek." });
+              return res.status(400).json({ ok: false, message: "Tempo inválido." });
             }
             const maxSeek = Math.max(0, Math.floor(duration) - 1);
             const target = Math.min(maxSeek, Math.max(0, Math.floor(rawSeconds)));
@@ -200,9 +264,10 @@ module.exports = ({
             break;
           }
           default:
-            return res.status(400).json({ ok: false, message: "Acao invalida." });
+            return res.status(400).json({ ok: false, message: "Ação inválida." });
         }
 
+        hub.notify(guildId);
         queue = client.distube.getQueue(guildId);
         const hasQueue = Boolean(queue && Array.isArray(queue.songs) && queue.songs.length);
         return res.json({ ok: true, message, hasQueue });

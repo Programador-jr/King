@@ -1836,3 +1836,131 @@ body
   .status-scale-start::before { content: "30 dias atrás"; }
 }
 .status-updated { margin-top: 16px; color: var(--text-soft); font-size: .88rem; }
+
+/* Player ao vivo */
+.queue-app .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.queue-app [hidden] {
+  display: none !important;
+}
+.queue-app .player-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--panel-copy-muted);
+  font-size: 0.82rem;
+}
+.queue-app .player-live::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9a441;
+  content: "";
+}
+.queue-app .player-live[data-state="live"]::before {
+  background: #3fb37f;
+}
+.queue-app .player-empty {
+  max-width: 760px;
+  margin: 28px auto 0;
+  text-align: center;
+}
+.queue-app .player-empty h3 {
+  margin: 0;
+}
+.queue-app .queue-progress-fill {
+  transition: none;
+}
+.queue-app .queue-progress-shell:focus-visible,
+.queue-app .queue-track-handle:focus-visible {
+  outline: 2px solid var(--panel-focus);
+  outline-offset: 2px;
+}
+.queue-app .player-volume {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 6px 0 0;
+  color: var(--panel-copy-muted);
+}
+.queue-app .player-volume i {
+  width: 1.3em;
+}
+.queue-app .player-volume input {
+  width: min(260px, 60%);
+  min-height: 24px;
+}
+.queue-app .player-volume output {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
+.queue-app .ym-time-row {
+  font-variant-numeric: tabular-nums;
+}
+.queue-app .queue-track {
+  position: relative;
+  grid-template-columns: 28px 56px minmax(0, 1fr) auto;
+}
+/* O botao cobre a linha inteira, e a alca de arrastar fica por cima. */
+.queue-app .queue-track-action::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  content: "";
+}
+.queue-app .queue-track-action:focus-visible {
+  outline: none;
+}
+.queue-app .queue-track-action:focus-visible::after {
+  outline: 2px solid var(--panel-focus);
+}
+.queue-app .queue-track-handle {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--panel-copy-muted);
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.queue-app .queue-track-handle:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.queue-app .queue-track.is-active .queue-track-handle {
+  color: var(--panel-focus);
+  opacity: 1;
+}
+.queue-app .queue-track.is-dragging {
+  border-color: var(--panel-focus) !important;
+  opacity: 0.75;
+}
+.queue-app .queue-track.is-dragging,
+.queue-app .queue-track.is-dragging .queue-track-handle {
+  cursor: grabbing;
+}
+@media (max-width: 768px) {
+  .queue-app .queue-track {
+    grid-template-columns: 28px 48px minmax(0, 1fr);
+  }
+  .queue-app .queue-track-cover img {
+    width: 48px;
+    height: 48px;
+  }
+  .queue-app .queue-track-action {
+    grid-column: 3;
+  }
+}
