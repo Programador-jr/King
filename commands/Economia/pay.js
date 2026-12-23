@@ -2,6 +2,8 @@ const Discord = require("discord.js");
 const ee = require("../../botconfig/embed.json");
 const emojis = require("../../botconfig/emojis.json");
 const UserCoins = require("../../databases/kingcoin");
+const { getActiveCasinoSession } = require("../../handlers/casinoUtils");
+const { refundCoins, spendCoins } = require("../../handlers/wallet");
 
 module.exports = {
   name: "pay",
@@ -51,10 +53,20 @@ module.exports = {
 
     const amount = parseInt(amountStr);
 
-    const senderData = await UserCoins.findOne({ userId: senderId });
-    const senderBalance = senderData?.coins || 0;
+    // A aposta só é descontada no fim da rodada; transferir no meio deixaria o saldo negativo.
+    if (getActiveCasinoSession(senderId)) {
+      const embed = new Discord.MessageEmbed()
+        .setColor(ee.wrongcolor)
+        .setTitle(`${emojis.x} Rodada em andamento`)
+        .setDescription("Termine sua rodada no cassino antes de transferir moedas.")
+        .setFooter(ee.footertext, ee.footericon);
+      return message.reply({ embeds: [embed] });
+    }
 
-    if (senderBalance < amount) {
+    const senderData = await spendCoins(senderId, amount);
+
+    if (!senderData) {
+      const senderBalance = (await UserCoins.findOne({ userId: senderId }))?.coins || 0;
       const embed = new Discord.MessageEmbed()
         .setColor(ee.wrongcolor)
         .setTitle(`${emojis.x} Saldo insuficiente`)
@@ -63,27 +75,20 @@ module.exports = {
       return message.reply({ embeds: [embed] });
     }
 
-    await UserCoins.findOneAndUpdate(
-      { userId: senderId },
-      { $inc: { coins: -amount } }
-    );
-
-    const targetData = await UserCoins.findOne({ userId: targetUser.id });
-    if (targetData) {
-      await UserCoins.findOneAndUpdate(
+    let targetData;
+    try {
+      targetData = await UserCoins.findOneAndUpdate(
         { userId: targetUser.id },
-        { $inc: { coins: amount } }
+        { $inc: { coins: amount }, $setOnInsert: { totalEarned: amount } },
+        { upsert: true, returnDocument: "after" }
       );
-    } else {
-      await UserCoins.create({
-        userId: targetUser.id,
-        coins: amount,
-        totalEarned: amount
-      });
+    } catch (error) {
+      await refundCoins(senderId, amount);
+      throw error;
     }
 
-    const newSenderBalance = senderBalance - amount;
-    const newTargetBalance = (targetData?.coins || 0) + amount;
+    const newSenderBalance = senderData.coins;
+    const newTargetBalance = targetData.coins;
 
     const embed = new Discord.MessageEmbed()
       .setColor(ee.color)

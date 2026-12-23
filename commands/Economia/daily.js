@@ -2,9 +2,18 @@ const Discord = require("discord.js");
 const ee = require("../../botconfig/embed.json");
 const emojis = require("../../botconfig/emojis.json");
 const UserCoins = require("../../databases/kingcoin");
+const { announceRewards, recordProgress } = require("../../handlers/economyProgress");
 
 const DAILY_AMOUNT = 100;
 const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+/** Passando disso desde o último resgate, a sequência recomeça. */
+const STREAK_WINDOW_MS = 2 * COOLDOWN_MS;
+
+const announceProgress = async (message) => announceRewards(
+  message.channel,
+  message.author.id,
+  await recordProgress(message.author.id, { today: { dailyClaims: 1 } })
+);
 
 module.exports = {
   name: "daily",
@@ -17,7 +26,7 @@ module.exports = {
     let userData = await UserCoins.findOne({ userId });
 
     if (!userData) {
-      userData = await UserCoins.create({ userId, coins: DAILY_AMOUNT, lastDaily: new Date(), totalEarned: DAILY_AMOUNT });
+      userData = await UserCoins.create({ userId, coins: DAILY_AMOUNT, lastDaily: new Date(), totalEarned: DAILY_AMOUNT, stats: { dailyStreak: 1 } });
       
       const embed = new Discord.MessageEmbed()
         .setColor(ee.color)
@@ -27,7 +36,8 @@ module.exports = {
         .addField("Saldo Atual", `**${DAILY_AMOUNT}** ${emojis.King_Coin}`, true)
         .setFooter(ee.footertext, ee.footericon);
 
-      return message.reply({ embeds: [embed] });
+      await message.reply({ embeds: [embed] });
+      return announceProgress(message);
     }
 
     const now = new Date();
@@ -48,16 +58,19 @@ module.exports = {
       return message.reply({ embeds: [embed] });
     }
 
-    await UserCoins.findOneAndUpdate(
-      { userId },
+    const streak = lastDaily && (now - lastDaily) < STREAK_WINDOW_MS ? (userData.stats?.dailyStreak || 1) + 1 : 1;
+    // O lastDaily no filtro impede que dois resgates simultâneos paguem duas vezes.
+    const updated = await UserCoins.findOneAndUpdate(
+      { userId, lastDaily: userData.lastDaily ?? null },
       {
         $inc: { coins: DAILY_AMOUNT, totalEarned: DAILY_AMOUNT },
-        $set: { lastDaily: now }
+        $set: { lastDaily: now, "stats.dailyStreak": streak }
       },
-      { upsert: true }
+      { returnDocument: "after" }
     );
+    if (!updated) return message.reply({ content: "Sua recompensa de hoje já foi resgatada." });
 
-    const newBalance = userData.coins + DAILY_AMOUNT;
+    const newBalance = updated.coins;
 
     const embed = new Discord.MessageEmbed()
       .setColor(ee.color)
@@ -65,8 +78,10 @@ module.exports = {
       .setTitle(`Recompensa Diária!`)
       .setDescription(`Você recebeu **${DAILY_AMOUNT}** ${emojis.King_Coin}!`)
       .addField("Novo Saldo", `**${newBalance.toLocaleString()}** ${emojis.King_Coin}`, true)
+      .addField("Sequência", `**${streak}** ${streak === 1 ? "dia" : "dias"}`, true)
       .setFooter(ee.footertext, ee.footericon);
 
-    message.reply({ embeds: [embed] });
+    await message.reply({ embeds: [embed] });
+    return announceProgress(message);
   }
 };

@@ -1,0 +1,134 @@
+/** Missões diárias, conquistas e limite diário do cassino. Valem em todos os servidores, como as King Coins. */
+const { MessageEmbed } = require("discord.js");
+const ee = require("../botconfig/embed.json");
+const emojis = require("../botconfig/emojis.json");
+const economy = require("../botconfig/economy.json");
+const EconomyDaily = require("../databases/economyDaily");
+const UserCoins = require("../databases/kingcoin");
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: economy.timeZone });
+const coins = (amount) => `**${amount.toLocaleString("pt-BR")}** ${emojis.King_Coin}`;
+
+/** Data no fuso configurado, como 2026-12-22. */
+const dayKey = (date = new Date()) => dayFormat.format(date);
+
+/** As missões giram pela lista: todos recebem as mesmas no mesmo dia. */
+function questsOfDay(day = dayKey()) {
+  const { quests, questsPerDay } = economy;
+  const start = Math.floor(Date.parse(day) / DAY_MS) * questsPerDay;
+  return Array.from({ length: Math.min(questsPerDay, quests.length) }, (_, index) => quests[(start + index) % quests.length]);
+}
+
+const retryOnDuplicate = (run) => run().catch((error) => {
+  if (error?.code === 11000) return run();
+  throw error;
+});
+
+const getToday = (userId, day = dayKey()) => EconomyDaily.findOne({ userId, day }).lean();
+
+const addToday = (userId, day, counters) => retryOnDuplicate(() => EconomyDaily.findOneAndUpdate(
+  { userId, day },
+  { $inc: counters, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * DAY_MS) } },
+  { upsert: true, returnDocument: "after" },
+).lean());
+
+/** Marca antes de pagar: dois eventos juntos nunca pagam a mesma missão duas vezes. */
+async function payQuests(today) {
+  const paid = [];
+  for (const quest of questsOfDay(today.day)) {
+    if ((today[quest.counter] || 0) < quest.goal || today.claimedQuests?.includes(quest.id)) continue;
+    const claim = await EconomyDaily.updateOne(
+      { _id: today._id, claimedQuests: { $ne: quest.id } },
+      { $push: { claimedQuests: quest.id } },
+    );
+    if (!claim.modifiedCount) continue;
+    try {
+      await retryOnDuplicate(() => UserCoins.updateOne(
+        { userId: today.userId },
+        { $inc: { coins: quest.reward, totalEarned: quest.reward, "stats.quests": 1 } },
+        { upsert: true },
+      ));
+    } catch (error) {
+      await EconomyDaily.updateOne({ _id: today._id }, { $pull: { claimedQuests: quest.id } }).catch(() => {});
+      throw error;
+    }
+    paid.push(quest);
+  }
+  return paid;
+}
+
+async function payAchievements(userId) {
+  const user = await UserCoins.findOne({ userId }).lean();
+  const paid = [];
+  for (const achievement of economy.achievements) {
+    if ((user?.stats?.[achievement.stat] || 0) < achievement.goal || user.achievements?.includes(achievement.id)) continue;
+    const unlocked = await UserCoins.updateOne(
+      { userId, achievements: { $ne: achievement.id } },
+      { $push: { achievements: achievement.id }, $inc: { coins: achievement.reward, totalEarned: achievement.reward } },
+    );
+    if (unlocked.modifiedCount) paid.push(achievement);
+  }
+  return paid;
+}
+
+/**
+ * Soma os contadores do dia e os permanentes e paga o que foi completado.
+ * Nunca lança erro: quem chama já concluiu a ação principal.
+ */
+async function recordProgress(userId, { today = {}, stats = {} } = {}) {
+  const rewards = { quests: [], achievements: [] };
+  try {
+    if (Object.keys(stats).length) {
+      const increments = Object.fromEntries(Object.entries(stats).map(([name, amount]) => [`stats.${name}`, amount]));
+      await retryOnDuplicate(() => UserCoins.updateOne({ userId }, { $inc: increments }, { upsert: true }));
+    }
+    if (Object.keys(today).length) rewards.quests = await payQuests(await addToday(userId, dayKey(), today));
+    rewards.achievements = await payAchievements(userId);
+  } catch (error) {
+    console.error("[Economia] Falha ao registrar o progresso:", error?.message || error);
+  }
+  return rewards;
+}
+
+const recordCasinoRound = (userId, { game, outcome, netChange = 0 }) => {
+  const won = outcome === "win" ? 1 : 0;
+  const isBlackjack = game === "blackjack";
+  return recordProgress(userId, {
+    today: { casinoRounds: 1, casinoWins: won, casinoProfit: netChange, ...(isBlackjack && { blackjackRounds: 1 }) },
+    stats: { casinoWins: won, ...(isBlackjack && { blackjackWins: won }) },
+  });
+};
+
+/** "rounds", "profit" ou null quando ainda dá para jogar hoje. */
+async function getCasinoLimitReached(userId) {
+  const today = await getToday(userId);
+  if (!today) return null;
+  if (today.casinoRounds >= economy.casino.maxRoundsPerDay) return "rounds";
+  return today.casinoProfit >= economy.casino.maxProfitPerDay ? "profit" : null;
+}
+
+const rewardLines = ({ quests, achievements }) => [
+  ...quests.map((quest) => `Missão concluída: **${quest.name}** (+${coins(quest.reward)})`),
+  ...achievements.map((item) => `Conquista desbloqueada: **${item.name}** (+${coins(item.reward)})`),
+];
+
+/** Avisa no canal o que foi completado. Sem nada novo, não envia nada. */
+async function announceRewards(channel, userId, rewards) {
+  const lines = rewardLines(rewards);
+  if (!lines.length || !channel?.send) return;
+  await channel.send({
+    embeds: [new MessageEmbed().setColor(ee.color).setDescription([`<@${userId}>`, ...lines].join("\n"))],
+  }).catch(() => {});
+}
+
+module.exports = {
+  announceRewards,
+  coins,
+  dayKey,
+  getCasinoLimitReached,
+  getToday,
+  questsOfDay,
+  recordCasinoRound,
+  recordProgress,
+};

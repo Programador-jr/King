@@ -23,7 +23,8 @@ const {
   createInsufficientFundsEmbed,
   createBetLimitEmbed,
   createCooldownEmbed,
-  createSessionBusyEmbed
+  createSessionBusyEmbed,
+  getDailyLimitEmbed
 } = require("../../handlers/casinoUtils");
 
 const BOARD_SIZES = [3, 4, 5];
@@ -54,7 +55,8 @@ function getBoardTileCount(boardSize) {
 function calculateMultiplier(mineCount, safeSelections, boardSize = DEFAULT_BOARD_SIZE) {
   const boardTiles = getBoardTileCount(boardSize);
   const safeCells = boardTiles - mineCount;
-  const progressFactor = safeSelections === 0 ? 1 : (safeCells / (safeCells - safeSelections));
+  // Com todas as casas seguras abertas a conta dividiria por zero e pagaria um prêmio infinito.
+  const progressFactor = safeCells / Math.max(1, safeCells - safeSelections);
   const riskFactor = 1 + (mineCount / boardTiles) * 2.2;
   return Number((progressFactor * riskFactor).toFixed(2));
 }
@@ -249,6 +251,7 @@ async function resolveMineCount(message, args, boardSize) {
 }
 
 module.exports = {
+  calculateMultiplier,
   name: "minas",
   aliases: ["mina", "mines"],
   category: "Cassino",
@@ -259,6 +262,8 @@ module.exports = {
     const prefix = default_prefix || client?.settings?.get(message.guild?.id, "prefix") || client?.config?.prefix || "!";
     const settings = ensureCasinoSettings(client, message.guild?.id);
     const userData = await getUserData(message.author.id);
+    const limitEmbed = await getDailyLimitEmbed(message.author);
+    if (limitEmbed) return message.reply({ embeds: [limitEmbed] });
     const session = getActiveCasinoSession(message.author.id);
     if (session) {
       return message.reply({ embeds: [createSessionBusyEmbed(message.author, session)] });

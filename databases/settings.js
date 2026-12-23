@@ -62,6 +62,10 @@ const guildSettingsSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  shopLogChannelId: {
+    type: String,
+    default: null
+  },
   appealsEnabled: {
     type: Boolean,
     default: false

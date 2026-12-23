@@ -23,7 +23,8 @@ const {
   createInsufficientFundsEmbed,
   createBetLimitEmbed,
   createCooldownEmbed,
-  createSessionBusyEmbed
+  createSessionBusyEmbed,
+  getDailyLimitEmbed
 } = require("../../handlers/casinoUtils");
 
 const SLOT_ICON = emojis.casino_slots || "🎰";
@@ -184,6 +185,8 @@ module.exports = {
     const prefix = default_prefix || client?.settings?.get(message.guild?.id, "prefix") || client?.config?.prefix || "!";
     const settings = ensureCasinoSettings(client, message.guild?.id);
     const userData = await getUserData(message.author.id);
+    const limitEmbed = await getDailyLimitEmbed(message.author);
+    if (limitEmbed) return message.reply({ embeds: [limitEmbed] });
     const session = getActiveCasinoSession(message.author.id);
     if (session) {
       return message.reply({ embeds: [createSessionBusyEmbed(message.author, session)] });

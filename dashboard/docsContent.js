@@ -81,7 +81,9 @@ const articles = [
     sections: [
       { title: "Saldo e recompensa diária", paragraphs: ["Consulte suas King Coins e resgate a recompensa diária. A recompensa tem intervalo de 24 horas; aguarde o tempo informado pelo comando antes de resgatar novamente."], commands: ["/balance", "/daily", "/ranking"] },
       { title: "Transferir moedas", paragraphs: ["Use o comando de pagamento para enviar moedas a outro membro. Confira o valor e o destinatário antes de confirmar."], commands: ["/pay @membro valor"] },
-      { title: "Cassino e outros jogos", paragraphs: ["Os comandos de cassino e jogos podem ter regras, valores mínimos e limites próprios. Consulte a descrição exibida pelo comando e use apenas o saldo que deseja apostar."] },
+      { title: "Loja do servidor", paragraphs: ["Cada servidor pode vender itens e cargos por King Coins. Cargos são entregues na hora; os outros itens são entregues pela equipe do servidor. Quem gerencia o servidor monta a loja pelo painel."], commands: ["/economia loja", "/economia comprar", "/economia inventario"] },
+      { title: "Missões e conquistas", paragraphs: ["Todo dia há três missões que pagam King Coins assim que são concluídas. Elas mudam à meia-noite, no horário de Brasília. As conquistas são permanentes e pagam uma vez só."], commands: ["/economia missoes", "/economia conquistas"] },
+      { title: "Cassino e outros jogos", paragraphs: ["Os comandos de cassino e jogos podem ter regras, valores mínimos e limites próprios. Consulte a descrição exibida pelo comando e use apenas o saldo que deseja apostar. Existe um limite diário de rodadas e de lucro, somado entre todos os servidores; veja o seu com o comando de missões."] },
       { title: "Votos e recompensas", paragraphs: ["Você pode apoiar o King pelo link de votação no Top.gg. O comando de votação mostra o endereço atual e informa a recompensa configurada."], commands: ["/votar", "/votos"] },
     ],
   },

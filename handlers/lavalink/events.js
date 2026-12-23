@@ -1,3 +1,5 @@
+const { recordProgress } = require("../economyProgress");
+
 /** Eventos do Lavalink repassados para o bot. */
 module.exports = (Base) => class LavalinkEvents extends Base {
     attachEvents() {
@@ -70,6 +72,11 @@ module.exports = (Base) => class LavalinkEvents extends Base {
         this.manager.on("trackStart", (player, track, payload) => {
             this.lastTrackStartAt.set(player.guildId, Date.now());
             this.ensureTrackStats(track).catch(() => {});
+            const requester = this.normalizeRequester(track?.requester || track?.info?.requester);
+            // Músicas do autoplay são pedidas pelo próprio bot.
+            if (/^\d{17,20}$/.test(requester?.id) && !requester.bot && requester.id !== this.client.user?.id) {
+                recordProgress(requester.id, { today: { songs: 1 }, stats: { songs: 1 } });
+            }
             this.emit("playSong", player, track, payload);
         });
 

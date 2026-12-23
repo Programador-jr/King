@@ -1,0 +1,165 @@
+<%
+  const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
+  const base = `/dashboard/${guild.id}/shop`;
+  const editing = items.map((item) => ({ item, id: `item-${item.number}`, action: `${base}/items/${item.number}` }));
+%>
+<%# Campos usados tanto para criar quanto para editar. %>
+<% const fields = (id, item) => { %>
+  <div class="shop-fields">
+    <div>
+      <label class="form-label" for="<%= id %>-name">Nome</label>
+      <input class="form-control modern-input" id="<%= id %>-name" name="name" maxlength="80" required value="<%= item?.name || '' %>">
+    </div>
+    <div>
+      <label class="form-label" for="<%= id %>-price">Preço em King Coins</label>
+      <input class="form-control modern-input" id="<%= id %>-price" name="price" type="number" min="1" max="1000000000" step="1" required value="<%= item?.price || '' %>">
+    </div>
+    <div>
+      <label class="form-label" for="<%= id %>-role">Entrega</label>
+      <select class="form-select modern-select" id="<%= id %>-role" name="roleId">
+        <option value="">Feita pela equipe</option>
+        <% if (item?.roleId && !roles.some((role) => role.id === item.roleId)) { %>
+          <option value="<%= item.roleId %>" selected>Cargo: <%= item.roleName %></option>
+        <% } %>
+        <% roles.forEach((role) => { %>
+          <option value="<%= role.id %>" <%= item?.roleId === role.id ? 'selected' : '' %>>Cargo: <%= role.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="<%= id %>-stock">Estoque (vazio = sem limite)</label>
+      <input class="form-control modern-input" id="<%= id %>-stock" name="stock" type="number" min="0" max="1000000" step="1" value="<%= item?.stock ?? '' %>">
+    </div>
+    <div class="shop-wide">
+      <label class="form-label" for="<%= id %>-description">Descrição (opcional)</label>
+      <input class="form-control modern-input" id="<%= id %>-description" name="description" maxlength="200" value="<%= item?.description || '' %>">
+    </div>
+  </div>
+<% } %>
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/index.css">
+    <title>Loja | <%= guild.name %></title>
+    <link rel="stylesheet" href="/panel-refresh.css">
+    <style>
+      .shop-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+      .shop-wide { grid-column: 1 / -1; }
+      .shop-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+      .shop-item + .shop-item { border-top: 1px solid var(--theme-border); }
+      .shop-item summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 0; cursor: pointer; overflow-wrap: anywhere; }
+      .shop-item summary .shop-edit { margin-left: auto; }
+      .shop-item form { padding-bottom: 16px; }
+      .shop-notice { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--ok); border-radius: 8px; color: var(--text-main); }
+      .shop-notice.is-error { border-color: var(--danger); }
+    </style>
+  </head>
+  <body class="theme-discord modern-settings">
+    <%- include('header'); -%>
+
+    <section class="dashboard-page settings-page modern-section">
+      <div class="section-header">
+        <h1><i class="fas fa-store" aria-hidden="true"></i> Loja</h1>
+        <p class="section-description">Itens e cargos que os membros de <b><%= guild.name %></b> compram com King Coins.</p>
+      </div>
+
+      <div class="settings-container">
+        <% if (req.query.error) { %>
+          <p class="shop-notice is-error" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <%= req.query.error %></p>
+        <% } else if (req.query.saved) { %>
+          <p class="shop-notice" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> <%= req.query.saved %></p>
+        <% } %>
+
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <div class="settings-card-icon"><i class="fas fa-tags" aria-hidden="true"></i></div>
+            <div class="settings-card-title">
+              <h3>Itens à venda</h3>
+              <p><%= items.length %> de <%= maxItems %></p>
+            </div>
+          </div>
+          <div class="settings-card-body">
+            <% if (!items.length) { %><p class="form-helper">Nenhum item ainda. Adicione o primeiro abaixo.</p><% } %>
+            <% editing.forEach(({ item, id, action }) => { %>
+              <details class="shop-item">
+                <summary>
+                  <strong>#<%= item.number %> <%= item.name %></strong>
+                  <span><i class="fas fa-coins" aria-hidden="true"></i> <%= item.price.toLocaleString('pt-BR') %></span>
+                  <% if (item.roleName) { %><span><i class="fas fa-user-tag" aria-hidden="true"></i> <%= item.roleName %></span><% } %>
+                  <% if (item.stock !== null) { %><span><i class="fas fa-box" aria-hidden="true"></i> <%= item.stock > 0 ? `restam ${item.stock}` : 'esgotado' %></span><% } %>
+                  <span class="shop-edit"><i class="fas fa-pen" aria-hidden="true"></i> Editar</span>
+                </summary>
+                <% if (item.problem) { %>
+                  <p class="shop-notice is-error"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Ninguém consegue comprar este item agora. <%= item.problem %></p>
+                <% } %>
+                <form method="POST" action="<%= action %>" id="<%= id %>">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <% fields(id, item) %>
+                  <div class="shop-actions">
+                    <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-save" aria-hidden="true"></i> <span>Salvar</span></button>
+                    <button type="submit" class="btn-modern btn-modern-secondary" formaction="<%= action %>/delete" formnovalidate><i class="fas fa-trash" aria-hidden="true"></i> <span>Remover</span></button>
+                  </div>
+                </form>
+              </details>
+            <% }) %>
+          </div>
+        </div>
+
+        <% if (items.length < maxItems) { %>
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <div class="settings-card-icon"><i class="fas fa-plus" aria-hidden="true"></i></div>
+              <div class="settings-card-title">
+                <h3>Novo item</h3>
+                <p>Só aparecem cargos sem permissões de moderação que o King consegue entregar</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <form method="POST" action="<%= base %>/items">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <% fields('new', null) %>
+                <div class="shop-actions">
+                  <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-plus" aria-hidden="true"></i> <span>Adicionar</span></button>
+                </div>
+              </form>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="settings-card">
+          <div class="settings-card-header">
+            <div class="settings-card-icon"><i class="fas fa-receipt" aria-hidden="true"></i></div>
+            <div class="settings-card-title">
+              <h3>Aviso de compras</h3>
+              <p>Canal em que a equipe vê o que foi comprado e o que precisa entregar</p>
+            </div>
+          </div>
+          <div class="settings-card-body">
+            <form method="POST" action="<%= base %>/settings">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <label class="form-label" for="logChannelId">Canal</label>
+              <select class="form-select modern-select" id="logChannelId" name="logChannelId">
+                <option value="">Não avisar</option>
+                <% channels.forEach((channel) => { %>
+                  <option value="<%= channel.id %>" <%= logChannelId === channel.id ? 'selected' : '' %>>#<%= channel.name %></option>
+                <% }) %>
+              </select>
+              <div class="shop-actions">
+                <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-save" aria-hidden="true"></i> <span>Salvar canal</span></button>
+                <a class="btn-modern btn-modern-secondary" href="/dashboard/<%= guild.id %>"><i class="fas fa-arrow-left" aria-hidden="true"></i> <span>Voltar às configurações</span></a>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <%- include('footer'); -%>
+  </body>
+</html>
