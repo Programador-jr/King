@@ -36,16 +36,16 @@ module.exports = ({
     // ===============================
     router.get("/dashboard/:guildID/tickets", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       client.settings.ensure(guild.id, {
@@ -110,15 +110,15 @@ module.exports = ({
 
     router.post("/dashboard/:guildID/tickets/settings", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); } catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       const supportRoles = req.body.ticketRoles;
@@ -179,16 +179,16 @@ module.exports = ({
     // Embed Editor Page
     router.get("/dashboard/:guildID/tickets/embed", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       const welcomeEmbed = client.settings.get(guild.id, "ticketWelcomeEmbed") || null;
@@ -219,7 +219,7 @@ module.exports = ({
 
     router.post("/dashboard/:guildID/tickets/embed", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
       const returnTo = resolveEmbedReturnTo(guild.id, req.body.returnTo || req.query.returnTo || req?.session?.ticketEmbedReturnTo);
       if (req?.session) req.session.ticketEmbedReturnTo = returnTo;
 
@@ -228,9 +228,9 @@ module.exports = ({
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       try {
@@ -253,20 +253,20 @@ module.exports = ({
 
     router.get("/tickets/:guildID/:ticketNumber", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       const ticketNumber = parseInt(req.params.ticketNumber);
-      if (!ticketNumber) return res.redirect("/dashboard?error=" + encodeURIComponent("Ticket invÃ¡lido"));
+      if (!ticketNumber) return res.redirect("/dashboard?error=" + encodeURIComponent("Ticket inválido"));
 
       const TicketHandler = require("../../handlers/tickets");
       if (!client.ticketHandler) {
@@ -274,7 +274,7 @@ module.exports = ({
       }
 
       const ticket = client.ticketHandler.getTicket(guild.id, ticketNumber);
-      if (!ticket) return res.redirect(`/dashboard/${guild.id}/tickets?error=` + encodeURIComponent("Ticket nÃ£o encontrado"));
+      if (!ticket) return res.redirect(`/dashboard/${guild.id}/tickets?error=` + encodeURIComponent("Ticket não encontrado"));
 
       res.render("ticket-view", {
         req: req,
@@ -295,11 +295,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const TicketHandler = require("../../handlers/tickets");
@@ -325,11 +325,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const TicketHandler = require("../../handlers/tickets");
@@ -354,11 +354,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const TicketHandler = require("../../handlers/tickets");
@@ -368,11 +368,11 @@ module.exports = ({
 
         const ticket = client.ticketHandler.getTicket(guildId, ticketNumber);
         if (!ticket) {
-          return res.status(404).json({ ok: false, message: "Ticket nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Ticket não encontrado" });
         }
 
         if (ticket.status === "closed") {
-          return res.status(400).json({ ok: false, message: "Ticket jÃ¡ estÃ¡ fechado" });
+          return res.status(400).json({ ok: false, message: "Ticket já está fechado" });
         }
 
         const closedTicket = await client.ticketHandler.closeTicket(
@@ -420,7 +420,7 @@ module.exports = ({
           } else {
             embed = new MessageEmbed()
               .setColor("#ed4245")
-              .setTitle("ðŸŽ« Ticket Fechado")
+              .setTitle("🎫 Ticket Fechado")
               .setDescription(`Ticket fechado por ${req.user.tag}.`)
               .addFields({ name: "Ticket", value: `#${ticketNumber}`, inline: true })
               .setTimestamp();
@@ -432,16 +432,16 @@ module.exports = ({
             .addComponents(
               new MessageButton()
                 .setCustomId("reopen_ticket")
-                .setLabel("ðŸ”“ Reabrir")
+                .setLabel("🔓 Reabrir")
                 .setStyle(ButtonStyle.Secondary),
               new MessageButton()
                 .setCustomId("delete_ticket")
-                .setLabel("ðŸ—‘ï¸ Deletar")
+                .setLabel("🗑️ Deletar")
                 .setStyle(ButtonStyle.Danger)
             );
 
           await channel.send({
-            content: "Ticket fechado. Escolha uma opÃ§Ã£o:",
+            content: "Ticket fechado. Escolha uma opção:",
             components: [row]
           });
         }

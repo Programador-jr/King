@@ -103,7 +103,7 @@ module.exports = ({ setOAuthCallbackInSession, getOAuthCallbackFromSession }) =>
         let banned = false // req.user.id
         if(banned) {
                 req.session.destroy(() => {
-                res.json({ login: false, message: `VocÃª foi bloqueado no painel.`, logout: true })
+                res.json({ login: false, message: `Você foi bloqueado no painel.`, logout: true })
                 req.logout();
             });
         } else {

@@ -32,11 +32,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const channel = guild.channels.cache.get(channelId);
@@ -47,20 +47,20 @@ module.exports = ({
           (typeof channel.isTextBased === "function" && channel.isTextBased())
         );
         if (!isTextChannel) {
-          return res.status(400).json({ ok: false, message: "Canal de texto invÃ¡lido" });
+          return res.status(400).json({ ok: false, message: "Canal de texto inválido" });
         }
 
         const embed = new MessageEmbed()
           .setColor("#00BFFF")
-          .setTitle(title || "ðŸŽ« Central de Tickets")
-          .setDescription(description || "Precisa de ajuda? Clique no botÃ£o abaixo para criar um ticket.")
+          .setTitle(title || "🎫 Central de Tickets")
+          .setDescription(description || "Precisa de ajuda? Clique no botão abaixo para criar um ticket.")
           .setFooter({ text: "Sistema de Tickets" });
 
         const row = new MessageActionRow()
           .addComponents(
             new MessageButton()
               .setCustomId("create_ticket")
-              .setLabel(buttonLabel || "ðŸŽ« Criar Ticket")
+              .setLabel(buttonLabel || "🎫 Criar Ticket")
               .setStyle(ButtonStyle.Primary)
           );
 
@@ -97,11 +97,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const TicketHandler = require("../../handlers/tickets");
@@ -122,13 +122,13 @@ module.exports = ({
               }
             }
           } catch (e) {
-            console.log("[Delete Panel] NÃ£o foi possÃ­vel deletar a mensagem:", e.message);
+            console.log("[Delete Panel] Não foi possível deletar a mensagem:", e.message);
           }
 
           await client.ticketHandler.deletePanel(guildId, panel.id);
         }
 
-        return res.json({ ok: true, message: "Painel excluÃ­do com sucesso" });
+        return res.json({ ok: true, message: "Painel excluído com sucesso" });
       } catch (err) {
         console.error("[Delete Panel] Erro:", err);
         return res.status(500).json({ ok: false, message: "Erro ao excluir painel" });
@@ -143,11 +143,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const TicketHandler = require("../../handlers/tickets");
@@ -159,12 +159,12 @@ module.exports = ({
         const panel = panels.find(p => p.id === panelId);
 
         if (!panel) {
-          return res.status(404).json({ ok: false, message: "Painel nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Painel não encontrado" });
         }
 
         const channel = guild.channels.cache.get(panel.channelId);
         if (!channel) {
-          return res.status(400).json({ ok: false, message: "Canal do painel nÃ£o encontrado" });
+          return res.status(400).json({ ok: false, message: "Canal do painel não encontrado" });
         }
 
         const discordEmbeds = (panel.embeds || []).map(embed => {
@@ -219,19 +219,19 @@ module.exports = ({
       }
     });
 
-    // Page para criar painel avanÃ§ado
+    // Page para criar painel avançado
     router.get("/dashboard/:guildID/tickets/create", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       res.render("create-panel", {
@@ -256,16 +256,16 @@ module.exports = ({
     // Page para editar painel
     router.get("/dashboard/:guildID/tickets/edit/:panelId", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       const TicketHandler = require("../../handlers/tickets");
@@ -277,7 +277,7 @@ module.exports = ({
       const panel = panels.find(p => p.id === req.params.panelId);
 
       if (!panel) {
-        return res.redirect("/dashboard/" + guild.id + "/tickets?error=" + encodeURIComponent("Painel nÃ£o encontrado"));
+        return res.redirect("/dashboard/" + guild.id + "/tickets?error=" + encodeURIComponent("Painel não encontrado"));
       }
 
       res.render("create-panel", {
@@ -299,7 +299,7 @@ module.exports = ({
       });
     });
 
-    // API para criar painel avanÃ§ado
+    // API para criar painel avançado
     router.post("/api/tickets/:guildID/create-panel-advanced", checkApiAuth, async (req, res) => {
       try {
         const guildId = req.params.guildID;
@@ -307,11 +307,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const channel = guild.channels.cache.get(channelId);
@@ -322,7 +322,7 @@ module.exports = ({
           (typeof channel.isTextBased === "function" && channel.isTextBased())
         );
         if (!isTextChannel) {
-          return res.status(400).json({ ok: false, message: "Canal de texto invÃ¡lido" });
+          return res.status(400).json({ ok: false, message: "Canal de texto inválido" });
         }
 
         const useCategory = Boolean(categoryEnabled);
@@ -442,11 +442,11 @@ module.exports = ({
 
         const guild = client.guilds.cache.get(guildId);
         if (!guild) {
-          return res.status(404).json({ ok: false, message: "Servidor nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Servidor não encontrado" });
         }
 
         if (!userCanManageGuild(req, guildId)) {
-          return res.status(403).json({ ok: false, message: "VocÃª nÃ£o tem permissÃ£o" });
+          return res.status(403).json({ ok: false, message: "Você não tem permissão" });
         }
 
         const TicketHandler = require("../../handlers/tickets");
@@ -458,7 +458,7 @@ module.exports = ({
         const panelIndex = panels.findIndex(p => p.id === panelId);
 
         if (panelIndex === -1) {
-          return res.status(404).json({ ok: false, message: "Painel nÃ£o encontrado" });
+          return res.status(404).json({ ok: false, message: "Painel não encontrado" });
         }
 
         if (channelId) {
@@ -470,7 +470,7 @@ module.exports = ({
             (typeof targetChannel.isTextBased === "function" && targetChannel.isTextBased())
           );
           if (!isTextChannel) {
-            return res.status(400).json({ ok: false, message: "Canal de texto invÃ¡lido" });
+            return res.status(400).json({ ok: false, message: "Canal de texto inválido" });
           }
         }
 
@@ -491,7 +491,7 @@ module.exports = ({
               category.type === "category"
             );
             if (!isCategory) {
-              return res.status(400).json({ ok: false, message: "Categoria invÃ¡lida" });
+              return res.status(400).json({ ok: false, message: "Categoria inválida" });
             }
             updatedCategoryId = categoryId;
           }
@@ -518,7 +518,7 @@ module.exports = ({
           updatedAt: Date.now()
         };
 
-        // Usar a funÃ§Ã£o updatePanel do handler para consistÃªncia
+        // Usar a função updatePanel do handler para consistência
         await client.ticketHandler.updatePanel(guildId, panelId, {
           channelId: channelId || panels[panelIndex].channelId,
           useCategory: nextUseCategory,

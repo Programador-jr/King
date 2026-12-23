@@ -145,15 +145,15 @@ module.exports = ({
         return res.redirect("/dashboard?error=" + encodeURIComponent("You are not allowed to do that!"));
       }
 
-      // VerificaÃ§Ã£o de seguranÃ§a para req.body
+      // Verificação de segurança para req.body
       if (!req.body) {
         console.error('[ERROR] req.body is undefined - Headers:', req.headers);
-        return res.redirect("/dashboard?error=" + encodeURIComponent("Erro ao processar formulÃ¡rio"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Erro ao processar formulário"));
       }
 
       if(req.body.prefix) client.settings.set(guild.id, String(req.body.prefix).split(" ")[0], "prefix")
       if(req.body.defaultvolume) client.settings.set(guild.id, Number(req.body.defaultvolume), "defaultvolume")
-      // Corrigir lÃ³gica do autoplay - sÃ³ salvar se vier no formulÃ¡rio
+      // Corrigir lógica do autoplay - só salvar se vier no formulário
       if(req.body.defaultautoplay !== undefined) {
         const autoplayValue = req.body.defaultautoplay === 'on' || req.body.defaultautoplay === 'true';
         client.settings.set(guild.id, autoplayValue, "defaultautoplay");
@@ -275,12 +275,12 @@ module.exports = ({
       );
     });
 
-    // Endpoint AJAX para atualizaÃ§Ã£o do autoplay
+    // Endpoint AJAX para atualização do autoplay
     router.post("/dashboard/:guildID/settings/autoplay", checkAuth, async (req, res) => {
       try {
         const guild = client.guilds.cache.get(req.params.guildID);
         if (!guild) {
-          return res.json({ success: false, message: "Servidor nÃ£o encontrado" });
+          return res.json({ success: false, message: "Servidor não encontrado" });
         }
 
         let member = guild.members.cache.get(req.user.id);
@@ -292,14 +292,14 @@ module.exports = ({
           }
         }
         if (!member || !member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-          return res.json({ success: false, message: "VocÃª nÃ£o tem permissÃ£o para isso" });
+          return res.json({ success: false, message: "Você não tem permissão para isso" });
         }
 
         const { defaultautoplay } = req.body;
 
         // Validar o valor
         if (typeof defaultautoplay !== 'boolean') {
-          return res.json({ success: false, message: "Valor invÃ¡lido" });
+          return res.json({ success: false, message: "Valor inválido" });
         }
 
         // Salvar no banco de dados
@@ -319,13 +319,13 @@ module.exports = ({
 
         res.json({
           success: true,
-          message: `ReproduÃ§Ã£o automÃ¡tica ${defaultautoplay ? 'ativada' : 'desativada'} com sucesso.`
+          message: `Reprodução automática ${defaultautoplay ? 'ativada' : 'desativada'} com sucesso.`
         });
       } catch (error) {
         console.error('Erro no endpoint de autoplay:', error);
         res.json({
           success: false,
-          message: 'Erro ao salvar configuraÃ§Ã£o.'
+          message: 'Erro ao salvar configuração.'
         });
       }
     });

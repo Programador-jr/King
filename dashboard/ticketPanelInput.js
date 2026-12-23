@@ -50,14 +50,14 @@ const resolveValidatedPanelLogEntry = async (guild, entry, label) => {
       try { ch = await guild.channels.fetch(entry.channelId); } catch (e) {}
     }
     if (!ch || typeof ch.isTextBased !== "function" || !ch.isTextBased()) {
-      return { ok: false, message: `Canal de log de ${label} invÃ¡lido.` };
+      return { ok: false, message: `Canal de log de ${label} inválido.` };
     }
     normalized.channelId = entry.channelId;
     return { ok: true, value: normalized };
   }
 
   if (!entry.webhookUrl || !entry.webhookUrl.startsWith("https://discord.com/api/webhooks/")) {
-    return { ok: false, message: `Webhook de log de ${label} invÃ¡lido.` };
+    return { ok: false, message: `Webhook de log de ${label} inválido.` };
   }
   normalized.webhookUrl = entry.webhookUrl;
   return { ok: true, value: normalized };

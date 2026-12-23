@@ -98,7 +98,7 @@ module.exports = {
 
       const Text = args.join(" ");
       const newmsg = await message.reply({
-        content: `ðŸ” Procurando... \`\`\`${Text}\`\`\``
+        content: `🔍 Procurando... \`\`\`${Text}\`\`\``
       }).catch(() => null);
 
       try {
@@ -165,7 +165,7 @@ module.exports = {
         await playWithRetry();
         const activeQueue = client.distube.getQueue(guildId);
         newmsg?.edit({
-          content: `${activeQueue?.songs?.length > 0 ? "ðŸ‘ Adicionado ao topo da fila" : "ðŸŽ¶ Tocando Agora"}: \`\`\`css\n${resolved.title || Text}\n\`\`\``
+          content: `${activeQueue?.songs?.length > 0 ? "👍 Adicionado ao topo da fila" : "🎶 Tocando Agora"}: \`\`\`css\n${resolved.title || Text}\n\`\`\``
         }).catch(() => {});
       } catch (e) {
         console.log(e.stack ? e.stack : e);

@@ -15,16 +15,16 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
     // ===============================
     router.get("/dashboard/:guildID/automod", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       const settings = client.settings.get(guild.id);
@@ -40,16 +40,16 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
 
     router.post("/dashboard/:guildID/automod", checkAuth, async (req, res) => {
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor nÃ£o encontrado"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Servidor não encontrado"));
 
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try { member = await guild.members.fetch(req.user.id); }
         catch (err) { console.error(err); }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("NÃ£o foi possÃ­vel obter seus dados"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Não foi possível obter seus dados"));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("VocÃª nÃ£o tem permissÃ£o para isso"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você não tem permissão para isso"));
       }
 
       const {
@@ -90,7 +90,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
 
       client.settings.set(guild.id, !!automodAntiWordsEnabled, "automodAntiWordsEnabled");
 
-      client.settings.set(guild.id, automodAntiWordsWarnMessage || "VocÃª usou palavras proibidas neste servidor.", "automodAntiWordsWarnMessage");
+      client.settings.set(guild.id, automodAntiWordsWarnMessage || "Você usou palavras proibidas neste servidor.", "automodAntiWordsWarnMessage");
 
       let wordsList = [];
       if (automodAntiWordsList) {
@@ -105,7 +105,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       client.settings.set(guild.id, !!automodAntiNewAccountsEnabled, "automodAntiNewAccountsEnabled");
       client.settings.set(guild.id, parseInt(automodAntiNewAccountsMinDays) || 1, "automodAntiNewAccountsMinDays");
 
-      res.redirect("/dashboard/" + guild.id + "/automod?success=" + encodeURIComponent("ConfiguraÃ§Ãµes do Auto-Mod salvas com sucesso!"));
+      res.redirect("/dashboard/" + guild.id + "/automod?success=" + encodeURIComponent("Configurações do Auto-Mod salvas com sucesso!"));
     });
 
     return router;
