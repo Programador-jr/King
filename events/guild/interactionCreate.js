@@ -13,6 +13,7 @@ const {
 const { getBotBan, createBotBanEmbed } = require("../../handlers/devUtils");
 const { assertTicketAuthorization } = require("../../handlers/ticketAuthorization");
 const { getTicketReason } = require("../../handlers/ticketPanelIdentity");
+const { handleAppealInteraction } = require("../../handlers/appeals");
 
 module.exports = async (client, interaction) => {
   if (interaction.user?.bot) return;
@@ -30,10 +31,14 @@ module.exports = async (client, interaction) => {
     return;
   }
 
+  // Antes do resto porque a apelação pode vir de uma DM, onde não há servidor.
+  if (await handleAppealInteraction(client, interaction)) return;
+
   client.settings.ensure(interaction.guildId, {
     prefix: client.config?.prefix,
     defaultvolume: 50,
     defaultautoplay: false,
+    stay247: false,
     defaultfilters: [],
     djroles: [],
     botchannel: [],
@@ -270,6 +275,8 @@ module.exports = async (client, interaction) => {
           });
         }
 
+        // A transcrição pode passar dos 3 segundos que o Discord dá para responder.
+        await interaction.deferReply({ flags: 64 });
         const closedTicket = await client.ticketHandler.closeTicket(
           interaction.guild.id,
           ticketNumber,
@@ -281,10 +288,7 @@ module.exports = async (client, interaction) => {
 
         if (!closedTicket) {
           console.log("[Close Ticket] Erro: closeTicket retornou null");
-          return interaction.reply({
-            content: "❌ Não foi possível fechar o ticket.",
-            flags: 64
-          });
+          return interaction.editReply("❌ Não foi possível fechar o ticket.");
         }
 
         const duration = closedTicket.closedAt && closedTicket.createdAt 
@@ -329,17 +333,13 @@ module.exports = async (client, interaction) => {
           components: [actionButtons]
         });
 
-        await interaction.reply({
-          content: "✅ Ticket fechado com sucesso!",
-          flags: 64
-        });
+        await interaction.editReply("✅ Ticket fechado com sucesso!");
 
       } catch (error) {
         console.error("[Close Ticket] Erro:", error);
-        await interaction.reply({
-          content: "❌ Ocorreu um erro ao fechar o ticket.",
-          flags: 64
-        });
+        const content = "❌ Ocorreu um erro ao fechar o ticket.";
+        if (interaction.deferred) await interaction.editReply(content);
+        else await interaction.reply({ content, flags: 64 });
       }
       return;
     }

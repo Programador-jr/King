@@ -7,6 +7,7 @@ const {
   sanitizeReason,
   sendModerationLog
 } = require("../../handlers/moderationUtils");
+const { revokeQuietly } = require("../../handlers/punishments");
 
 module.exports = {
   name: "clearwarnings",
@@ -61,6 +62,7 @@ module.exports = {
       }
 
       await Warnings.deleteOne({ guildId: message.guild.id, userId: targetMember.id });
+      await revokeQuietly(message.guild.id, { userId: targetMember.id, type: "warn" }, message.author.tag);
 
       const reason = sanitizeReason(args.slice(1).join(" "), "Avisos removidos");
 

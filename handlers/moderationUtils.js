@@ -166,6 +166,9 @@ async function sendModerationLog(client, guild, payload) {
     .setTitle(`🛡️ ${payload.action || "Ação de moderação"}`)
     .setTimestamp();
 
+  if (payload.caseNumber) {
+    embed.addField("Caso", `#${payload.caseNumber}`, true);
+  }
   if (payload.moderator) {
     embed.addField("Moderador", `${payload.moderator.tag} (<@${payload.moderator.id}>)`, true);
   }
@@ -173,7 +176,7 @@ async function sendModerationLog(client, guild, payload) {
     embed.addField("Alvo", `${payload.target.tag} (<@${payload.target.id}>)`, true);
   }
   if (payload.channel) {
-    embed.addField("Canal", `${payload.channel}`, true);
+    embed.addField("Canal", `<#${payload.channel.id}>`, true);
   }
   if (payload.duration) {
     embed.addField("Duração", `${payload.duration}`, true);

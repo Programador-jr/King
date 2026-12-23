@@ -17,6 +17,10 @@ const guildSettingsSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  stay247: {
+    type: Boolean,
+    default: false
+  },
   defaultfilters: [{
     type: String
   }],
@@ -57,6 +61,31 @@ const guildSettingsSchema = new mongoose.Schema({
   moderationLogWebhook: {
     type: String,
     default: null
+  },
+  shopLogChannelId: {
+    type: String,
+    default: null
+  },
+  appealsEnabled: {
+    type: Boolean,
+    default: false
+  },
+  welcomeEnabled: {
+    type: Boolean,
+    default: false
+  },
+  welcomeChannelId: {
+    type: String,
+    default: null
+  },
+  welcomeTitle: {
+    type: String
+  },
+  welcomeMessage: {
+    type: String
+  },
+  welcomeColor: {
+    type: String
   },
   ticketCategory: {
     type: String,

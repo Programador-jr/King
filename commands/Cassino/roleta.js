@@ -23,7 +23,8 @@ const {
   createInsufficientFundsEmbed,
   createBetLimitEmbed,
   createCooldownEmbed,
-  createSessionBusyEmbed
+  createSessionBusyEmbed,
+  getDailyLimitEmbed
 } = require("../../handlers/casinoUtils");
 
 const RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -210,6 +211,8 @@ module.exports = {
     const prefix = default_prefix || client?.settings?.get(message.guild?.id, "prefix") || client?.config?.prefix || "!";
     const settings = ensureCasinoSettings(client, message.guild?.id);
     const userData = await getUserData(message.author.id);
+    const limitEmbed = await getDailyLimitEmbed(message.author);
+    if (limitEmbed) return message.reply({ embeds: [limitEmbed] });
     const session = getActiveCasinoSession(message.author.id);
     if (session) {
       return message.reply({ embeds: [createSessionBusyEmbed(message.author, session)] });

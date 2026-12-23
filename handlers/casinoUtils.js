@@ -3,6 +3,8 @@ const ee = require("../botconfig/embed.json");
 const emojis = require("../botconfig/emojis.json");
 const UserCoins = require("../databases/kingcoin");
 const CasinoHistory = require("../databases/casinoHistory");
+const economy = require("../botconfig/economy.json");
+const { announceRewards, getCasinoLimitReached, recordCasinoRound } = require("./economyProgress");
 
 const DEFAULT_CASINO_SETTINGS = {
   casinoMinBet: 50,
@@ -202,6 +204,12 @@ async function logCasinoEvent(client, context, payload) {
     ...payload
   }).catch(() => null);
 
+  // Sem await: o resultado da rodada não espera pelas missões.
+  if (["win", "loss", "push"].includes(payload.outcome)) {
+    recordCasinoRound(payload.userId, payload)
+      .then((rewards) => announceRewards(context?.interaction?.channel || context?.channel, payload.userId, rewards));
+  }
+
   if (!client || !guildId) return;
   const settings = ensureCasinoSettings(client, guildId);
   const shouldSendChannelLog =
@@ -357,6 +365,18 @@ function createCooldownEmbed(user, remainingMs) {
     .setDescription(`Voce ainda precisa esperar **${seconds}s** antes de iniciar outra rodada desse jogo.`);
 }
 
+/** Aviso de limite diário, ou null quando a pessoa ainda pode jogar hoje. */
+async function getDailyLimitEmbed(user) {
+  const reached = await getCasinoLimitReached(user.id);
+  if (!reached) return null;
+  const { maxRoundsPerDay, maxProfitPerDay } = economy.casino;
+  return buildCasinoEmbed(user, ee.wrongcolor)
+    .setTitle(`${emojis.x} Limite diário do cassino`)
+    .setDescription(`${reached === "rounds"
+      ? `Você já jogou as **${maxRoundsPerDay}** rodadas de hoje.`
+      : `Você já lucrou ${formatAmount(maxProfitPerDay)} ou mais hoje.`} Volte depois da meia-noite, no horário de Brasília.`);
+}
+
 function createSessionBusyEmbed(user, session) {
   return buildCasinoEmbed(user, ee.wrongcolor)
     .setTitle(`${emojis.x} Mesa ja aberta`)
@@ -393,5 +413,6 @@ module.exports = {
   createInsufficientFundsEmbed,
   createBetLimitEmbed,
   createCooldownEmbed,
-  createSessionBusyEmbed
+  createSessionBusyEmbed,
+  getDailyLimitEmbed
 };

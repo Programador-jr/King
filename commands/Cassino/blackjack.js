@@ -24,7 +24,8 @@ const {
   createInsufficientFundsEmbed,
   createBetLimitEmbed,
   createCooldownEmbed,
-  createSessionBusyEmbed
+  createSessionBusyEmbed,
+  getDailyLimitEmbed
 } = require("../../handlers/casinoUtils");
 
 const naipes = require("../../botconfig/naipes.json");
@@ -185,6 +186,8 @@ module.exports = {
     const prefix = default_prefix || client?.settings?.get(message.guild?.id, "prefix") || client?.config?.prefix || "!";
     const settings = ensureCasinoSettings(client, message.guild?.id);
     const userData = await getUserData(message.author.id);
+    const limitEmbed = await getDailyLimitEmbed(message.author);
+    if (limitEmbed) return message.reply({ embeds: [limitEmbed] });
     const session = getActiveCasinoSession(message.author.id);
     if (session) {
       return message.reply({ embeds: [createSessionBusyEmbed(message.author, session)] });
@@ -250,7 +253,7 @@ module.exports = {
       const collectorDone = new Promise((resolve) => collector.on("end", () => resolve()));
       let finished = false;
 
-      const finalize = async () => {
+      const finalize = async (notice = "") => {
         if (finished) return;
         finished = true;
         const result = settleGame(state);
@@ -264,7 +267,7 @@ module.exports = {
               state,
               true,
               [
-                result.reason,
+                notice + result.reason,
                 `${WINNING_ICON} Premio: ${result.payout > 0 ? formatAmount(result.payout) : `**0** ${emojis.King_Coin}`}`,
                 `${WALLET_ICON} Saldo atual: ${formatAmount(newBalance)}`
               ].join("\n")
@@ -282,7 +285,7 @@ module.exports = {
           payout: result.payout,
           netChange: result.netChange,
           outcome: result.outcome,
-          reason: result.reason,
+          reason: notice + result.reason,
           metadata: {
             playerHand: state.playerHand,
             dealerHand: state.dealerHand
@@ -319,23 +322,9 @@ module.exports = {
 
       collector.on("end", async (_collected, reason) => {
         if (finished || reason === "finished") return;
-        finished = true;
-        await gameMessage.edit({
-          embeds: [
-            createEmbed(message.author, state, false, "Tempo esgotado. A mesa foi encerrada sem resultado.").setColor(ee.color)
-          ],
-          components: buildControls(customPrefix, true)
-        }).catch(() => null);
-
-        await logCasinoEvent(client, message, {
-          userId: message.author.id,
-          game: "blackjack",
-          bet: state.bet,
-          payout: 0,
-          netChange: 0,
-          outcome: "cancelled",
-          reason: "Partida encerrada por tempo.",
-          metadata: {}
+        // Vale como parar: cancelar sem custo deixaria fugir de uma mão ruim.
+        await finalize("Tempo esgotado, a mão parou como estava. ").catch((error) => {
+          console.error("[Blackjack] Falha ao encerrar a mesa por tempo:", error?.message || error);
         });
       });
       await collectorDone;

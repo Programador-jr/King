@@ -20,6 +20,10 @@ const ROUTES = [
   { pattern: /^\/dashboard\/(\d+)$/, action: "Configurações do servidor", compareSettings: true },
   { pattern: /^\/dashboard\/(\d+)\/settings\/autoplay$/, action: "Autoplay padrão", compareSettings: true },
   { pattern: /^\/dashboard\/(\d+)\/automod$/, action: "Auto-Mod", compareSettings: true },
+  { pattern: /^\/dashboard\/(\d+)\/shop\/settings$/, action: "Configurações da loja", compareSettings: true },
+  { pattern: /^\/dashboard\/(\d+)\/shop\/items$/, action: "Item da loja criado", details: ["name", "price", "roleId", "stock"] },
+  { pattern: /^\/dashboard\/(\d+)\/shop\/items\/(\d+)$/, action: "Item da loja editado", params: ["itemNumber"], details: ["name", "price", "roleId", "stock"] },
+  { pattern: /^\/dashboard\/(\d+)\/shop\/items\/(\d+)\/delete$/, action: "Item da loja removido", params: ["itemNumber"] },
   { pattern: /^\/dashboard\/(\d+)\/tickets\/settings$/, action: "Configurações de tickets", compareSettings: true },
   { pattern: /^\/dashboard\/(\d+)\/tickets\/embed$/, action: "Embeds de tickets", compareSettings: true },
   { pattern: /^\/api\/tickets\/(\d+)\/create-panel(?:-advanced)?$/, action: "Painel de tickets criado", details: ["channelId"], includeSettings: true },
@@ -29,7 +33,7 @@ const ROUTES = [
   { pattern: /^\/api\/tickets\/(\d+)\/(\d+)\/close$/, action: "Ticket fechado", params: ["ticketNumber"] },
   { pattern: /^\/api\/tickets\/(\d+)\/(\d+)\/reopen$/, action: "Ticket reaberto", params: ["ticketNumber"] },
   { pattern: /^\/api\/tickets\/(\d+)\/close$/, action: "Ticket fechado", details: ["ticketNumber"] },
-  { pattern: /^\/api\/queue\/(\d+)\/control$/, action: "Controle da fila", details: ["action", "index", "seconds"] },
+  { pattern: /^\/api\/queue\/(\d+)\/control$/, action: "Controle da fila", details: ["action", "index", "to", "volume", "seconds"] },
 ];
 const GUILD_IN_PATH = /^\/(?:dashboard|api\/(?:tickets|queue))\/(\d+)(?:\/|$)/;
 
@@ -172,13 +176,16 @@ function createDashboardAudit({ getSettings, save, ignorePaths = ["/webhooks/top
 }
 
 const FIELD_LABELS = {
-  prefix: "Prefixo", defaultvolume: "Volume padrão", defaultautoplay: "Autoplay padrão", defaultfilters: "Filtros padrão",
+  prefix: "Prefixo", defaultvolume: "Volume padrão", defaultautoplay: "Autoplay padrão", stay247: "Modo 24/7", defaultfilters: "Filtros padrão",
   djroles: "Cargos de DJ", botchannel: "Canais do bot", musicChannels: "Canais de música", mixDefault: "Mix padrão",
   confessionChannel: "Canal de confissões", moderationRoles: "Cargos de moderação", moderationLogEnabled: "Log de moderação",
+  shopLogChannelId: "Canal de compras da loja", itemNumber: "Item", name: "Nome", price: "Preço", roleId: "Cargo", stock: "Estoque",
+  appealsEnabled: "Apelações", welcomeEnabled: "Boas-vindas", welcomeChannelId: "Canal de boas-vindas",
+  welcomeTitle: "Título das boas-vindas", welcomeMessage: "Mensagem de boas-vindas", welcomeColor: "Cor das boas-vindas",
   moderationLogType: "Tipo do log de moderação", moderationLogChannelId: "Canal do log de moderação",
   moderationLogWebhook: "Webhook do log de moderação", ticketRoles: "Cargos de suporte", ticketWelcomeEmbed: "Embed de abertura",
   ticketCloseEmbed: "Embed de fechamento", automodEnabled: "Auto-Mod ativo", action: "Ação", targetId: "Usuário", amount: "Quantia",
-  duration: "Duração", reason: "Motivo", channelId: "Canal", panelId: "Painel", ticketNumber: "Ticket", index: "Posição", seconds: "Segundos",
+  duration: "Duração", reason: "Motivo", channelId: "Canal", panelId: "Painel", ticketNumber: "Ticket", index: "Posição", to: "Nova posição", volume: "Volume", seconds: "Segundos",
 };
 
 /** Troca IDs de cargos e canais pelos nomes do servidor e traduz os campos conhecidos. */

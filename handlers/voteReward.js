@@ -1,6 +1,7 @@
 const Discord = require("discord.js");
 const VoteReward = require("../databases/voteReward");
 const UserCoins = require("../databases/kingcoin");
+const { recordProgress } = require("./economyProgress");
 const ee = require("../botconfig/embed.json");
 const emojis = require("../botconfig/emojis.json");
 
@@ -56,6 +57,7 @@ async function handleVote({ voteId = null, userId, botId, isWeekend = false, vot
   }
 
   console.log(`[VoteReward] Usuário ${userId} recebeu ${reward} King Coins! (isWeekend: ${isWeekend})`);
+  await recordProgress(userId, { today: { votes: 1 } });
   return { success: true, reward, weekendBonus, isWeekend, userId, botId };
 }
 

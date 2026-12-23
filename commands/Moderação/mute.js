@@ -10,6 +10,7 @@ const {
   sendModerationLog,
   MAX_TIMEOUT_MS
 } = require("../../handlers/moderationUtils");
+const { caseFields, punish } = require("../../handlers/punishments");
 
 module.exports = {
   name: "mute",
@@ -96,7 +97,10 @@ module.exports = {
     const reason = sanitizeReason(args.slice(2).join(" "));
 
     try {
-      await targetMember.timeout(durationMs, reason);
+      const { caseNumber } = await punish({
+        client, message, type: "mute", user: targetMember.user, reason, durationMs,
+        execute: () => targetMember.timeout(durationMs, reason)
+      });
 
       const durationText = formatDuration(durationMs);
 
@@ -107,12 +111,14 @@ module.exports = {
             .setTitle(`${client.allEmojis.check_mark} **Usuário silenciado com sucesso.**`)
             .addField("Usuário", `${targetMember.user.tag}`, true)
             .addField("Duração", durationText, true)
+            .addFields(caseFields(caseNumber))
             .addField("Motivo", reason, false)
         ]
       });
 
       await sendModerationLog(client, message.guild, {
         action: "Silenciamento",
+        caseNumber,
         moderator: message.author,
         target: targetMember.user,
         reason,

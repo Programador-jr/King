@@ -1,0 +1,179 @@
+/** Busca de faixas nas APIs v3 e v4. */
+module.exports = (Base) => class LavalinkSearch extends Base {
+    normalizeRequester(requester) {
+        const fallback = this.client.user;
+        if (!requester) return fallback;
+        if (requester.user) return requester.user;
+        if (requester.id && (requester.tag || requester.username)) return requester;
+        return fallback;
+    }
+
+    isUrl(query) {
+        return /^https?:\/\//i.test(String(query || "").trim());
+    }
+
+    mapV3LoadType(loadType) {
+        const normalized = String(loadType || "").toUpperCase();
+        if (normalized === "TRACK_LOADED") return "track";
+        if (normalized === "PLAYLIST_LOADED") return "playlist";
+        if (normalized === "SEARCH_RESULT") return "search";
+        if (normalized === "NO_MATCHES") return "empty";
+        if (normalized === "LOAD_FAILED") return "error";
+        return normalized.toLowerCase() || "empty";
+    }
+
+    normalizeV3Track(rawTrack) {
+        if (!rawTrack || typeof rawTrack !== "object") return null;
+        const info = rawTrack.info || {};
+        return {
+            ...rawTrack,
+            encoded: rawTrack.encoded || rawTrack.track,
+            info: {
+                ...info,
+                duration: info.duration ?? info.length ?? 0,
+            },
+        };
+    }
+
+    async searchTracksV3(player, attempt, requesterUser) {
+        const cleanQuery = String(attempt?.query || "").trim();
+        if (!cleanQuery) {
+            return { loadType: "empty", tracks: [], exception: null, playlist: null, pluginInfo: {} };
+        }
+
+        const identifier = this.isUrl(cleanQuery)
+            ? cleanQuery
+            : `${attempt?.source ? `${attempt.source}:` : ""}${cleanQuery}`;
+
+        const endpoint = `/loadtracks?identifier=${encodeURIComponent(identifier)}`;
+        const raw = await player.node.request(endpoint);
+        const loadType = this.mapV3LoadType(raw?.loadType);
+        const rawTracks = Array.isArray(raw?.tracks) ? raw.tracks : [];
+        const tracks = [];
+
+        for (const rawTrack of rawTracks) {
+            const normalizedTrack = this.normalizeV3Track(rawTrack);
+            if (!normalizedTrack?.encoded) continue;
+            try {
+                tracks.push(this.manager.utils.buildTrack(normalizedTrack, requesterUser));
+            } catch {
+                // Ignore malformed tracks and keep processing the rest.
+            }
+        }
+
+        const selectedTrackIndex =
+            typeof raw?.playlistInfo?.selectedTrack === "number" ? raw.playlistInfo.selectedTrack : -1;
+
+        const playlist = loadType === "playlist"
+            ? {
+                name: raw?.playlistInfo?.name || null,
+                title: raw?.playlistInfo?.name || null,
+                author: null,
+                thumbnail: selectedTrackIndex >= 0 && tracks[selectedTrackIndex]
+                    ? tracks[selectedTrackIndex].info?.artworkUrl || null
+                    : null,
+                uri: this.isUrl(cleanQuery) ? cleanQuery : null,
+                selectedTrack: selectedTrackIndex >= 0 && tracks[selectedTrackIndex] ? tracks[selectedTrackIndex] : null,
+                duration: tracks.reduce((acc, cur) => acc + (cur?.info?.duration || 0), 0),
+            }
+            : null;
+
+        return {
+            loadType,
+            exception: raw?.exception || null,
+            pluginInfo: raw?.pluginInfo || raw?.plugin || {},
+            playlist,
+            tracks,
+        };
+    }
+
+    /** Busca sem entrar em canal de voz. Texto devolve so a melhor opcao; link de playlist devolve todas. */
+    async findTracks(query, requester) {
+        const node = await this.ensureWorkingNode();
+        const result = await this.searchTracks(
+            { node, search: (...args) => node.search(...args) },
+            query,
+            requester,
+        );
+        const isPlaylist = String(result.loadType || "").toLowerCase() === "playlist";
+        return isPlaylist ? result.tracks : result.tracks.slice(0, 1);
+    }
+
+    async searchTracks(player, query, requester) {
+        // Normalize strings and legacy query objects without ever searching for "[object Object]".
+        const queryOptions = query && typeof query === "object" && !Array.isArray(query)
+            ? query
+            : null;
+        const cleanQuery = String(
+            queryOptions?.query ?? queryOptions?.url ?? queryOptions?.identifier ?? query ?? ""
+        ).trim();
+        if (!cleanQuery || cleanQuery === "[object Object]") {
+            throw new Error("Consulta vazia ou inválida.");
+        }
+
+        const requesterUser = this.normalizeRequester(requester);
+        const attempts = [];
+        const explicitSource = String(queryOptions?.source || "").trim().toLowerCase();
+
+        if (this.isUrl(cleanQuery)) {
+            attempts.push({ query: cleanQuery });
+        } else {
+            if (explicitSource) attempts.push({ query: cleanQuery, source: explicitSource });
+            // Prefer the music catalog for plain text searches. The generic YouTube
+            // and SoundCloud catalogs contain many non-music videos and clips.
+            for (const source of ["ytmsearch", "ytsearch"]) {
+                if (source !== explicitSource) attempts.push({ query: cleanQuery, source });
+            }
+        }
+
+        const maxRetries = 3;
+        let lastError = null;
+
+        for (let retryCount = 0; retryCount < maxRetries; retryCount++) {
+            const workingNode = await this.ensureWorkingNode();
+            const apiVersion = this.normalizeApiVersion(workingNode?.options?.apiVersion, "v4");
+
+            for (const attempt of attempts) {
+                if (apiVersion === "v3") {
+                    try {
+                        const result = await this.searchTracksV3(player, attempt, requesterUser);
+                        if (Array.isArray(result?.tracks) && result.tracks.length > 0) {
+                            return result;
+                        }
+                        if (result?.exception?.message) {
+                            lastError = new Error(result.exception.message);
+                        }
+                    } catch (error) {
+                        lastError = error;
+                    }
+                    continue;
+                }
+
+                try {
+                    const result = await player.search(attempt, requesterUser, false);
+                    if (Array.isArray(result?.tracks) && result.tracks.length > 0) {
+                        return result;
+                    }
+                } catch (error) {
+                    const errorMsg = String(error);
+                    if (errorMsg.includes("no sourceManagers") || errorMsg.includes("has no sourceManagers")) {
+                        this.log("warn", `Node atual nao suporta a busca. Tentando outro node...`);
+                        lastError = error;
+                        break;
+                    }
+                    lastError = error;
+                }
+            }
+
+            if (lastError) {
+                const errorMsg = String(lastError);
+                if (errorMsg.includes("no sourceManagers") || errorMsg.includes("has no sourceManagers") || errorMsg.includes("Nenhuma musica")) {
+                    continue;
+                }
+            }
+        }
+
+        if (lastError) throw lastError;
+        throw new Error("Nenhuma musica encontrada para a consulta informada.");
+    }
+};

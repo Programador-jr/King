@@ -65,7 +65,7 @@ module.exports = {
           new MessageEmbed()
           .setColor(ee.color)
           .setFooter(ee.footertext, ee.footericon)
-          .setTitle(`${client.allEmojis.check_mark} **O Volume PadrÃ£o foi definido para: \`${volume}\`!**`)
+          .setTitle(`${client.allEmojis.check_mark} **O Volume Padrão foi definido para: \`${volume}\`!**`)
         ],
       })
     } catch (e) {

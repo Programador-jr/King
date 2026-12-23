@@ -7,6 +7,7 @@ const {
   sanitizeReason,
   sendModerationLog
 } = require("../../handlers/moderationUtils");
+const { revokeQuietly } = require("../../handlers/punishments");
 
 module.exports = {
   name: "unban",
@@ -50,6 +51,7 @@ module.exports = {
 
     try {
       await message.guild.bans.remove(targetId, reason);
+      await revokeQuietly(message.guild.id, { userId: targetId, type: "ban" }, message.author.tag);
       const targetUser = await resolveUser(client, targetId);
 
       await message.reply({

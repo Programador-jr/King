@@ -7,6 +7,7 @@ const {
   sanitizeReason,
   sendModerationLog
 } = require("../../handlers/moderationUtils");
+const { revokeQuietly } = require("../../handlers/punishments");
 
 module.exports = {
   name: "unwarn",
@@ -89,6 +90,10 @@ module.exports = {
       } else {
         doc.warnings = warnings;
         await doc.save();
+      }
+
+      if (removed?.caseNumber) {
+        await revokeQuietly(message.guild.id, { number: removed.caseNumber }, message.author.tag);
       }
 
       const reason = sanitizeReason(args.slice(2).join(" "), "Aviso removido");

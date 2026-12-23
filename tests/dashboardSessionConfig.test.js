@@ -56,7 +56,9 @@ test("development without a configured secret uses a random temporary secret", (
 });
 
 test("dashboard rotates the session on login and destroys it on logout", () => {
-  const source = fs.readFileSync(path.join(__dirname, "../dashboard/index.js"), "utf8");
+  const source = ["index.js", "routes/auth.js"]
+    .map((file) => fs.readFileSync(path.join(__dirname, "../dashboard", file), "utf8"))
+    .join("\n");
 
   assert.doesNotMatch(source, /DASHBOARD_SESSION_SECRET\s*\|\|\s*`/);
   assert.match(source, /req\.logIn\(user, \(loginErr\)/);

@@ -19,6 +19,9 @@ const articles = [
     sections: [
       { title: "Comece a tocar", paragraphs: ["Entre primeiro em um canal de voz e depois pesquise uma música ou envie um link compatível. O King entra no seu canal para iniciar a reprodução."], commands: ["/play artista ou música", "kplay https://link-da-faixa"] },
       { title: "Controles principais", paragraphs: ["Use os comandos de reprodução para pular a faixa, encerrar a sessão, repetir a faixa atual ou consultar o que está tocando."], commands: ["/skip", "/stop", "/replay", "/nowplaying"] },
+      { title: "Votar para pular", paragraphs: ["Se o servidor tiver cargos de DJ, só DJs, administradores e quem pediu a música pulam direto. Os outros votam com o comando ou com o botão de pular, e a faixa é pulada quando mais da metade dos ouvintes do canal concorda."], commands: ["/music skip"] },
+      { title: "Playlists salvas", paragraphs: ["Crie playlists suas ou do servidor, adicione músicas ou links e toque tudo de uma vez. As playlists do servidor só podem ser alteradas por DJs ou por quem gerencia o servidor. Cada playlist guarda até 200 músicas."], commands: ["/playlist criar", "/playlist adicionar", "/playlist tocar", "/playlist listar", "/playlist remover"] },
+      { title: "Modo 24/7", paragraphs: ["Com o modo 24/7 ligado, o King continua no canal de voz mesmo com a fila vazia ou sem ouvintes. Quem gerencia o servidor liga e desliga pelo comando ou nas configurações de música do dashboard."], commands: ["/music 247"] },
       { title: "Se a música não começar", paragraphs: ["Confirme que você está conectado a um canal de voz e que o King tem permissão para conectar e falar. Se o bot estiver em outro canal, mova-se para o canal dele ou encerre a reprodução antes de tentar novamente."] },
     ],
   },
@@ -52,6 +55,8 @@ const articles = [
     summary: "Use ferramentas de moderação e entenda os requisitos de acesso.",
     sections: [
       { title: "Comandos disponíveis", paragraphs: ["O King oferece ações de moderação como advertir, silenciar, expulsar, banir, bloquear canais e consultar advertências. A lista de comandos mostra os argumentos de cada ação."], commands: ["/warn", "/warnings", "/mute", "/kick", "/ban", "/purge", "/lock", "/unlock"] },
+      { title: "Casos numerados", paragraphs: ["Cada aviso, silenciamento, expulsão e banimento feito pelo bot recebe um número próprio do servidor, como #12, com motivo e moderador. Consulte um caso pelo número ou veja o histórico completo de uma pessoa."], commands: ["/moderacao caso", "/moderacao casos"] },
+      { title: "Apelações", paragraphs: ["Quando o servidor ativa as apelações no painel, a pessoa punida recebe uma mensagem privada com um botão para apelar, ou usa o comando com o número do caso. A apelação abre um ticket para a equipe, que pode aceitar e revogar a punição ou negar. Cada caso aceita uma apelação."], commands: ["/moderacao apelar"] },
       { title: "Permissões do Discord", paragraphs: ["A pessoa que executa o comando precisa ter a permissão exigida pelo Discord e pelo próprio comando. Cargos de moderação configurados podem autorizar ações compatíveis, mas não substituem as verificações de hierarquia do Discord."] },
       { title: "Hierarquia de cargos", paragraphs: ["O cargo do bot precisa estar acima do cargo do membro que será moderado. O bot também precisa da permissão específica para a ação, como Banir membros ou Gerenciar mensagens."] },
     ],
@@ -64,6 +69,7 @@ const articles = [
     sections: [
       { title: "Criar o painel", paragraphs: ["Use o comando do painel em um canal que os membros possam acessar. Depois ajuste as opções do sistema e mantenha o bot com permissões para criar canais e configurar as permissões dos tickets."], commands: ["/painelticket", "/ticketsettings"] },
       { title: "Atender um ticket", paragraphs: ["A equipe de suporte pode adicionar ou remover participantes e encerrar o atendimento. As ações disponíveis dependem da configuração do painel e das permissões do servidor."], commands: ["/ticketadd @membro", "/ticketremove @membro", "/close"] },
+      { title: "Transcrição", paragraphs: ["Ao fechar um ticket, o log de fechamento recebe um arquivo HTML com a conversa. Para isso, o log de fechamento precisa estar ativo e o bot precisa poder anexar arquivos no canal de logs."] },
       { title: "Se um canal não for criado", paragraphs: ["Confira se o bot pode visualizar a categoria, criar canais e gerenciar permissões. Verifique também se o limite de canais do servidor foi atingido."] },
     ],
   },
@@ -75,7 +81,9 @@ const articles = [
     sections: [
       { title: "Saldo e recompensa diária", paragraphs: ["Consulte suas King Coins e resgate a recompensa diária. A recompensa tem intervalo de 24 horas; aguarde o tempo informado pelo comando antes de resgatar novamente."], commands: ["/balance", "/daily", "/ranking"] },
       { title: "Transferir moedas", paragraphs: ["Use o comando de pagamento para enviar moedas a outro membro. Confira o valor e o destinatário antes de confirmar."], commands: ["/pay @membro valor"] },
-      { title: "Cassino e outros jogos", paragraphs: ["Os comandos de cassino e jogos podem ter regras, valores mínimos e limites próprios. Consulte a descrição exibida pelo comando e use apenas o saldo que deseja apostar."] },
+      { title: "Loja do servidor", paragraphs: ["Cada servidor pode vender itens e cargos por King Coins. Cargos são entregues na hora; os outros itens são entregues pela equipe do servidor. Quem gerencia o servidor monta a loja pelo painel."], commands: ["/economia loja", "/economia comprar", "/economia inventario"] },
+      { title: "Missões e conquistas", paragraphs: ["Todo dia há três missões que pagam King Coins assim que são concluídas. Elas mudam à meia-noite, no horário de Brasília. As conquistas são permanentes e pagam uma vez só."], commands: ["/economia missoes", "/economia conquistas"] },
+      { title: "Cassino e outros jogos", paragraphs: ["Os comandos de cassino e jogos podem ter regras, valores mínimos e limites próprios. Consulte a descrição exibida pelo comando e use apenas o saldo que deseja apostar. Existe um limite diário de rodadas e de lucro, somado entre todos os servidores; veja o seu com o comando de missões."] },
       { title: "Votos e recompensas", paragraphs: ["Você pode apoiar o King pelo link de votação no Top.gg. O comando de votação mostra o endereço atual e informa a recompensa configurada."], commands: ["/votar", "/votos"] },
     ],
   },

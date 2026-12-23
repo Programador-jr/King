@@ -8,6 +8,7 @@ const {
   checkHierarchy,
   sendModerationLog
 } = require("../../handlers/moderationUtils");
+const { caseFields, punish } = require("../../handlers/punishments");
 
 module.exports = {
   name: "warn",
@@ -69,11 +70,14 @@ module.exports = {
     };
 
     try {
-      const doc = await Warnings.findOneAndUpdate(
-        { guildId: message.guild.id, userId: targetMember.id },
-        { $push: { warnings: warningEntry } },
-        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-      );
+      const { caseNumber, result: doc } = await punish({
+        client, message, type: "warn", user: targetMember.user, reason,
+        execute: (number) => Warnings.findOneAndUpdate(
+          { guildId: message.guild.id, userId: targetMember.id },
+          { $push: { warnings: { ...warningEntry, caseNumber: number } } },
+          { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+        )
+      });
 
       const totalWarnings = doc?.warnings?.length || 1;
 
@@ -84,22 +88,14 @@ module.exports = {
             .setTitle(`${client.allEmojis.check_mark} **Aviso aplicado com sucesso.**`)
             .addField("Usuário", `${targetMember.user.tag}`, true)
             .addField("Total de avisos", String(totalWarnings), true)
+            .addFields(caseFields(caseNumber))
             .addField("Motivo", reason, false)
         ]
       });
 
-      targetMember.user.send({
-        embeds: [
-          new MessageEmbed()
-            .setColor(ee.color)
-            .setTitle("Você recebeu um aviso")
-            .setDescription(`Servidor: **${message.guild.name}**`)
-            .addField("Motivo", reason, false)
-        ]
-      }).catch(() => {});
-
       await sendModerationLog(client, message.guild, {
         action: "Aviso",
+        caseNumber,
         moderator: message.author,
         target: targetMember.user,
         reason,

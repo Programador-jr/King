@@ -66,8 +66,8 @@ module.exports = {
 			}
 			try {
 				let newQueue = client.distube.getQueue(guildId);
-				if(!newQueue)
-				if (!newQueue || !newQueue.songs || newQueue.songs.length == 0) return message.reply({
+				// Com o modo 24/7 o bot pode estar no canal sem nenhuma música, e parar ainda o tira de lá.
+				if (!newQueue) return message.reply({
 					embeds: [
 						new MessageEmbed().setColor(ee.wrongcolor).setTitle(`${client.allEmojis.x} **Eu não estou tocando nada agora!**`)
 					],

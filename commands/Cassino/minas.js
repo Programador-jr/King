@@ -23,11 +23,15 @@ const {
   createInsufficientFundsEmbed,
   createBetLimitEmbed,
   createCooldownEmbed,
-  createSessionBusyEmbed
+  createSessionBusyEmbed,
+  getDailyLimitEmbed
 } = require("../../handlers/casinoUtils");
 
 const BOARD_SIZES = [3, 4, 5];
 const DEFAULT_BOARD_SIZE = 5;
+/** Parte da aposta que volta em média, igual à dos slots. */
+const RETURN_RATE = 0.96;
+const MAX_MULTIPLIER = 1000;
 const BOMB_ICON = emojis.bomb || "💣";
 const SAFE_ICON = emojis.winning || emojis.check_mark || "💎";
 const CASH_ICON = emojis.cash || "";
@@ -54,9 +58,12 @@ function getBoardTileCount(boardSize) {
 function calculateMultiplier(mineCount, safeSelections, boardSize = DEFAULT_BOARD_SIZE) {
   const boardTiles = getBoardTileCount(boardSize);
   const safeCells = boardTiles - mineCount;
-  const progressFactor = safeSelections === 0 ? 1 : (safeCells / (safeCells - safeSelections));
-  const riskFactor = 1 + (mineCount / boardTiles) * 2.2;
-  return Number((progressFactor * riskFactor).toFixed(2));
+  // Inverso da chance de chegar até aqui, menos a vantagem da casa: o retorno médio não depende de quando a pessoa saca.
+  let multiplier = RETURN_RATE;
+  for (let opened = 0; opened < safeSelections; opened += 1) {
+    multiplier *= (boardTiles - opened) / (safeCells - opened);
+  }
+  return Math.floor(Math.min(MAX_MULTIPLIER, Math.max(1, multiplier)) * 100) / 100;
 }
 
 function createBoardRows(customPrefix, boardSize, revealedSafe, mineTiles, explodedTile = null, disabled = false, revealAll = false) {
@@ -249,6 +256,7 @@ async function resolveMineCount(message, args, boardSize) {
 }
 
 module.exports = {
+  calculateMultiplier,
   name: "minas",
   aliases: ["mina", "mines"],
   category: "Cassino",
@@ -259,6 +267,8 @@ module.exports = {
     const prefix = default_prefix || client?.settings?.get(message.guild?.id, "prefix") || client?.config?.prefix || "!";
     const settings = ensureCasinoSettings(client, message.guild?.id);
     const userData = await getUserData(message.author.id);
+    const limitEmbed = await getDailyLimitEmbed(message.author);
+    if (limitEmbed) return message.reply({ embeds: [limitEmbed] });
     const session = getActiveCasinoSession(message.author.id);
     if (session) {
       return message.reply({ embeds: [createSessionBusyEmbed(message.author, session)] });
@@ -394,6 +404,7 @@ module.exports = {
         }
 
         if (state.mineTiles.includes(tile)) {
+          finished = true;
           const newBalance = await applyGameResult(message.author.id, state.balance, -state.bet);
           state.color = ee.wrongcolor;
           endCollectors("finished");
@@ -481,6 +492,8 @@ module.exports = {
           return interaction.reply({ content: `${emojis.x} Abra pelo menos uma casa antes de sacar.`, flags: 64 }).catch(() => null);
         }
 
+        // Antes de gravar o saldo: um segundo clique não pode sacar de novo.
+        finished = true;
         const multiplier = calculateMultiplier(state.mineCount, state.revealedSafe.size, state.boardSize);
         const payout = Math.floor(state.bet * multiplier);
         const netChange = payout - state.bet;
@@ -511,7 +524,7 @@ module.exports = {
           bet: state.bet,
           payout,
           netChange,
-          outcome: "win",
+          outcome: netChange > 0 ? "win" : "push",
           reason: "Usuario sacou manualmente.",
           metadata: {
             boardSize: state.boardSize,

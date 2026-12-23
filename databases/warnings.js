@@ -29,6 +29,10 @@ const warningSchema = new mongoose.Schema({
         type: String,
         required: true
       },
+      caseNumber: {
+        type: Number,
+        default: null
+      },
       createdAt: {
         type: Date,
         default: Date.now

@@ -48,6 +48,8 @@ const {
 const {
   check_if_dj
 } = require("./functions");
+const { clearVotes, requestSkip } = require("./skipVote");
+const { isStay247 } = require("./stay247");
 const { getSongSearchData, getLyricsWithFallback } = require("./lyricsService");
 const { addSongPlayed } = require("../databases/mongodb");
 const { getDashboardBaseUrl, getDashboardPort } = require("./dashboardConfig");
@@ -175,7 +177,24 @@ module.exports = (client) => {
             });
           }
           const newQueue = liveQueue;
-          if(i.customId != `10` && check_if_dj(client, i.member, newQueue.songs[0])) {
+          let skipVote = null;
+          if (i.customId == `1` && i.member?.voice?.channel) {
+            skipVote = requestSkip({ client, member: i.member, queue: newQueue });
+            if (skipVote.status === "other-channel") {
+              return replyAndDelete(i, { content: `${client.allEmojis.x} **Entre no meu canal de voz para votar.**`, flags: 64 });
+            }
+            if (skipVote.status === "voted" || skipVote.status === "repeated") {
+              if (skipVote.status === "voted") {
+                await sendToChannel(i.channel, { embeds: [new MessageEmbed()
+                  .setColor(ee.color)
+                  .setTitle(`**Votação para pular: ${skipVote.votes}/${skipVote.needed}**`)
+                  .setDescription("Quem estiver ouvindo pode votar no botão de pular ou com o comando skip.")
+                  .setFooter(`Voto de: ${i.member.user.tag}`, i.member.user.displayAvatarURL({ dynamic: true }))] }, 20000);
+              }
+              return replyAndDelete(i, { content: `**${skipVote.status === "repeated" ? "Você já votou" : "Voto registrado"}: ${skipVote.votes}/${skipVote.needed}**`, flags: 64 });
+            }
+          }
+          if(i.customId != `1` && i.customId != `10` && check_if_dj(client, i.member, newQueue.songs[0])) {
             return replyAndDelete(i, {embeds: [new MessageEmbed()
               .setColor(ee.wrongcolor)
               .setFooter(ee.footertext, ee.footericon)
@@ -192,13 +211,12 @@ module.exports = (client) => {
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor, junte-se a um canal de voz primeiro!**`, flags: 64 });
             
-            const queue = client.lavalink.getQueue(i.guildId);
-            if (!queue || !newQueue.songs || newQueue.songs.length <= 1) {
+            if (!skipVote || skipVote.status === "no-next") {
               return replyAndDelete(i, { content: `${client.allEmojis.x} **Nao ha proxima musica na fila.**`, flags: 64 });
             }
             
             await client.lavalink.skip(i.guild.id);
-            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
+            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(skipVote.status === "passed" ? `<:next:893930822267195453> **Votação aprovada (${skipVote.votes}/${skipVote.needed}). Pulei para a próxima música!**` : `<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
           if (i.customId == `2`) {
@@ -377,19 +395,19 @@ module.exports = (client) => {
 
   client.lavalink.on('finish', async (player) => {
     try {
-        const textChannel = client.channels.cache.get(player.textChannelId);
-        if (!textChannel) return;
-        
-        textChannel.send({
+        clearVotes(player.guildId);
+        const stay = isStay247(client, player.guildId);
+        await sendToChannel(client.channels.cache.get(player.textChannelId), {
             embeds: [
                 new MessageEmbed()
-                    .setColor(ee.wrongcolor)
+                    .setColor(stay ? ee.color : ee.wrongcolor)
                     .setFooter(ee.footertext, ee.footericon)
-                    .setTitle("SAINDO DO CANAL")
-                    .setDescription("<:queue:893912259535966238> **Nao ha mais musicas restantes**")
+                    .setTitle(stay ? "FILA ENCERRADA" : "SAINDO DO CANAL")
+                    .setDescription(`<:queue:893912259535966238> **Nao ha mais musicas restantes**${stay ? "\nContinuo no canal porque o modo 24/7 está ativo." : ""}`)
                     .setTimestamp()
             ] 
         });
+        if (stay) return;
         
         await client.lavalink.stop(player.guildId);
     } catch (e) {
