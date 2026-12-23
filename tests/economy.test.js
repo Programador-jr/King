@@ -10,6 +10,7 @@ const { calculateMultiplier } = require("../commands/Cassino/minas");
 const { endCasinoSession, registerCasinoSession } = require("../handlers/casinoUtils");
 const { dayKey, getCasinoLimitReached, questsOfDay } = require("../handlers/economyProgress");
 const { deliverGlobal, parseKind } = require("../handlers/globalShop");
+const { getDailyGoals } = require("../handlers/profile");
 const { buyItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
 
 const GUILD_ID = "123456789012345678";
@@ -121,6 +122,23 @@ test("um título global é equipado na compra e não é vendido duas vezes", asy
   assert.equal(member.roles.cache.size, 0);
 });
 
+test("um banner comprado vai para o perfil com a imagem", async () => {
+  Object.assign(state.item, { guildId: "global", kind: "banner", image: "/banners/aurora.svg", roleId: null, sellerId: null });
+  // Pela web não há membro do servidor, só a pessoa.
+  const { error } = await buyItem(client, { id: "membro", user: { id: "membro", tag: "membro" } }, GLOBAL);
+  assert.equal(error, undefined);
+  assert.equal(state.profile.banner.image, "/banners/aurora.svg");
+});
+
+test("as metas do perfil não passam do total e as já pagas aparecem concluídas", async (t) => {
+  const [first, second] = questsOfDay();
+  t.mock.method(EconomyDaily, "findOne", () => lean({ [first.counter]: 999, claimedQuests: [second.id], casinoRounds: 3, extraRounds: 20 }));
+  const { quests, casino } = await getDailyGoals("membro");
+  assert.deepEqual([quests[0].current, quests[0].done], [first.goal, false]);
+  assert.deepEqual([quests[1].current, quests[1].done], [second.goal, true]);
+  assert.equal(casino.maxRounds, economy.casino.maxRoundsPerDay + 20);
+});
+
 test("a proteção de sequência entra na carteira", async () => {
   await deliverGlobal("membro", { kind: "streakShield", amount: 3 });
   assert.equal(state.profile.streakShields, 3);
@@ -142,8 +160,11 @@ test("itens globais inválidos são recusados", () => {
   assert.ok(parseGlobalItem("title", { ...body, price: "0" }).error);
   for (const kind of ["", "constructor", "cargo"]) assert.ok(parseGlobalItem(kind, body).error, kind);
   for (const amount of ["", "0", "-1", "1.5", "9999"]) assert.ok(parseKind("casinoRounds", { amount }).error, amount);
-  for (const emoji of ["", "a", "1", "<script>", "👑 a"]) assert.ok(parseKind("badge", { emoji }).error, emoji);
-  for (const emoji of ["👑", "🇧🇷", "👨‍👩‍👧", "<:king:123456789012345678>"]) assert.equal(parseKind("badge", { emoji }).fields.emoji, emoji);
+  for (const emoji of ["", "a", "1", "<script>", "👑 a"]) assert.ok(parseKind("badge", { emoji, icon: "crown" }).error, emoji);
+  for (const emoji of ["👑", "🇧🇷", "👨‍👩‍👧", "<:king:123456789012345678>"]) assert.equal(parseKind("badge", { emoji, icon: "crown" }).fields.emoji, emoji);
+  assert.ok(parseKind("badge", { emoji: "👑", icon: "crown evil" }).error);
+  for (const image of ["/banners/aurora.svg", "https://example.com/a.png"]) assert.equal(parseKind("banner", { image }).fields.image, image);
+  for (const image of ["", "http://example.com/a.png", "javascript:alert(1)", "/banners/../x.svg", "https://a.b/\"x"]) assert.ok(parseKind("banner", { image }).error, image);
 });
 
 test("sem saldo, sem estoque ou no meio de uma rodada, nada é cobrado", async () => {

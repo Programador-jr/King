@@ -25,8 +25,20 @@
       <% } %>
       <% if (!item || item.kind === 'badge') { %>
         <div data-kinds="badge">
-          <label class="form-label" for="<%= id %>-emoji">Emoji do emblema</label>
+          <label class="form-label" for="<%= id %>-emoji">Emoji no Discord</label>
           <input class="form-control modern-input" id="<%= id %>-emoji" name="emoji" maxlength="60" value="<%= item?.emoji || '' %>">
+        </div>
+        <div data-kinds="badge">
+          <label class="form-label" for="<%= id %>-icon">Ícone no painel</label>
+          <select class="form-select modern-select" id="<%= id %>-icon" name="icon">
+            <% Object.entries(badgeIcons).forEach(([icon, label]) => { %><option value="<%= icon %>" <%= item?.icon === icon ? 'selected' : '' %>><%= label %></option><% }) %>
+          </select>
+        </div>
+      <% } %>
+      <% if (!item || item.kind === 'banner') { %>
+        <div data-kinds="banner" class="shop-wide">
+          <label class="form-label" for="<%= id %>-image">Imagem do banner (escolha uma arte ou cole um endereço https; ideal 1200 x 300)</label>
+          <input class="form-control modern-input" id="<%= id %>-image" name="image" maxlength="308" list="banner-images" value="<%= item?.image || '' %>">
         </div>
       <% } %>
       <% if (!item || kinds[item.kind]?.maxAmount) { %>
@@ -116,7 +128,7 @@
                   <strong><%= isGlobal ? 'G' : '' %><%= item.number %>. <%= item.name %></strong>
                   <span><i class="fas fa-coins" aria-hidden="true"></i> <%= item.price.toLocaleString('pt-BR') %></span>
                   <% if (isGlobal) { %>
-                    <span><i class="fas fa-tag" aria-hidden="true"></i> <%= kinds[item.kind]?.label %><%= item.emoji ? ` ${item.emoji}` : '' %><%= item.amount ? ` (${item.amount})` : '' %></span>
+                    <span><i class="fas fa-tag" aria-hidden="true"></i> <%= kinds[item.kind]?.label %><% if (item.icon) { %> <i class="fas fa-<%= item.icon %>" aria-hidden="true"></i><% } %><%= item.amount ? ` (${item.amount})` : '' %></span>
                   <% } else { %>
                     <span><i class="fas fa-user-tag" aria-hidden="true"></i> <%= item.roleName %></span>
                     <span><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> <%= item.sellerName %></span>
@@ -194,12 +206,13 @@
     </section>
 
     <% if (isGlobal) { %>
+      <datalist id="banner-images"><% bannerImages.forEach((image) => { %><option value="<%= image %>"></option><% }) %></datalist>
       <script>
         // No item novo, mostra só os campos do tipo escolhido.
         const kind = document.getElementById("new-kind");
         const showFields = () => kind.form.querySelectorAll("[data-kinds]").forEach((field) => {
           field.hidden = !field.dataset.kinds.split(" ").includes(kind.value);
-          field.querySelector("input").disabled = field.hidden;
+          field.querySelector("input, select").disabled = field.hidden;
         });
         if (kind) { kind.addEventListener("change", showFields); showFields(); }
       </script>

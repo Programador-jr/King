@@ -18,8 +18,8 @@ const IGNORED_PANEL_FIELDS = new Set(["id", "guildId", "panelId", "createdAt", "
 const ROUTES = [
   { pattern: /^\/dev\/action$/, action: "Ação de desenvolvedor", details: ["action", "targetId", "amount", "duration", "reason"] },
   // O primeiro grupo é sempre o servidor; na loja global ele fica vazio.
-  { pattern: /^\/dev\/shop()\/items$/, action: "Item global criado", details: ["kind", "name", "price", "emoji", "amount", "stock"] },
-  { pattern: /^\/dev\/shop()\/items\/(\d+)$/, action: "Item global editado", params: ["itemNumber"], details: ["name", "price", "emoji", "amount", "stock"] },
+  { pattern: /^\/dev\/shop()\/items$/, action: "Item global criado", details: ["kind", "name", "price", "emoji", "icon", "image", "amount", "stock"] },
+  { pattern: /^\/dev\/shop()\/items\/(\d+)$/, action: "Item global editado", params: ["itemNumber"], details: ["name", "price", "emoji", "icon", "image", "amount", "stock"] },
   { pattern: /^\/dev\/shop()\/items\/(\d+)\/delete$/, action: "Item global removido", params: ["itemNumber"] },
   { pattern: /^\/dashboard\/(\d+)$/, action: "Configurações do servidor", compareSettings: true },
   { pattern: /^\/dashboard\/(\d+)\/settings\/autoplay$/, action: "Autoplay padrão", compareSettings: true },
@@ -137,7 +137,7 @@ function wasSuccessful(res, jsonBody) {
   return true;
 }
 
-function createDashboardAudit({ getSettings, save, ignorePaths = ["/webhooks/topgg", "/logout"], logger = console }) {
+function createDashboardAudit({ getSettings, save, ignorePaths = ["/webhooks/topgg", "/logout", "/perfil/comprar", "/perfil/equipar"], logger = console }) {
   return function dashboardAudit(req, res, next) {
     if (!AUDITED_METHODS.has(req.method) || ignorePaths.includes(req.path)) return next();
     if (!req.isAuthenticated?.() || !req.user?.id) return next();
@@ -183,7 +183,7 @@ const FIELD_LABELS = {
   prefix: "Prefixo", defaultvolume: "Volume padrão", defaultautoplay: "Autoplay padrão", stay247: "Modo 24/7", defaultfilters: "Filtros padrão",
   djroles: "Cargos de DJ", botchannel: "Canais do bot", musicChannels: "Canais de música", mixDefault: "Mix padrão",
   confessionChannel: "Canal de confissões", moderationRoles: "Cargos de moderação", moderationLogEnabled: "Log de moderação",
-  shopLogChannelId: "Canal de compras da loja", itemNumber: "Item", name: "Nome", price: "Preço", roleId: "Cargo", stock: "Estoque", kind: "Tipo", emoji: "Emoji",
+  shopLogChannelId: "Canal de compras da loja", itemNumber: "Item", name: "Nome", price: "Preço", roleId: "Cargo", stock: "Estoque", kind: "Tipo", emoji: "Emoji", icon: "Ícone", image: "Imagem",
   appealsEnabled: "Apelações", welcomeEnabled: "Boas-vindas", welcomeChannelId: "Canal de boas-vindas",
   welcomeTitle: "Título das boas-vindas", welcomeMessage: "Mensagem de boas-vindas", welcomeColor: "Cor das boas-vindas",
   moderationLogType: "Tipo do log de moderação", moderationLogChannelId: "Canal do log de moderação",

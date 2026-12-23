@@ -1,0 +1,93 @@
+<%
+  const banners = items.filter((item) => item.kind === 'banner');
+  const groups = [
+    ['Títulos', 'Aparecem com o seu nome no saldo e no ranking', items.filter((item) => item.kind === 'title')],
+    ['Emblemas', 'Ficam ao lado do seu nome', items.filter((item) => item.kind === 'badge')],
+    ['Vantagens', 'Valem para a recompensa diária e para o cassino', items.filter((item) => !kinds[item.kind]?.slot)],
+  ].filter(([, , list]) => list.length);
+  const icons = { title: 'font', streakShield: 'shield-alt', casinoRounds: 'dice' };
+  // Motivo do botão desligado, ou vazio quando dá para comprar.
+  const blockReason = (item) => (item.owned ? 'Já é seu' : item.selling ? 'Você vende' : item.unavailable ? 'Indisponível'
+    : item.stock === 0 ? 'Esgotado' : coins < item.price ? 'Saldo insuficiente' : '');
+%>
+<% const buyForm = (item, guildId) => { const reason = blockReason(item); %>
+  <form method="POST" action="/perfil/comprar" class="profile-buy">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="codigo" value="<%= item.code %>">
+    <% if (guildId) { %><input type="hidden" name="servidor" value="<%= guildId %>"><% } %>
+    <span class="profile-price"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(item.price) %><% if (item.stock) { %><small>restam <%= format(item.stock) %></small><% } %></span>
+    <button type="submit" class="btn-modern <%= reason ? 'btn-modern-secondary' : 'btn-modern-primary' %>" data-buy="<%= item.name %>" data-price="<%= format(item.price) %>" <%= reason ? 'disabled' : '' %>><span><%= reason || 'Comprar' %></span></button>
+  </form>
+<% } %>
+
+<% if (!items.length) { %><section class="profile-card"><h2>Loja global</h2><p class="profile-hint">Nenhum item global à venda no momento.</p></section><% } %>
+
+<% if (banners.length) { %>
+  <section class="profile-section">
+    <h2>Banners</h2>
+    <p class="profile-hint">Ficam no topo do seu perfil</p>
+    <ul class="profile-banners">
+      <% banners.forEach((item) => { %>
+        <li>
+          <img src="<%= item.image %>" alt="" loading="lazy">
+          <div><strong><%= item.name %></strong><% if (item.description) { %><p><%= item.description %></p><% } %><% buyForm(item) %></div>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
+
+<div class="profile-columns">
+  <% groups.forEach(([name, hint, list]) => { %>
+    <section class="profile-card">
+      <h2><%= name %></h2>
+      <p class="profile-hint"><%= hint %></p>
+      <ul class="profile-list">
+        <% list.forEach((item) => { %>
+          <li>
+            <i class="fas fa-<%= item.icon || icons[item.kind] || 'tag' %> profile-list-icon" aria-hidden="true"></i>
+            <div><strong><%= item.name %></strong><span><%= kinds[item.kind].slot ? item.description : item.details %></span></div>
+            <% buyForm(item) %>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  <% }) %>
+
+  <section class="profile-card">
+    <h2>Cargos dos servidores</h2>
+    <p class="profile-hint">As moedas vão para quem vende o cargo</p>
+    <% if (!guild) { %>
+      <p>Nenhum dos seus servidores com o King vende cargos ainda.</p>
+    <% } else { %>
+      <form method="GET" action="/perfil/loja" class="profile-filter">
+        <label for="servidor">Servidor</label>
+        <select id="servidor" name="servidor" class="form-select" onchange="this.form.submit()">
+          <% guilds.forEach((item) => { %><option value="<%= item.id %>" <%= item.id === guild.id ? 'selected' : '' %>><%= item.name %></option><% }) %>
+        </select>
+      </form>
+      <ul class="profile-list">
+        <% roles.forEach((item) => { %>
+          <li>
+            <i class="fas fa-user-tag profile-list-icon" aria-hidden="true"></i>
+            <div><strong><%= item.name %></strong><span>Cargo <%= item.roleName %><%= item.description ? `. ${item.description}` : '' %></span></div>
+            <% buyForm(item, guild.id) %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
+<script>
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-buy]");
+    if (!button || button.dataset.confirmed) return;
+    event.preventDefault();
+    const alerts = window.alertSystem || new AlertSystem();
+    const confirmed = await alerts.confirm(`Comprar ${button.dataset.buy}?`, `Custa ${button.dataset.price} King Coins e não pode ser devolvido.`, null, null, "info");
+    if (!confirmed) return;
+    button.dataset.confirmed = "1";
+    button.form.requestSubmit(button);
+  });
+</script>

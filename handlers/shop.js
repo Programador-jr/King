@@ -144,7 +144,8 @@ async function purchase(client, member, { isGlobal, number }) {
     if (wallet) {
       record = await ShopPurchase.create({
         guildId: item.guildId, userId: user.id, itemNumber: item.number, name: item.name, price: item.price,
-        roleId: item.roleId, sellerId: item.sellerId, kind: item.kind, emoji: item.emoji,
+        roleId: item.roleId, sellerId: item.sellerId, kind: item.kind,
+        emoji: item.emoji, icon: item.icon, image: item.image,
       });
       if (isGlobal) {
         await deliverGlobal(user.id, item);
@@ -174,7 +175,10 @@ async function purchase(client, member, { isGlobal, number }) {
   return { error: failed.length ? "Não consegui entregar o item. Avise a equipe do bot para conferir seu saldo." : "Não consegui entregar o item. Suas moedas foram devolvidas." };
 }
 
-/** Uma compra por vez por pessoa: dois cliques não pagam duas vezes pelo mesmo cargo. */
+/**
+ * Uma compra por vez por pessoa: dois cliques não pagam duas vezes pelo mesmo cargo.
+ * Itens globais só precisam de { id, user }; cargos precisam do membro do servidor.
+ */
 async function buyItem(client, member, code) {
   if (buying.has(member.id)) return { error: "Sua compra anterior ainda está sendo processada." };
   buying.add(member.id);

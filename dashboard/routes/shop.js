@@ -1,11 +1,15 @@
+const { readdirSync } = require("node:fs");
+const path = require("node:path");
 const express = require("express");
 const { PermissionFlagsBits } = require("discord.js");
 const BotConfig = require("../../botconfig/config.json");
-const { GLOBAL_SHOP, KINDS } = require("../../handlers/globalShop");
+const { BADGE_ICONS, GLOBAL_SHOP, KINDS } = require("../../handlers/globalShop");
 const {
   MAX_ITEMS, createItem, deleteItem, findItem, findRoleProblem, listItems, parseGlobalItem, parseItem, updateItem,
 } = require("../../handlers/shop");
 const { getBotData } = require("../viewData");
+
+const bannerImages = readdirSync(path.join(__dirname, "../public/banners")).map((file) => `/banners/${file}`);
 
 /** Loja de cargos de cada servidor e, para o dono do bot, a loja global. */
 module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbackForRequest }) => {
@@ -64,11 +68,11 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
       }
     });
 
-    router.get(globalBase, checkDevAuth, useGlobalShop, (req, res, next) => renderShop(req, res, { kinds: KINDS }).catch(next));
+    router.get(globalBase, checkDevAuth, useGlobalShop, (req, res, next) => renderShop(req, res, { kinds: KINDS, badgeIcons: BADGE_ICONS, bannerImages }).catch(next));
 
     /** Criar, editar e remover funcionam igual nas duas lojas; só mudam o acesso e a validação. */
-    const addItemRoutes = (path, guards, { parseNew, parseEdit }) => {
-      router.post(`${path}/items`, guards, withErrors(async (req, res) => {
+    const addItemRoutes = (root, guards, { parseNew, parseEdit }) => {
+      router.post(`${root}/items`, guards, withErrors(async (req, res) => {
         const { item, error } = parseNew(req, res);
         if (error) return back(res, "error", error);
         return await createItem(res.locals.shopId, item)
@@ -76,7 +80,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
           : back(res, "error", `A loja aceita até ${MAX_ITEMS} itens.`);
       }));
 
-      router.post(`${path}/items/:number`, guards, withErrors(async (req, res) => {
+      router.post(`${root}/items/:number`, guards, withErrors(async (req, res) => {
         const { shopId } = res.locals;
         const number = Number(req.params.number) || 0;
         const current = await findItem(shopId, number);
@@ -88,7 +92,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
           : back(res, "error", "Este item não existe mais.");
       }));
 
-      router.post(`${path}/items/:number/delete`, guards, withErrors(async (req, res) => {
+      router.post(`${root}/items/:number/delete`, guards, withErrors(async (req, res) => {
         await deleteItem(res.locals.shopId, Number(req.params.number) || 0);
         return back(res, "saved", "Item removido.");
       }));

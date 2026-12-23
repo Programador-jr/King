@@ -28,7 +28,7 @@ module.exports = {
       .setTitle(`Inventário de ${message.author.username}`)
       .setDescription(cosmeticLines.length
         ? `${cosmeticLines.join("\n")}\n\nTroque com \`/economia equipar\` e o código.`
-        : "Você ainda não tem títulos nem emblemas. Veja a `/economia loja`.")
+        : "Você ainda não tem títulos, emblemas nem banners. Veja a `/economia loja`.")
       .addField("Proteções de sequência", String(user?.streakShields || 0))
       .setFooter(ee.footertext, ee.footericon);
     if (roleLines.length) embed.addField("Cargos comprados neste servidor", roleLines.join("\n").slice(0, 1024));

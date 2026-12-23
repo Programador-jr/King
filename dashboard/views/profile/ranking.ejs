@@ -1,0 +1,26 @@
+<section class="profile-card">
+  <h2>Quem tem mais King Coins</h2>
+  <form method="GET" action="/perfil/ranking" class="profile-filter">
+    <label for="servidor">Mostrar</label>
+    <select id="servidor" name="servidor" class="form-select" onchange="this.form.submit()">
+      <option value="">Todos os servidores</option>
+      <% guilds.forEach((item) => { %><option value="<%= item.id %>" <%= item.id === guild?.id ? 'selected' : '' %>><%= item.name %></option><% }) %>
+    </select>
+  </form>
+  <p class="profile-hint"><%= me ? `Você está em ${format(me.position)}º lugar, com ${format(me.coins)} King Coins.` : 'Você ainda não tem King Coins. Comece com /economia daily no Discord.' %></p>
+  <ol class="profile-ranking">
+    <% rows.forEach((row, index) => { %>
+      <li class="<%= row.userId === user.id ? 'is-me' : '' %>">
+        <a href="/perfil/u/<%= row.userId %>">
+          <span class="profile-place"><%= index + 1 %></span>
+          <img src="<%= row.person.avatar %>" alt="" loading="lazy">
+          <span class="profile-person">
+            <strong><%= row.person.name %><% if (row.badge) { %> <i class="fas fa-<%= row.badge.icon || 'certificate' %> profile-badge" title="<%= row.badge.name %>" role="img" aria-label="Emblema <%= row.badge.name %>"></i><% } %></strong>
+            <% if (row.title) { %><small><%= row.title.name %></small><% } %>
+          </span>
+          <span class="profile-price"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(row.coins) %></span>
+        </a>
+      </li>
+    <% }) %>
+  </ol>
+</section>

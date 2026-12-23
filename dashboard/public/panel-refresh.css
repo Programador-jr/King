@@ -1964,3 +1964,92 @@ body
     grid-column: 3;
   }
 }
+
+/* Selects. O :not(#_) só aumenta a prioridade: as regras gerais acima usam !important. */
+body select:not([multiple], #_) {
+  padding: 10px 42px 10px 14px !important;
+  border: 1px solid var(--theme-border) !important;
+  background: var(--bg-800, #11161d)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%239cb7c8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 15px center / 12px 8px !important;
+  color-scheme: dark;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+body select:not([multiple], #_):hover {
+  border-color: var(--panel-focus) !important;
+}
+body select:not([multiple], #_):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Onde o navegador permite, a lista aberta também segue o painel. Nos outros, abre a lista do sistema. */
+@supports (appearance: base-select) {
+  body select:not([multiple], #_),
+  body select:not([multiple], #_)::picker(select) {
+    appearance: base-select;
+  }
+  body select:not([multiple], #_)::picker-icon {
+    display: none;
+  }
+  body select:not([multiple], #_)::picker(select) {
+    max-height: min(340px, 60vh);
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--theme-border);
+    border-radius: 12px;
+    color: var(--text-main);
+    background: var(--bg-700, #141416);
+    box-shadow: 0 16px 36px rgb(0 0 0 / 45%);
+    scrollbar-width: thin;
+  }
+  body select:not([multiple], #_) option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--text-soft);
+    background: transparent;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  body select:not([multiple], #_) option:is(:hover, :focus-visible) {
+    outline: 0 !important;
+    color: var(--text-main);
+    background: var(--accent-ghost);
+  }
+  body select:not([multiple], #_) option:checked {
+    color: var(--text-main);
+    font-weight: 600;
+  }
+  body select:not([multiple], #_) option:disabled {
+    opacity: 0.5;
+  }
+  body select:not([multiple], #_) option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent);
+  }
+}
+/* Seletor com busca (settings-multiselect.js): mesmas medidas do select comum. */
+body .ms-trigger {
+  min-height: var(--panel-control-height);
+  padding: 10px 15px 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-800, #11161d);
+}
+body .ms-trigger:hover,
+body .ms-open .ms-trigger {
+  border-color: var(--panel-focus);
+}
+body .ms-panel {
+  padding: 6px;
+  background: var(--bg-700, #141416);
+  box-shadow: 0 16px 36px rgb(0 0 0 / 45%);
+}
+body .ms-option {
+  min-height: 40px;
+  border-radius: 8px;
+}
