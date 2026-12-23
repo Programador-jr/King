@@ -40,7 +40,6 @@ body > main.home { width: 100%; max-width: none; margin-inline: 0; }
 @media (prefers-reduced-motion: reduce) { .home-disc { animation: none; } }
 
 .home-realm { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 60px); margin-top: 36px; }
-.home .fa-coins { color: #e6bf62; }
 .home-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
 .home-options button { padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 10px; background: rgb(255 255 255 / 6%); }
 .home-options button:hover { border-color: var(--text-400); }
