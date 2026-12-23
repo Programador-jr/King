@@ -1,0 +1,82 @@
+<% const goalList = (goals) => { %>
+  <ul class="profile-goals">
+    <% goals.forEach((item) => { %>
+      <li class="<%= item.done ? 'is-done' : '' %>">
+        <div>
+          <strong><%= item.name %></strong>
+          <span class="profile-reward"><% if (item.done) { %><i class="fas fa-check" aria-hidden="true"></i> Concluída<% } else { %><i class="fas fa-coins" aria-hidden="true"></i> <%= format(item.reward) %><% } %></span>
+        </div>
+        <% if (item.description) { %><p><%= item.description %></p><% } %>
+        <% if (!item.done) { %>
+          <div class="profile-progress">
+            <progress max="<%= item.target %>" value="<%= item.current %>" aria-label="<%= item.name %>"></progress>
+            <span><%= format(item.current) %> de <%= format(item.target) %></span>
+          </div>
+        <% } %>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<dl class="profile-stats">
+  <div><dt>Posição global</dt><dd><%= profile.position ? `${format(profile.position)}º` : 'Sem posição' %></dd></div>
+  <div><dt>Total ganho</dt><dd><%= format(profile.wallet?.totalEarned) %></dd></div>
+  <div><dt>Sequência diária</dt><dd><%= format(profile.wallet?.stats?.dailyStreak) %> <%= profile.wallet?.stats?.dailyStreak === 1 ? 'dia' : 'dias' %></dd></div>
+  <% if (isOwner) { %><div><dt>Proteções de sequência</dt><dd><%= format(profile.wallet?.streakShields) %></dd></div><% } %>
+</dl>
+
+<div class="profile-columns">
+  <% if (isOwner) { %>
+    <section class="profile-card">
+      <h2>Metas de hoje</h2>
+      <p class="profile-hint">Pagam sozinhas ao serem concluídas e mudam à meia-noite, no horário de Brasília.</p>
+      <% goalList(goals.quests) %>
+      <h3>Música de hoje</h3>
+      <p class="profile-hint">Cada minuto ouvindo o King no canal de voz, com o áudio ligado, vale <%= format(goals.music.coinsPerMinute) %> King Coins.</p>
+      <div class="profile-progress"><progress max="<%= goals.music.maxMinutesPerDay %>" value="<%= goals.music.minutes %>" aria-label="Minutos de música de hoje"></progress><span><%= format(Math.min(goals.music.minutes, goals.music.maxMinutesPerDay)) %> de <%= format(goals.music.maxMinutesPerDay) %> minutos</span></div>
+      <h3>Limite do cassino</h3>
+      <div class="profile-progress"><progress max="<%= goals.casino.maxRounds %>" value="<%= goals.casino.rounds %>" aria-label="Rodadas de hoje"></progress><span><%= format(goals.casino.rounds) %> de <%= format(goals.casino.maxRounds) %> rodadas</span></div>
+      <div class="profile-progress"><progress max="<%= goals.casino.maxProfit %>" value="<%= goals.casino.profit %>" aria-label="Lucro de hoje"></progress><span><%= format(goals.casino.profit) %> de <%= format(goals.casino.maxProfit) %> de lucro</span></div>
+    </section>
+  <% } %>
+
+  <section class="profile-card">
+    <h2>Conquistas</h2>
+    <% if (profile.achievements.length) { goalList(profile.achievements); } else { %>
+      <p class="profile-hint">Resgate sua recompensa diária no Discord, com /economia daily, para começar.</p>
+    <% } %>
+  </section>
+
+  <% if (isOwner) { %>
+    <section class="profile-card">
+      <h2>Meus itens</h2>
+      <% if (!cosmetics.length) { %>
+        <p class="profile-hint">Você ainda não tem títulos, emblemas nem banners.</p>
+        <a class="btn-modern btn-modern-primary" href="/perfil/loja"><i class="fas fa-store" aria-hidden="true"></i> <span>Ver a loja</span></a>
+      <% } %>
+      <ul class="profile-list">
+        <% cosmetics.forEach((item) => { %>
+          <li>
+            <% if (item.image) { %><img class="profile-thumb" src="<%= item.image %>" alt=""><% } else if (item.kind === 'badge') { %><img class="profile-art" src="<%= badgeImage(item) %>" alt=""><% } else { %><i class="fas fa-font profile-list-icon" aria-hidden="true"></i><% } %>
+            <div><strong><%= item.name %></strong><span><%= kinds[item.kind].label %></span></div>
+            <%- include('equip', { item, number: item.itemNumber, origin: 'perfil' }) %>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+
+    <section class="profile-card">
+      <h2>Cargos comprados</h2>
+      <% if (!roles.length) { %><p class="profile-hint">Os cargos que você comprar em qualquer servidor aparecem aqui.</p><% } %>
+      <ul class="profile-list">
+        <% roles.forEach((item) => { %>
+          <li>
+            <i class="fas fa-user-tag profile-list-icon" aria-hidden="true"></i>
+            <div><strong><%= item.roleName %></strong><span><%= item.guildName %></span></div>
+            <span class="profile-side"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(item.price) %><br><%= new Date(item.createdAt).toLocaleDateString('pt-BR') %></span>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  <% } %>
+</div>

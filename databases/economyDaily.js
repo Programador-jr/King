@@ -8,10 +8,12 @@ const economyDailySchema = new mongoose.Schema({
   day: { type: String, required: true },
   dailyClaims: counter,
   casinoRounds: counter,
+  extraRounds: counter,
   casinoWins: counter,
   casinoProfit: counter,
   blackjackRounds: counter,
   songs: counter,
+  musicMinutes: counter,
   votes: counter,
   claimedQuests: { type: [String], default: [] },
   expiresAt: { type: Date, required: true }

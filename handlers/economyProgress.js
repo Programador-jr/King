@@ -33,6 +33,13 @@ const addToday = (userId, day, counters) => retryOnDuplicate(() => EconomyDaily.
   { upsert: true, returnDocument: "after" },
 ).lean());
 
+/** Rodadas extras de hoje. Passando do limite, o filtro não acha o documento e o índice único recusa outro. */
+const addExtraRounds = (userId, amount) => retryOnDuplicate(() => EconomyDaily.updateOne(
+  { userId, day: dayKey(), extraRounds: { $not: { $gt: economy.casino.maxExtraRoundsPerDay - amount } } },
+  { $inc: { extraRounds: amount }, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * DAY_MS) } },
+  { upsert: true },
+));
+
 /** Marca antes de pagar: dois eventos juntos nunca pagam a mesma missão duas vezes. */
 async function payQuests(today) {
   const paid = [];
@@ -91,6 +98,27 @@ async function recordProgress(userId, { today = {}, stats = {} } = {}) {
   return rewards;
 }
 
+/** Paga os minutos de música até o limite do dia. Os minutos além dele ainda contam para missões e conquistas. */
+async function recordMusicMinutes(userId, minutes) {
+  try {
+    const { coinsPerMinute, maxMinutesPerDay } = economy.music;
+    const today = await addToday(userId, dayKey(), { musicMinutes: minutes });
+    const paidMinutes = Math.min(today.musicMinutes, maxMinutesPerDay) - Math.min(today.musicMinutes - minutes, maxMinutesPerDay);
+    const reward = paidMinutes * coinsPerMinute;
+    await retryOnDuplicate(() => UserCoins.updateOne(
+      { userId },
+      { $inc: { coins: reward, totalEarned: reward, "stats.musicMinutes": minutes } },
+      { upsert: true },
+    ));
+    await payQuests(today);
+    await payAchievements(userId);
+    return reward;
+  } catch (error) {
+    console.error("[Economia] Falha ao pagar os minutos de música:", error?.message || error);
+    return 0;
+  }
+}
+
 const recordCasinoRound = (userId, { game, outcome, netChange = 0 }) => {
   const won = outcome === "win" ? 1 : 0;
   const isBlackjack = game === "blackjack";
@@ -104,7 +132,7 @@ const recordCasinoRound = (userId, { game, outcome, netChange = 0 }) => {
 async function getCasinoLimitReached(userId) {
   const today = await getToday(userId);
   if (!today) return null;
-  if (today.casinoRounds >= economy.casino.maxRoundsPerDay) return "rounds";
+  if (today.casinoRounds >= economy.casino.maxRoundsPerDay + (today.extraRounds || 0)) return "rounds";
   return today.casinoProfit >= economy.casino.maxProfitPerDay ? "profit" : null;
 }
 
@@ -123,6 +151,7 @@ async function announceRewards(channel, userId, rewards) {
 }
 
 module.exports = {
+  addExtraRounds,
   announceRewards,
   coins,
   dayKey,
@@ -130,5 +159,6 @@ module.exports = {
   getToday,
   questsOfDay,
   recordCasinoRound,
+  recordMusicMinutes,
   recordProgress,
 };

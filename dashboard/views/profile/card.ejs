@@ -1,0 +1,20 @@
+<%# Cartão com banner, foto, nome, saldo e posição. Usado no topo do perfil e no pódio do ranking. %>
+<% const { wallet, position, avatarSpot } = card; %>
+<<%= tag %> class="profile-head <%= style %> <%= avatarSpot ? 'is-epic' : '' %>" <% if (avatarSpot) { %>style="--avatar-x: <%= avatarSpot.x %>; --avatar-y: <%= avatarSpot.y %>; --avatar-size: <%= avatarSpot.size %>"<% } %>>
+  <img class="profile-banner" src="<%= wallet?.banner?.image || '/banners/padrao.svg' %>" alt="">
+  <div class="profile-id">
+    <img class="profile-avatar" src="<%= card.person.avatar %>" alt="">
+    <div class="profile-name">
+      <<%= heading %> class="profile-title">
+        <%= card.person.name %>
+        <% if (wallet?.badge) { %><img class="profile-badge" src="<%= badgeImage(wallet.badge) %>" alt="Emblema <%= wallet.badge.name %>" title="<%= wallet.badge.name %>"><% } %>
+      </<%= heading %>>
+      <% if (wallet?.title) { %><p><%= wallet.title.name %></p><% } %>
+    </div>
+    <div class="profile-balance">
+      <strong><i class="fas fa-coins" aria-hidden="true"></i> <%= format(wallet?.coins) %></strong>
+      <span>King Coins</span>
+    </div>
+    <% if (avatarSpot || showPlace) { %><div class="profile-place-plate"><strong><i class="fas fa-trophy" aria-hidden="true"></i> <%= position ? `${format(position)}º` : 'Sem posição' %></strong> <% if (position) { %><span>no ranking</span><% } %></div><% } %>
+  </div>
+</<%= tag %>>

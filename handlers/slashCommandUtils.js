@@ -1,5 +1,6 @@
 ﻿const Discord = require("discord.js");
 const ee = require("../botconfig/embed.json");
+const { hasCommandMemberPermission } = require("./moderationUtils");
 
 const DEFAULT_PREFIX = "!";
 
@@ -36,8 +37,8 @@ const createMessageFromInteraction = (client, interaction, commandName, args, me
 
   const realChannel = interaction.channel;
 
-  const channel = {
-    ...realChannel,
+  // Herda do canal real: copiar com spread perderia métodos como sendTyping e awaitMessages.
+  const channel = Object.assign(Object.create(realChannel ?? null), {
     send: async (payload) => {
       const options = typeof payload === "string" ? { content: payload } : { ...payload };
       options.flags = options.flags || (options.ephemeral ? 64 : 0);
@@ -50,7 +51,7 @@ const createMessageFromInteraction = (client, interaction, commandName, args, me
     bulkDelete: async (amount, filterOld) => {
       return realChannel.bulkDelete(amount, filterOld);
     }
-  };
+  });
 
   const msg = {
     id: interaction.id,
@@ -101,6 +102,19 @@ const runSlashCommand = async (client, interaction, commandName, args = [], ment
     }).catch(() => {});
   }
 
+  if (!hasCommandMemberPermission(client, interaction, command)) {
+    const answer = interaction.deferred || interaction.replied ? "followUp" : "reply";
+    return interaction[answer]({
+      embeds: [
+        new Discord.MessageEmbed()
+          .setColor(ee.wrongcolor)
+          .setTitle(`${client.allEmojis?.x || ""} Você não tem permissão para usar este comando.`.trim())
+          .setDescription(`Permissão necessária: \`${command.memberpermissions.map((name) => name.trim()).join("`, `")}\``)
+      ],
+      flags: 64
+    }).catch(() => {});
+  }
+
   const safeArgs = Array.isArray(args) ? args.filter((arg) => arg !== undefined && arg !== null) : [];
   const message = createMessageFromInteraction(client, interaction, commandName, safeArgs, mentions || buildMentions());
   const prefix = client?.settings?.get(interaction.guildId, "prefix") || client?.config?.prefix || DEFAULT_PREFIX;
@@ -118,7 +132,13 @@ const runSlashCommand = async (client, interaction, commandName, args = [], ment
   );
 };
 
+/** O Discord dá 3 segundos para responder a um slash; buscar dados e desenhar imagens pode passar disso. */
+const deferSlashReply = async ({ interaction }) => {
+  if (interaction?.deferReply && !interaction.deferred && !interaction.replied) await interaction.deferReply();
+};
+
 module.exports = {
+  deferSlashReply,
   buildMentions,
   runSlashCommand
 };

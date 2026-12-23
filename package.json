@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@discordjs/builders": "^1.14.1",
+    "@napi-rs/canvas": "^1.2.1",
     "axios": "^1.23.0",
     "connect-mongo": "^6.0.0",
     "cpu-stat": "^2.0.1",

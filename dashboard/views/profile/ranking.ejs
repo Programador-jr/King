@@ -1,0 +1,52 @@
+<%
+  const podium = rows.slice(0, 3);
+  const others = rows.slice(3);
+%>
+<nav class="profile-chips" aria-label="Alcance do ranking">
+  <a href="/perfil/ranking" <%- scope === 'global' ? 'aria-current="page"' : '' %>><i class="fas fa-globe-americas" aria-hidden="true"></i> Global</a>
+  <a href="/perfil/ranking?escopo=servidores" <%- scope === 'servidores' ? 'aria-current="page"' : '' %>><i class="fas fa-server" aria-hidden="true"></i> Servidores</a>
+</nav>
+
+<% if (scope === 'servidores' && guild) { %>
+  <form method="GET" action="/perfil/ranking" class="profile-filter">
+    <input type="hidden" name="escopo" value="servidores">
+    <label for="servidor">Servidor</label>
+    <select id="servidor" name="servidor" class="form-select" onchange="this.form.submit()">
+      <% guilds.forEach((item) => { %><option value="<%= item.id %>" <%= item.id === guild.id ? 'selected' : '' %>><%= item.name %></option><% }) %>
+    </select>
+  </form>
+<% } %>
+
+<% if (scope === 'servidores' && !guild) { %>
+  <section class="profile-card"><h2>Nenhum servidor em comum</h2><p class="profile-hint">Entre em um servidor que usa o King para ver o ranking dele.</p></section>
+<% } else { %>
+  <section class="profile-section">
+    <h2><%= guild ? `Ranking de ${guild.name}` : 'Ranking global' %></h2>
+    <p class="profile-hint"><%= me ? `Você está em ${format(me.position)}º lugar, com ${format(me.coins)} King Coins.` : 'Você ainda não tem King Coins. Comece com /economia daily no Discord.' %></p>
+
+    <ol class="profile-podium">
+      <% podium.forEach((row) => { %>
+        <li class="<%= row.wallet.userId === user.id ? 'is-me' : '' %>">
+          <a href="/perfil/u/<%= row.wallet.userId %>"><%- include('card', { card: row, tag: 'div', heading: 'h3', style: '', showPlace: true }) %></a>
+        </li>
+      <% }) %>
+    </ol>
+
+    <ol class="profile-ranking" start="4">
+      <% others.forEach((row) => { const { wallet } = row; %>
+        <li class="<%= wallet.userId === user.id ? 'is-me' : '' %> <%= row.avatarSpot ? 'is-frame' : '' %>">
+          <a href="/perfil/u/<%= wallet.userId %>">
+            <img class="profile-strip" src="<%= wallet.banner?.image || '/banners/padrao.svg' %>" alt="" loading="lazy">
+            <span class="profile-place"><%= row.position %></span>
+            <img class="profile-face" src="<%= row.person.avatar %>" alt="" loading="lazy">
+            <span class="profile-person">
+              <strong><%= row.person.name %><% if (wallet.badge) { %> <img class="profile-badge" src="<%= badgeImage(wallet.badge) %>" alt="Emblema <%= wallet.badge.name %>" title="<%= wallet.badge.name %>"><% } %></strong>
+              <% if (wallet.title) { %><small><%= wallet.title.name %></small><% } %>
+            </span>
+            <span class="profile-price"><i class="fas fa-coins" aria-hidden="true"></i> <%= format(wallet.coins) %></span>
+          </a>
+        </li>
+      <% }) %>
+    </ol>
+  </section>
+<% } %>

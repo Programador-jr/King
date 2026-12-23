@@ -19,8 +19,7 @@ module.exports = {
  								.addField("Latência da API", `\`${Math.round(client.ws.ping)}ms\``, true)
 								.addField("latência do Usuário", `\`${end - start}ms\``, true)
 								.setFooter(ee.footertext, ee.footericon);
-            message.channel.send({ embeds: [embed]})
-            m.delete()
+            return m.edit({ content: "", embeds: [embed] });
         })
     }
 };

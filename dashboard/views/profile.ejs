@@ -1,0 +1,48 @@
+<%
+  const { wallet } = profile;
+  const coins = wallet?.coins || 0;
+  const title = page === 'shop' ? 'Loja' : page === 'ranking' ? 'Ranking' : person.name;
+  const tab = (id, href, icon, label) => ({ id, href, icon, label });
+  const tabs = [
+    tab('overview', '/perfil', 'fa-user', 'Perfil'),
+    tab('shop', '/perfil/loja', 'fa-store', 'Loja'),
+    tab('ranking', '/perfil/ranking', 'fa-trophy', 'Ranking'),
+  ];
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/index.css">
+    <title><%= title %> | <%= bot.username %></title>
+    <link rel="stylesheet" href="/panel-refresh.css">
+    <link rel="stylesheet" href="/profile.css">
+  </head>
+  <body>
+    <%- include('header'); -%>
+
+    <main class="dashboard-page profile-page">
+      <%- include('profile/card', { card: { person, wallet, position: profile.position, avatarSpot }, tag: 'header', heading: 'h1', style: page === 'overview' ? '' : 'is-compact', showPlace: false }) %>
+
+      <div class="profile-bar">
+        <nav class="profile-tabs" aria-label="Seções do perfil">
+          <% tabs.forEach(({ id, href, icon, label }) => { %>
+            <a href="<%= href %>" <%- isOwner && id === page ? 'aria-current="page"' : '' %>><i class="fas <%= icon %>" aria-hidden="true"></i> <%= isOwner || id !== 'overview' ? label : 'Meu perfil' %></a>
+          <% }) %>
+        </nav>
+        <% if (isOwner) { %>
+          <button type="button" class="btn-modern btn-modern-secondary" onclick="openLogoutModal()"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span>Sair</span></button>
+        <% } %>
+      </div>
+
+      <%- include(`profile/${page}`, { coins }) %>
+    </main>
+
+    <%- include('footer'); -%>
+  </body>
+</html>

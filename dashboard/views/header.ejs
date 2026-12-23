@@ -108,7 +108,7 @@
               : `https://cdn.discordapp.com/embed/avatars/${Number(user.discriminator || 0) % 5}.png`;
           %>
             <div class="user-avatar-container">
-              <img src="<%= avatarUrl %>" alt="avatar" class="user-avatar" title="<%= user.username %>" onclick="openProfileModal()" style="cursor: pointer;">
+              <a href="/perfil" title="Ver meu perfil" aria-label="Ver meu perfil"><img src="<%= avatarUrl %>" alt="" class="user-avatar"></a>
             </div>
           <% } else { %>
             <button
@@ -124,33 +124,7 @@
   </nav>
 </div>
 
-<!-- Modal de Perfil do Usuário -->
 <% if (user && user.id) { %>
-<div id="profileModal" class="logout-modal">
-  <div class="logout-modal-overlay" onclick="closeProfileModal()"></div>
-  <div class="logout-modal-content">
-    <div class="logout-modal-header">
-      <img src="<%= avatarUrl %>" alt="avatar" class="logout-modal-avatar">
-      <div class="logout-modal-user-info">
-        <h3><%= user.username %></h3>
-        <p>ID: <%= user.id %></p>
-      </div>
-      <button class="logout-modal-close" onclick="closeProfileModal()" aria-label="Fechar">
-        <i class="fas fa-times"></i>
-      </button>
-    </div>
-    <div class="logout-modal-body">
-      <p>Bem-vindo ao dashboard!</p>
-    </div>
-    <div class="logout-modal-footer">
-      <button class="btn btn-success" onclick="closeProfileModal()">Fechar</button>
-      <button class="btn btn-danger" onclick="openLogoutModal()">
-        <i class="fas fa-sign-out-alt"></i> Sair
-      </button>
-    </div>
-  </div>
-</div>
-
 <!-- Modal de Confirmação de Logout -->
 <div id="logoutModal" class="logout-modal">
   <div class="logout-modal-overlay" onclick="closeLogoutModal()"></div>
@@ -170,7 +144,7 @@
       <p>Tem certeza que deseja sair do dashboard?</p>
     </div>
     <div class="logout-modal-footer">
-      <button class="btn btn-success" onclick="backToProfile()">Cancelar</button>
+      <button class="btn btn-success" onclick="closeLogoutModal()">Cancelar</button>
       <form method="POST" action="/logout" style="display:inline;">
         <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <button class="btn btn-danger" type="submit">
@@ -268,9 +242,9 @@
       const urlParams = new URLSearchParams(window.location.search);
       const alertSystem = window.alertSystem || new AlertSystem();
       const errorParam = urlParams.get('error');
-      if (errorParam) alertSystem.error('Erro!', decodeURIComponent(errorParam));
+      if (errorParam) alertSystem.error('Erro!', errorParam);
       const successParam = urlParams.get('success');
-      if (successParam) alertSystem.success('Sucesso!', decodeURIComponent(successParam));
+      if (successParam) alertSystem.success('Sucesso!', successParam);
 
       const backToTopBtn = document.querySelector('.back-to-top') || document.createElement('button');
       if (!backToTopBtn.parentElement) {
@@ -366,35 +340,8 @@
   })();
 
   // Funções dos Modais
-  function openProfileModal() {
-    const modal = document.getElementById('profileModal');
-    if (modal) {
-      modal.classList.add('show');
-      document.body.style.overflow = 'hidden';
-      
-      const closeBtn = modal.querySelector('.btn-secondary');
-      if (closeBtn) {
-        setTimeout(() => closeBtn.focus(), 100);
-      }
-    }
-  }
-
-  function closeProfileModal() {
-    const modal = document.getElementById('profileModal');
-    if (modal) {
-      modal.classList.remove('show');
-      document.body.style.overflow = '';
-    }
-  }
-
   function openLogoutModal() {
-    const profileModal = document.getElementById('profileModal');
     const logoutModal = document.getElementById('logoutModal');
-    
-    if (profileModal) {
-      profileModal.classList.remove('show');
-    }
-    
     if (logoutModal) {
       logoutModal.classList.add('show');
       
@@ -413,52 +360,13 @@
     }
   }
 
-  function backToProfile() {
-    const logoutModal = document.getElementById('logoutModal');
-    const profileModal = document.getElementById('profileModal');
-    
-    if (logoutModal) {
-      logoutModal.classList.remove('show');
-    }
-    
-    if (profileModal) {
-      profileModal.classList.add('show');
-      
-      const closeBtn = profileModal.querySelector('.btn-secondary');
-      if (closeBtn) {
-        setTimeout(() => closeBtn.focus(), 100);
-      }
-    }
-  }
-
   // Fechar modal com ESC
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       const logoutModal = document.getElementById('logoutModal');
-      const profileModal = document.getElementById('profileModal');
-      
-      if (logoutModal && logoutModal.classList.contains('show')) {
-        closeLogoutModal();
-        setTimeout(openProfileModal, 300);
-      } else if (profileModal && profileModal.classList.contains('show')) {
-        closeProfileModal();
-      }
+      if (logoutModal && logoutModal.classList.contains('show')) closeLogoutModal();
     }
   });
 
-  // Prevenir clique dentro do modal de fechar o modal
-  document.addEventListener('click', (e) => {
-    const logoutModal = document.getElementById('logoutModal');
-    const profileModal = document.getElementById('profileModal');
-    
-    [logoutModal, profileModal].forEach(modal => {
-      if (modal && modal.classList.contains('show')) {
-        const modalContent = modal.querySelector('.logout-modal-content');
-        if (modalContent && modalContent.contains(e.target)) {
-          e.stopPropagation();
-        }
-      }
-    });
-  });
 </script>
 <script src="/security.js" defer data-csrf-token="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>"></script>

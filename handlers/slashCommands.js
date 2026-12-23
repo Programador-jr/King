@@ -3,10 +3,19 @@ const { SlashCommandBuilder } = require('@discordjs/builders');
 const config = require("../botconfig/config.json");
 const dirSetup = [{
 			"Folder": "Info", "CmdName": "info",
-			"CmdDescription": "Grant specific Information about something!"
+			"CmdDescription": "Informacoes sobre o bot e os comandos"
 	},{
-			"Folder": "Settings", "CmdName": "settings",
-			"CmdDescription": "Adjust the Settings of the Bot!"
+			"Folder": "Configuracoes", "CmdName": "configuracoes",
+			"CmdDescription": "Configuracoes do bot neste servidor"
+	},{
+			"Folder": "Diversao", "CmdName": "diversao",
+			"CmdDescription": "Comandos de diversao"
+	},{
+			"Folder": "Jogos", "CmdName": "jogos",
+			"CmdDescription": "Jogos rapidos no chat"
+	},{
+			"Folder": "Ticket", "CmdName": "ticket",
+			"CmdDescription": "Atendimento por tickets"
 	},{
 			"Folder": "Music", "CmdName": "music",
 			"CmdDescription": "Playing/Queuing Music"

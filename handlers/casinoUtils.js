@@ -369,12 +369,11 @@ function createCooldownEmbed(user, remainingMs) {
 async function getDailyLimitEmbed(user) {
   const reached = await getCasinoLimitReached(user.id);
   if (!reached) return null;
-  const { maxRoundsPerDay, maxProfitPerDay } = economy.casino;
   return buildCasinoEmbed(user, ee.wrongcolor)
     .setTitle(`${emojis.x} Limite diário do cassino`)
     .setDescription(`${reached === "rounds"
-      ? `Você já jogou as **${maxRoundsPerDay}** rodadas de hoje.`
-      : `Você já lucrou ${formatAmount(maxProfitPerDay)} ou mais hoje.`} Volte depois da meia-noite, no horário de Brasília.`);
+      ? "Você já jogou todas as suas rodadas de hoje."
+      : `Você já lucrou ${formatAmount(economy.casino.maxProfitPerDay)} ou mais hoje.`} Volte depois da meia-noite, no horário de Brasília.`);
 }
 
 function createSessionBusyEmbed(user, session) {

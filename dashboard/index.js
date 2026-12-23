@@ -17,7 +17,7 @@ const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser
 const { checkApiAuth, createAccessControl } = require("./accessControl");
 const { createOAuthCallback } = require("./oauthCallback");
 
-const ROUTES = ["auth", "public", "dev", "guilds", "music", "tickets", "ticketPanels", "automod", "shop", "topgg"];
+const ROUTES = ["auth", "public", "dev", "guilds", "music", "tickets", "ticketPanels", "automod", "shop", "profile", "topgg"];
 
 /**
  *  STARTING THE WEBSITE
