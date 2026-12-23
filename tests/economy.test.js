@@ -10,12 +10,13 @@ const CasinoHistory = require("../databases/casinoHistory");
 const UserCoins = require("../databases/kingcoin");
 const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { calculateMultiplier } = require("../commands/Cassino/minas");
-const { endCasinoSession, registerCasinoSession } = require("../handlers/casinoUtils");
+const { endCasinoSession, parseBet, registerCasinoSession } = require("../handlers/casinoUtils");
 const { badgeEmoji, badgeImage, syncBadgeEmojis, BADGE_ICONS } = require("../handlers/badges");
 const { getAvatarSpot } = require("../handlers/banners");
 const { dayKey, getCasinoLimitReached, questsOfDay, recordMusicMinutes } = require("../handlers/economyProgress");
 const { SECTIONS, deliverGlobal, groupByRarity, parseKind, rarityOf } = require("../handlers/globalShop");
 const { listListeners } = require("../handlers/musicRewards");
+const { formatNumber, parseWhole } = require("../handlers/numbers");
 const { getDailyGoals, getGameStats } = require("../handlers/profile");
 const { renderProfileCard, renderRanking } = require("../handlers/profileCard");
 const { buyItem, createItem, itemCode, parseGlobalItem, parseItem, parseItemCode } = require("../handlers/shop");
@@ -231,6 +232,18 @@ test("os cartões são desenhados com e sem carteira, moldura e emblema", async 
   // Uma imagem externa fora do ar não derruba o ranking.
   const broken = { ...wallet, banner: { image: "https://example.com/a.png" } };
   assert.ok(isWebp(await renderRanking({ title: "Ranking", subtitle: "1", rows: [{ name: "Rei", avatar, wallet, position: 1 }, { name: "Rei", avatar, wallet: broken, position: 2, isMe: true }] })));
+});
+
+test("5.000 vale cinco mil, e valores ambíguos são recusados", () => {
+  assert.equal(formatNumber(5000), "5.000");
+  for (const text of ["5000", "5.000", "5,000", " 5.000 "]) assert.equal(parseWhole(text), 5000, text);
+  assert.equal(parseWhole("1.250.000"), 1250000);
+  assert.equal(parseWhole("0"), 0);
+  for (const text of ["", null, undefined, "5.00", "5,50", "1.5", "50.00.000", "1.000,000", "0.500", "-5", "1e3", "99999999999999999999"]) assert.ok(Number.isNaN(parseWhole(text)), String(text));
+  assert.equal(parseBet("5.000", 100), 5000);
+  assert.equal(parseBet("tudo", 750), 750);
+  assert.equal(parseBet("0"), null);
+  assert.equal(parseItem(createMember().guild, createMember(), { name: "VIP", roleId: "vip", price: "5.000", stock: "1.000" }).item.price, 5000);
 });
 
 test("os jogos mais jogados juntam o cassino e os jogos sem aposta", async (t) => {

@@ -84,7 +84,7 @@ module.exports = {
       .setAuthor(`${message.author.tag}`, message.author.displayAvatarURL({ dynamic: true, size: 2048 }))
       .setTitle(`Recompensa Diária!`)
       .setDescription(`Você recebeu **${DAILY_AMOUNT}** ${emojis.King_Coin}!`)
-      .addField("Novo Saldo", `**${newBalance.toLocaleString()}** ${emojis.King_Coin}`, true)
+      .addField("Novo Saldo", `**${newBalance.toLocaleString("pt-BR")}** ${emojis.King_Coin}`, true)
       .addField("Sequência", `**${streak}** ${streak === 1 ? "dia" : "dias"}`, true)
       .setFooter(ee.footertext, ee.footericon);
 

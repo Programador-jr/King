@@ -12,7 +12,7 @@
     </div>
     <div>
       <label class="form-label" for="<%= id %>-price">Preço em King Coins</label>
-      <input class="form-control modern-input" id="<%= id %>-price" name="price" type="number" min="1" max="1000000000" step="1" required value="<%= item?.price || '' %>">
+      <input class="form-control modern-input" id="<%= id %>-price" name="price" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="1000000000" required value="<%= item?.price?.toLocaleString('pt-BR') || '' %>">
     </div>
     <% if (isGlobal) { %>
       <div>
@@ -71,7 +71,7 @@
     <% } %>
     <div>
       <label class="form-label" for="<%= id %>-stock">Estoque (vazio = sem limite)</label>
-      <input class="form-control modern-input" id="<%= id %>-stock" name="stock" type="number" min="0" max="1000000" step="1" value="<%= item?.stock ?? '' %>">
+      <input class="form-control modern-input" id="<%= id %>-stock" name="stock" type="text" inputmode="numeric" autocomplete="off" data-number data-min="0" data-max="1000000" value="<%= item?.stock?.toLocaleString('pt-BR') ?? '' %>">
     </div>
     <div class="shop-wide">
       <label class="form-label" for="<%= id %>-description">Descrição (opcional)</label>
@@ -143,7 +143,7 @@
                     <span><i class="fas fa-user-tag" aria-hidden="true"></i> <%= item.roleName %></span>
                     <span><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> <%= item.sellerName %></span>
                   <% } %>
-                  <% if (item.stock !== null) { %><span><i class="fas fa-box" aria-hidden="true"></i> <%= item.stock > 0 ? `restam ${item.stock}` : 'esgotado' %></span><% } %>
+                  <% if (item.stock !== null) { %><span><i class="fas fa-box" aria-hidden="true"></i> <%= item.stock > 0 ? `restam ${item.stock.toLocaleString('pt-BR')}` : 'esgotado' %></span><% } %>
                   <span class="shop-edit"><i class="fas fa-pen" aria-hidden="true"></i> Editar</span>
                 </summary>
                 <% if (item.problem) { %>

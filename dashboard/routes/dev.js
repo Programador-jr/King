@@ -4,6 +4,7 @@ const BotConfig = require("../../botconfig/config.json");
 const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
+const { formatNumber, parseWhole } = require("../../handlers/numbers");
 const { isDeveloper, applyBotBan, revokeBotBan, addKingCoins, removeKingCoins } = require("../../handlers/devUtils");
 const BotBan = require("../../databases/botBan");
 const UserCoins = require("../../databases/kingcoin");
@@ -194,7 +195,7 @@ module.exports = ({
       const targetId = String(req.body.targetId || "").trim();
       const reason = String(req.body.reason || "").trim() || "Sem motivo informado.";
       const duration = String(req.body.duration || "").trim() || undefined;
-      const amount = parseInt(req.body.amount, 10);
+      const amount = parseWhole(req.body.amount);
 
       if (!targetId) {
         return res.redirect("/dev?error=" + encodeURIComponent("Informe um ID de usuario valido."));
@@ -220,7 +221,7 @@ module.exports = ({
 
         if (action === "addkc") {
           await addKingCoins({ client, targetId, amount, executorId: req.user.id });
-          return res.redirect("/dev?success=" + encodeURIComponent(`Adicionadas ${amount} KC ao usuario ${targetId}.`));
+          return res.redirect("/dev?success=" + encodeURIComponent(`Adicionadas ${formatNumber(amount)} KC ao usuario ${targetId}.`));
         }
 
         if (action === "removekc") {
@@ -228,7 +229,7 @@ module.exports = ({
           if (!result.ok) {
             return res.redirect("/dev?error=" + encodeURIComponent("O usuario nao possui KC suficiente para essa remocao."));
           }
-          return res.redirect("/dev?success=" + encodeURIComponent(`Removidas ${amount} KC do usuario ${targetId}.`));
+          return res.redirect("/dev?success=" + encodeURIComponent(`Removidas ${formatNumber(amount)} KC do usuario ${targetId}.`));
         }
 
         return res.redirect("/dev?error=" + encodeURIComponent("Acao de desenvolvedor invalida."));

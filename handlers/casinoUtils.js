@@ -3,6 +3,7 @@ const ee = require("../botconfig/embed.json");
 const emojis = require("../botconfig/emojis.json");
 const UserCoins = require("../databases/kingcoin");
 const CasinoHistory = require("../databases/casinoHistory");
+const { formatNumber, parseWhole } = require("./numbers");
 const economy = require("../botconfig/economy.json");
 const { announceRewards, getCasinoLimitReached, recordCasinoRound } = require("./economyProgress");
 
@@ -30,7 +31,7 @@ function normalizeText(value) {
 }
 
 function formatAmount(amount) {
-  return `**${Number(amount || 0).toLocaleString()}** ${emojis.King_Coin}`;
+  return `**${formatNumber(amount)}** ${emojis.King_Coin}`;
 }
 
 function getCustomEmojiImageUrl(emoji, size = 96) {
@@ -139,11 +140,8 @@ function parseBet(value, balance = 0) {
   const raw = normalizeText(value);
   if (!raw) return null;
   if (["all", "max", "tudo"].includes(raw)) return balance;
-  if (!/^\d+$/.test(raw)) return null;
-
-  const amount = parseInt(raw, 10);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return amount;
+  const amount = parseWhole(raw);
+  return amount > 0 ? amount : null;
 }
 
 async function getUserData(userId) {

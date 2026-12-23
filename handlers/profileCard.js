@@ -3,6 +3,7 @@ const path = require("node:path");
 const { GlobalFonts, createCanvas, loadImage } = require("@napi-rs/canvas");
 const { badgeImage } = require("./badges");
 const { DEFAULT_BANNER, getAvatarSpot } = require("./banners");
+const { formatNumber } = require("./numbers");
 
 const PUBLIC_DIR = path.join(__dirname, "../dashboard/public");
 const FONT_DIR = path.join(__dirname, "../assets/fonts");
@@ -18,7 +19,6 @@ const IMAGE_TIMEOUT_MS = 5000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const COLORS = { surface: "#121a24", text: "#ffffff", muted: "#b9c6d6", accent: "#35d7e6", gold: "#e6bf62" };
 
-const formatNumber = (value) => Number(value || 0).toLocaleString("pt-BR");
 const localImages = new Map();
 
 async function fetchImage(url) {

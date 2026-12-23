@@ -13,7 +13,7 @@ const MAX_OPTIONS = 25;
 const ACTIVE_MS = 3 * 60 * 1000;
 const FOOTER = { text: "Compre com /economia comprar e o código do item, como 3 ou G3. As artes dos banners estão no painel.", iconURL: ee.footericon };
 
-const stockText = ({ stock }) => (stock === null ? "" : ` (${stock > 0 ? `restam ${stock}` : "esgotado"})`);
+const stockText = ({ stock }) => (stock === null ? "" : ` (${stock > 0 ? `restam ${stock.toLocaleString("pt-BR")}` : "esgotado"})`);
 
 const itemLine = (item) => {
   const icon = item.kind === "badge" ? `${badgeEmoji(item)} ` : "";

@@ -5,6 +5,7 @@ const { ShopItem, ShopPurchase } = require("../databases/shop");
 const { getActiveCasinoSession } = require("./casinoUtils");
 const { coins } = require("./economyProgress");
 const { GLOBAL_SHOP, deliverGlobal, findGlobalProblem, parseKind } = require("./globalShop");
+const { parseWhole } = require("./numbers");
 const { payCoins, refundCoins, spendCoins } = require("./wallet");
 
 /** Só para os cargos de cada servidor: a loja global não tem limite. */
@@ -35,16 +36,14 @@ function findRoleProblem(guild, roleId, seller = null) {
   return null;
 }
 
-const integer = (value) => (/^\d{1,12}$/.test(String(value ?? "").trim()) ? Number(value) : NaN);
-
 /** Campos comuns às duas lojas. Devolve { item } ou { error }. */
 function parseBasics(body) {
   const name = String(body.name || "").trim().slice(0, 50);
   if (!name) return { error: "Informe o nome do item." };
-  const price = integer(body.price);
+  const price = parseWhole(body.price);
   if (!(price >= 1 && price <= MAX_PRICE)) return { error: "O preço precisa ser um número inteiro entre 1 e 1 bilhão." };
   const hasStock = String(body.stock ?? "").trim() !== "";
-  const stock = hasStock ? integer(body.stock) : null;
+  const stock = hasStock ? parseWhole(body.stock) : null;
   if (hasStock && !(stock <= MAX_STOCK)) return { error: "O estoque precisa ser um número inteiro de até 1 milhão, ou ficar vazio." };
   return { item: { name, description: String(body.description || "").trim().slice(0, 200), price, stock } };
 }
