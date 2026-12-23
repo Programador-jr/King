@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const os = require("node:os");
 const { afterEach, beforeEach, test } = require("node:test");
 const {
+  getDashboardAddresses,
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
   getLocalNetworkIp,
@@ -43,6 +44,15 @@ test("auto acompanha a troca de rede sem reiniciar", (t) => {
   assert.equal(isDashboardCallbackAuto(), true);
   address = "";
   assert.equal(getDashboardBaseUrl(), "http://127.0.0.1:5000");
+});
+
+test("o log lista os enderecos com IP e porta, sem repetir", (t) => {
+  t.mock.method(os, "networkInterfaces", () => ({ Ethernet: [ipv4("192.168.1.7")] }));
+  const list = () => getDashboardAddresses().map(({ address }) => address);
+  Object.assign(process.env, { DASHBOARD_DOMAIN: "auto", DASHBOARD_PORT: "5000" });
+  assert.deepEqual(list(), ["http://localhost:5000", "http://192.168.1.7:5000"]);
+  process.env.DASHBOARD_DOMAIN = "https://painel.example";
+  assert.deepEqual(list(), ["http://localhost:5000", "http://192.168.1.7:5000", "https://painel.example"]);
 });
 
 test("um endereco fixo continua valendo", () => {

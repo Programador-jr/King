@@ -32,6 +32,7 @@ const {
   getDashboardPort,
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
+  getDashboardAddresses,
   isDashboardCallbackAuto,
 } = require("../handlers/dashboardConfig");
 const { createDashboardAudit, presentAuditEntries } = require("./auditLog");
@@ -2416,8 +2417,10 @@ module.exports = client => {
     //START THE WEBSITE ON THE DEFAULT PORT (80)
     const http = require(`http`).createServer(app);
     http.listen(httpPort, () => {
-        console.log(`[${websiteInfo.domain}]: HTTP-Website running on ${httpPort} port.`)
-        console.log(`[dashboard] OAuth callback: ${resolvedCallback}`)
+        console.log("[dashboard] Painel no ar. Acesse em:");
+        for (const { label, address } of getDashboardAddresses(settings)) {
+          console.log(`[dashboard]   ${label}: ${address}`);
+        }
     });
     return http;
 }

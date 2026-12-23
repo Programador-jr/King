@@ -59,14 +59,16 @@ const getDashboardPort = (settings = dashboardSettings) => {
   return toPort(envPort || settingsPort, 5000);
 };
 
+const toHttpAddress = (host, settings) => {
+  const port = getDashboardPort(settings);
+  return `http://${host}${port === 80 ? "" : `:${port}`}`;
+};
+
 const getDashboardBaseUrl = (settings = dashboardSettings) => {
   const envDomain = readFirstEnv(DOMAIN_KEYS);
   const settingsDomain = trim(settings?.website?.domain);
   const raw = envDomain || settingsDomain;
-  if (isAuto(raw)) {
-    const port = getDashboardPort(settings);
-    return `http://${getLocalNetworkIp() || "127.0.0.1"}${port === 80 ? "" : `:${port}`}`;
-  }
+  if (isAuto(raw)) return toHttpAddress(getLocalNetworkIp() || "127.0.0.1", settings);
   if (isPlaceholder(raw)) return "";
   const fallbackProtocol = trim(process.env.DASHBOARD_PROTOCOL) || "http";
   return ensureProtocol(raw, fallbackProtocol);
@@ -94,6 +96,17 @@ const getDashboardCallbackUrl = (settings = dashboardSettings) => {
   return `${base}/callback`;
 };
 
+/** Enderecos para mostrar no log quando o painel sobe. */
+const getDashboardAddresses = (settings = dashboardSettings) => {
+  const networkIp = getLocalNetworkIp();
+  const addresses = [
+    { label: "Neste computador", address: toHttpAddress("localhost", settings) },
+    networkIp && { label: "Outros aparelhos da rede", address: toHttpAddress(networkIp, settings) },
+    { label: "Endereço configurado", address: getDashboardBaseUrl(settings) },
+  ].filter((entry) => entry && entry.address);
+  return addresses.filter((entry, index) => addresses.findIndex(({ address }) => address === entry.address) === index);
+};
+
 const getDashboardSupportUrl = (settings = dashboardSettings) => {
   const explicitSupport = readFirstEnv(["DASHBOARD_SUPPORT_URL"]) || trim(settings?.website?.support);
   if (!explicitSupport) return "";
@@ -102,6 +115,7 @@ const getDashboardSupportUrl = (settings = dashboardSettings) => {
 
 module.exports = {
   getDashboardPort,
+  getDashboardAddresses,
   getDashboardBaseUrl,
   getDashboardCallbackUrl,
   getDashboardSupportUrl,
