@@ -821,3 +821,14 @@ body.theme-discord .theme-switch-thumb .theme-icon-bolt {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* King Coin: em todo o painel, o icone de moedas do Font Awesome vira a moeda com a coroa,
+   igual a de drawCoin() em handlers/profileCard.js. */
+.fas.fa-coins::before {
+  content: "";
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  background: url("/images/king-coin.svg") center / contain no-repeat;
+}

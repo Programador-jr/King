@@ -20,7 +20,7 @@ module.exports = ({ client, dashboardSecurity }) => {
           .setImage("https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/Happy_So_Excited.gif")
           .setColor(0x00BFFF)
           .setTitle("Obrigado por votar! <a:1220364218398806106:1499561912051171449>")
-          .setDescription(`Você recebeu <:KC_20260417_123851_0000:1494754428572667944> **${result.reward}** King Coins como recompensa!\n\nObrigado pelo seu apoio!`)
+          .setDescription(`Você recebeu <:king_coin:1585152397959888976> **${result.reward}** King Coins como recompensa!\n\nObrigado pelo seu apoio!`)
           .setFooter({ text: "King Bot" });
         await discordUser.send({ embeds: [dmEmbed] }).catch((dmError) => {
           console.log(`[TopGG] Erro ao enviar DM para ${result.userId}: ${dmError.message}`);
