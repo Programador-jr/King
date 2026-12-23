@@ -62,6 +62,27 @@ const guildSettingsSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  appealsEnabled: {
+    type: Boolean,
+    default: false
+  },
+  welcomeEnabled: {
+    type: Boolean,
+    default: false
+  },
+  welcomeChannelId: {
+    type: String,
+    default: null
+  },
+  welcomeTitle: {
+    type: String
+  },
+  welcomeMessage: {
+    type: String
+  },
+  welcomeColor: {
+    type: String
+  },
   ticketCategory: {
     type: String,
     default: null

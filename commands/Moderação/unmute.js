@@ -7,6 +7,7 @@ const {
   checkHierarchy,
   sendModerationLog
 } = require("../../handlers/moderationUtils");
+const { revokeQuietly } = require("../../handlers/punishments");
 
 module.exports = {
   name: "unmute",
@@ -72,6 +73,7 @@ module.exports = {
 
     try {
       await targetMember.timeout(null, reason);
+      await revokeQuietly(message.guild.id, { userId: targetMember.id, type: "mute" }, message.author.tag);
 
       await message.reply({
         embeds: [

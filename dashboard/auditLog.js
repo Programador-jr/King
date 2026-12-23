@@ -175,6 +175,8 @@ const FIELD_LABELS = {
   prefix: "Prefixo", defaultvolume: "Volume padrão", defaultautoplay: "Autoplay padrão", stay247: "Modo 24/7", defaultfilters: "Filtros padrão",
   djroles: "Cargos de DJ", botchannel: "Canais do bot", musicChannels: "Canais de música", mixDefault: "Mix padrão",
   confessionChannel: "Canal de confissões", moderationRoles: "Cargos de moderação", moderationLogEnabled: "Log de moderação",
+  appealsEnabled: "Apelações", welcomeEnabled: "Boas-vindas", welcomeChannelId: "Canal de boas-vindas",
+  welcomeTitle: "Título das boas-vindas", welcomeMessage: "Mensagem de boas-vindas", welcomeColor: "Cor das boas-vindas",
   moderationLogType: "Tipo do log de moderação", moderationLogChannelId: "Canal do log de moderação",
   moderationLogWebhook: "Webhook do log de moderação", ticketRoles: "Cargos de suporte", ticketWelcomeEmbed: "Embed de abertura",
   ticketCloseEmbed: "Embed de fechamento", automodEnabled: "Auto-Mod ativo", action: "Ação", targetId: "Usuário", amount: "Quantia",

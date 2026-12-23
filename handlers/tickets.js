@@ -1,4 +1,5 @@
 const { parsePanelButtonCustomId } = require("./ticketPanelIdentity");
+const { createTranscript } = require("./ticketTranscript");
 
 class TicketHandler {
     constructor(client) {
@@ -184,7 +185,7 @@ class TicketHandler {
         return next;
     }
 
-    async createTicket(guildId, userId, reason = "Sem motivo especificado", userTag = "Unknown") {
+    async createTicket(guildId, userId, reason = "Sem motivo especificado", userTag = "Unknown", extra = {}) {
         const guild = this.client.guilds.cache.get(guildId);
         if (!guild) return null;
         return this._withGuildLock(guildId, async () => {
@@ -239,6 +240,7 @@ class TicketHandler {
                 transcript: [],
                 categoryId: null,
                 panelId: null,
+                ...extra,
             };
             const ticketRecords = { ...db.data, [`ticket-${ticketNumber}`]: ticketData };
             await this._saveTicketsDb(guildId, {
@@ -259,7 +261,7 @@ class TicketHandler {
         });
     }
 
-    async createTicketChannel(guild, ticketData, categoryId, panelId = null) {
+    async createTicketChannel(guild, ticketData, categoryId, panelId = null, extraRoles = []) {
         return this._withGuildLock(guild.id, async () => {
             const ticketNumber = Number(ticketData?.ticketNumber);
             const key = `ticket-${ticketNumber}`;
@@ -268,11 +270,17 @@ class TicketHandler {
             if (!reservation || reservation.status !== "creating" || reservation.channelId) {
                 throw new Error(`Ticket #${ticketNumber} não possui uma reserva válida.`);
             }
-            const supportRoles = this.client.settings.get(guild.id, "ticketRoles") || [];
+            const supportRoles = [...new Set([
+                ...(this.client.settings.get(guild.id, "ticketRoles") || []),
+                // Um cargo apagado do servidor faria o Discord recusar o canal inteiro.
+                ...extraRoles.filter((roleId) => guild.roles.cache.has(roleId)),
+            ])];
             const permissionOverwrites = [
                 { id: guild.roles.everyone, deny: ["ViewChannel"] },
-                { id: this.client.user.id, allow: ["ViewChannel", "SendMessages", "ManageMessages", "EmbedLinks"] },
-                { id: reservation.userId, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory"] },
+                { id: this.client.user.id, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "ManageMessages", "EmbedLinks"] },
+                ...(reservation.ownerOutsideGuild
+                    ? []
+                    : [{ id: reservation.userId, allow: ["ViewChannel", "SendMessages", "ReadMessageHistory"] }]),
                 ...supportRoles.map((roleId) => ({
                     id: roleId,
                     allow: ["ViewChannel", "SendMessages", "ReadMessageHistory"],
@@ -350,7 +358,7 @@ class TicketHandler {
             try {
                 if (channel) {
                     await channel.setName(`closed-${ticketNumber}`);
-                    await channel.permissionOverwrites.edit(previous.userId, {
+                    if (!previous.ownerOutsideGuild) await channel.permissionOverwrites.edit(previous.userId, {
                         ViewChannel: false,
                         SendMessages: false,
                     });
@@ -370,7 +378,7 @@ class TicketHandler {
             } catch (error) {
                 if (channel) {
                     await channel.setName(priorName).catch(() => {});
-                    await channel.permissionOverwrites.edit(previous.userId, {
+                    if (!previous.ownerOutsideGuild) await channel.permissionOverwrites.edit(previous.userId, {
                         ViewChannel: true, SendMessages: true, ReadMessageHistory: true,
                     }).catch(() => {});
                 }
@@ -391,7 +399,7 @@ class TicketHandler {
             try {
                 if (channel) {
                     await channel.setName(`ticket-${ticketNumber}`);
-                    await channel.permissionOverwrites.edit(previous.userId, {
+                    if (!previous.ownerOutsideGuild) await channel.permissionOverwrites.edit(previous.userId, {
                         ViewChannel: true,
                         SendMessages: true,
                         ReadMessageHistory: true,
@@ -409,7 +417,7 @@ class TicketHandler {
             } catch (error) {
                 if (channel) {
                     await channel.setName(priorName).catch(() => {});
-                    await channel.permissionOverwrites.edit(previous.userId, {
+                    if (!previous.ownerOutsideGuild) await channel.permissionOverwrites.edit(previous.userId, {
                         ViewChannel: false, SendMessages: false,
                     }).catch(() => {});
                 }
@@ -657,7 +665,18 @@ class TicketHandler {
         }
     }
 
-    async sendCloseWebhookNotification(webhookUrl, ticketData, guild, closedBy, message = null) {
+    /** O log de fechamento sai mesmo que a transcrição falhe. */
+    async _createTranscript(guildId, ticketData, guild) {
+        try {
+            const channel = await this._getTicketChannel(guildId, ticketData);
+            return await createTranscript(channel, ticketData, guild);
+        } catch (error) {
+            console.error(`[Tickets] Falha ao gerar a transcrição do ticket #${ticketData?.ticketNumber}:`, error.message);
+            return null;
+        }
+    }
+
+    async sendCloseWebhookNotification(webhookUrl, ticketData, guild, closedBy, message = null, transcript = null) {
         if (!webhookUrl) return;
 
         const axios = require("axios");
@@ -677,10 +696,15 @@ class TicketHandler {
             .setFooter({ text: "King Bot Tickets" });
 
         try {
-            await axios.post(webhookUrl, {
-                content: message || undefined,
-                embeds: [embed]
-            });
+            const payload = { content: message || undefined, embeds: [embed] };
+            if (transcript) {
+                const form = new FormData();
+                form.append("payload_json", JSON.stringify(payload));
+                form.append("files[0]", new Blob([transcript.buffer], { type: "text/html" }), transcript.name);
+                await axios.post(webhookUrl, form);
+            } else {
+                await axios.post(webhookUrl, payload);
+            }
         } catch (error) {
             console.error("[Webhook] Erro ao enviar notificação:", error.message);
         }
@@ -740,7 +764,8 @@ class TicketHandler {
 
             if (logConfig.enabled) {
                 if (logConfig.type === "webhook" && logConfig.webhookUrl) {
-                    await this.sendCloseWebhookNotification(logConfig.webhookUrl, ticketData, guild, closedBy, closeMessage);
+                    const transcript = await this._createTranscript(guildId, ticketData, guild);
+                    await this.sendCloseWebhookNotification(logConfig.webhookUrl, ticketData, guild, closedBy, closeMessage, transcript);
                     return;
                 }
 
@@ -760,7 +785,14 @@ class TicketHandler {
                                 .addField("Duração", durationText, true)
                                 .setTimestamp()
                                 .setFooter({ text: "King Bot Tickets" });
-                            await channel.send({ content: closeMessage, embeds: [embed] });
+                            const transcript = await this._createTranscript(guildId, ticketData, guild);
+                            const files = transcript ? [{ attachment: transcript.buffer, name: transcript.name }] : [];
+                            await channel.send({ content: closeMessage, embeds: [embed], files }).catch((error) => {
+                                if (!files.length) throw error;
+                                // Sem permissão para anexar arquivos, o log ainda precisa chegar.
+                                console.error("[Ticket] Não foi possível anexar a transcrição:", error.message);
+                                return channel.send({ content: closeMessage, embeds: [embed] });
+                            });
                         } catch (error) {
                             console.error("[Ticket] Erro ao enviar log de fechamento no canal:", error.message);
                         }
@@ -772,7 +804,8 @@ class TicketHandler {
             if (logConfig.source === "global") {
                 const legacyWebhook = this.client.settings.get(guildId, "ticketWebhook");
                 if (legacyWebhook) {
-                    await this.sendCloseWebhookNotification(legacyWebhook, ticketData, guild, closedBy, closeMessage);
+                    const transcript = await this._createTranscript(guildId, ticketData, guild);
+                    await this.sendCloseWebhookNotification(legacyWebhook, ticketData, guild, closedBy, closeMessage, transcript);
                 }
             }
         } catch (error) {

@@ -6,6 +6,14 @@ const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { getBotData } = require("../viewData");
 const { setStay247 } = require("../../handlers/stay247");
+const { WELCOME_DEFAULTS, normalizeWelcome } = require("../../handlers/welcome");
+
+/** Canal de texto em que o bot consegue escrever, ou null. */
+async function findWritableChannel(guild, channelId, botUser) {
+  const channel = guild.channels.cache.get(channelId) || await guild.channels.fetch(channelId).catch(() => null);
+  if (!channel?.isTextBased?.() || channel.isThread?.()) return null;
+  return channel.permissionsFor(botUser)?.has(["ViewChannel", "SendMessages", "EmbedLinks"]) ? channel : null;
+}
 
 const DASHBOARD_HIDDEN_FILTERS = new Set(["custombassboost", "clear"]);
 const sanitizeDashboardFilters = (filtersInput) => {
@@ -111,6 +119,7 @@ module.exports = ({
       // We render template using the absolute path of the template and the merged default data with the additional data provided.
       res.render("settings", {
           auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
+          welcomeDefaults: WELCOME_DEFAULTS,
           req: req,
           user: req.isAuthenticated() ? req.user : null,
           guild: client.guilds.cache.get(req.params.guildID),
@@ -237,6 +246,23 @@ module.exports = ({
       } else if (!moderationLogWebhook) {
         client.settings.set(guild.id, null, "moderationLogWebhook");
       }
+      const isOn = (value) => value === "on" || value === "true";
+      client.settings.set(guild.id, isOn(req.body.appealsEnabled), "appealsEnabled");
+      client.settings.set(guild.id, isOn(req.body.welcomeEnabled), "welcomeEnabled");
+      const welcomeChannelId = String(req.body.welcomeChannelId || "").trim();
+      if (!welcomeChannelId || await findWritableChannel(guild, welcomeChannelId, client.user)) {
+        client.settings.set(guild.id, welcomeChannelId || null, "welcomeChannelId");
+      }
+      if (typeof req.body.welcomeMessage === "string") {
+        const welcome = normalizeWelcome({
+          title: req.body.welcomeTitle,
+          message: req.body.welcomeMessage,
+          color: req.body.welcomeColor,
+        });
+        client.settings.set(guild.id, welcome.title, "welcomeTitle");
+        client.settings.set(guild.id, welcome.message, "welcomeMessage");
+        client.settings.set(guild.id, welcome.color, "welcomeColor");
+      }
       if (typeof req.body.confessionChannel === "string") {
         const requestedChannelId = req.body.confessionChannel.trim();
         if (!requestedChannelId) {
@@ -264,6 +290,7 @@ module.exports = ({
       // We render template using the absolute path of the template and the merged default data with the additional data provided.
       res.render("settings", {
           auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
+          welcomeDefaults: WELCOME_DEFAULTS,
           req: req,
           user: req.isAuthenticated() ? req.user : null,
           guild: client.guilds.cache.get(req.params.guildID),

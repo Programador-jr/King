@@ -8,6 +8,7 @@ const {
   checkHierarchy,
   sendModerationLog
 } = require("../../handlers/moderationUtils");
+const { caseFields, punish } = require("../../handlers/punishments");
 
 module.exports = {
   name: "ban",
@@ -76,7 +77,10 @@ module.exports = {
     const reason = sanitizeReason(args.slice(1).join(" "));
 
     try {
-      await message.guild.members.ban(targetUser.id, { reason });
+      const { caseNumber } = await punish({
+        client, message, type: "ban", user: targetUser, reason,
+        execute: () => message.guild.members.ban(targetUser.id, { reason })
+      });
 
       await message.reply({
         embeds: [
@@ -85,11 +89,13 @@ module.exports = {
             .setTitle(`${client.allEmojis.check_mark} **Usuário banido com sucesso.**`)
             .addField("Usuário", `${targetUser.tag}`, true)
             .addField("Motivo", reason, true)
+            .addFields(caseFields(caseNumber))
         ]
       });
 
       await sendModerationLog(client, message.guild, {
         action: "Banimento",
+        caseNumber,
         moderator: message.author,
         target: targetUser,
         reason,

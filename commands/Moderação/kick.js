@@ -7,6 +7,7 @@ const {
   checkHierarchy,
   sendModerationLog
 } = require("../../handlers/moderationUtils");
+const { caseFields, punish } = require("../../handlers/punishments");
 
 module.exports = {
   name: "kick",
@@ -71,7 +72,10 @@ module.exports = {
     const reason = sanitizeReason(args.slice(1).join(" "));
 
     try {
-      await targetMember.kick(reason);
+      const { caseNumber } = await punish({
+        client, message, type: "kick", user: targetMember.user, reason,
+        execute: () => targetMember.kick(reason)
+      });
 
       await message.reply({
         embeds: [
@@ -80,11 +84,13 @@ module.exports = {
             .setTitle(`${client.allEmojis.check_mark} **Usuário expulso com sucesso.**`)
             .addField("Usuário", `${targetMember.user.tag}`, true)
             .addField("Motivo", reason, true)
+            .addFields(caseFields(caseNumber))
         ]
       });
 
       await sendModerationLog(client, message.guild, {
         action: "Expulsão",
+        caseNumber,
         moderator: message.author,
         target: targetMember.user,
         reason,

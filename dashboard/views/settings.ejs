@@ -117,6 +117,7 @@
       <nav class="settings-category-nav" aria-label="Categorias de configuração">
         <a href="#settings-general"><i class="fas fa-sliders-h" aria-hidden="true"></i> Geral</a>
         <a href="#settings-moderation"><i class="fas fa-shield-alt" aria-hidden="true"></i> Moderação</a>
+        <a href="#settings-welcome"><i class="fas fa-door-open" aria-hidden="true"></i> Boas-vindas</a>
         <a href="#settings-tickets"><i class="fas fa-ticket-alt" aria-hidden="true"></i> Tickets</a>
         <a href="#settings-music"><i class="fas fa-music" aria-hidden="true"></i> Música</a>
         <a href="#settings-audit"><i class="fas fa-history" aria-hidden="true"></i> Histórico</a>
@@ -436,6 +437,18 @@
 
               <div class="settings-group">
                 <div class="settings-group-header">
+                  <i class="fas fa-balance-scale" aria-hidden="true"></i>
+                  <h5>Apelações</h5>
+                </div>
+                <p class="form-helper">Quem for avisado, silenciado, expulso ou banido recebe uma DM com o motivo e um botão para apelar. A apelação abre um ticket ligado ao caso, visível para os cargos de moderação e de suporte.</p>
+                <div class="form-check form-switch modern-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" name="appealsEnabled" id="appealsEnabled" <%= bot.settings.get(guild.id, 'appealsEnabled') ? 'checked' : '' %>>
+                  <label class="form-check-label" for="appealsEnabled">Ativar</label>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <div class="settings-group-header">
                   <i class="fas fa-clipboard-list"></i>
                   <h5>Logs de Moderação</h5>
                 </div>
@@ -481,6 +494,56 @@
                 <div class="mt-3">
                   <label class="form-label">Webhook de logs</label>
                   <input type="text" class="form-control modern-input" name="moderationLogWebhook" value="<%= moderationLogWebhook %>" placeholder="https://discord.com/api/webhooks/...">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card de Boas-vindas -->
+          <% const welcome = (key) => bot.settings.get(guild.id, key); %>
+          <div class="settings-card" id="settings-welcome">
+            <div class="settings-card-header">
+              <div class="settings-card-icon">
+                <i class="fas fa-door-open" aria-hidden="true"></i>
+              </div>
+              <div class="settings-card-title">
+                <h3>Boas-vindas</h3>
+                <p>Mensagem enviada quando alguém entra no servidor</p>
+              </div>
+            </div>
+            <div class="settings-card-body">
+              <div class="settings-group">
+                <div class="form-check form-switch modern-switch">
+                  <input class="form-check-input" type="checkbox" role="switch" name="welcomeEnabled" id="welcomeEnabled" <%= welcome('welcomeEnabled') ? 'checked' : '' %>>
+                  <label class="form-check-label" for="welcomeEnabled">Ativar</label>
+                </div>
+
+                <div class="mt-3">
+                  <label class="form-label" for="welcomeChannelId">Canal</label>
+                  <select class="form-select modern-select" name="welcomeChannelId" id="welcomeChannelId">
+                    <option value="" <%= !welcome('welcomeChannelId') ? 'selected' : '' %>>Selecionar canal</option>
+                    <% selectableTextChannels.forEach((channel) => { %>
+                      <option value="<%= channel.id %>" <%= String(welcome('welcomeChannelId')) === String(channel.id) ? 'selected' : '' %>>
+                        #<%= channel.name %>
+                      </option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div class="mt-3">
+                  <label class="form-label" for="welcomeTitle">Título (opcional)</label>
+                  <input type="text" class="form-control modern-input" name="welcomeTitle" id="welcomeTitle" maxlength="150" value="<%= welcome('welcomeTitle') ?? welcomeDefaults.title %>">
+                </div>
+
+                <div class="mt-3">
+                  <label class="form-label" for="welcomeMessage">Mensagem</label>
+                  <textarea class="form-control modern-input" name="welcomeMessage" id="welcomeMessage" rows="4" maxlength="1500" aria-describedby="welcomeHelp"><%= welcome('welcomeMessage') || welcomeDefaults.message %></textarea>
+                  <p class="form-helper" id="welcomeHelp">Você pode usar <code>{user}</code> (menção), <code>{username}</code> (nome), <code>{server}</code> (servidor) e <code>{count}</code> (total de membros).</p>
+                </div>
+
+                <div class="mt-3">
+                  <label class="form-label" for="welcomeColor">Cor da mensagem</label>
+                  <input type="color" class="form-control form-control-color modern-input" name="welcomeColor" id="welcomeColor" value="<%= welcome('welcomeColor') || welcomeDefaults.color %>">
                 </div>
               </div>
             </div>

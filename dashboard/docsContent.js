@@ -55,6 +55,8 @@ const articles = [
     summary: "Use ferramentas de moderação e entenda os requisitos de acesso.",
     sections: [
       { title: "Comandos disponíveis", paragraphs: ["O King oferece ações de moderação como advertir, silenciar, expulsar, banir, bloquear canais e consultar advertências. A lista de comandos mostra os argumentos de cada ação."], commands: ["/warn", "/warnings", "/mute", "/kick", "/ban", "/purge", "/lock", "/unlock"] },
+      { title: "Casos numerados", paragraphs: ["Cada aviso, silenciamento, expulsão e banimento feito pelo bot recebe um número próprio do servidor, como #12, com motivo e moderador. Consulte um caso pelo número ou veja o histórico completo de uma pessoa."], commands: ["/moderacao caso", "/moderacao casos"] },
+      { title: "Apelações", paragraphs: ["Quando o servidor ativa as apelações no painel, a pessoa punida recebe uma mensagem privada com um botão para apelar, ou usa o comando com o número do caso. A apelação abre um ticket para a equipe, que pode aceitar e revogar a punição ou negar. Cada caso aceita uma apelação."], commands: ["/moderacao apelar"] },
       { title: "Permissões do Discord", paragraphs: ["A pessoa que executa o comando precisa ter a permissão exigida pelo Discord e pelo próprio comando. Cargos de moderação configurados podem autorizar ações compatíveis, mas não substituem as verificações de hierarquia do Discord."] },
       { title: "Hierarquia de cargos", paragraphs: ["O cargo do bot precisa estar acima do cargo do membro que será moderado. O bot também precisa da permissão específica para a ação, como Banir membros ou Gerenciar mensagens."] },
     ],
@@ -67,6 +69,7 @@ const articles = [
     sections: [
       { title: "Criar o painel", paragraphs: ["Use o comando do painel em um canal que os membros possam acessar. Depois ajuste as opções do sistema e mantenha o bot com permissões para criar canais e configurar as permissões dos tickets."], commands: ["/painelticket", "/ticketsettings"] },
       { title: "Atender um ticket", paragraphs: ["A equipe de suporte pode adicionar ou remover participantes e encerrar o atendimento. As ações disponíveis dependem da configuração do painel e das permissões do servidor."], commands: ["/ticketadd @membro", "/ticketremove @membro", "/close"] },
+      { title: "Transcrição", paragraphs: ["Ao fechar um ticket, o log de fechamento recebe um arquivo HTML com a conversa. Para isso, o log de fechamento precisa estar ativo e o bot precisa poder anexar arquivos no canal de logs."] },
       { title: "Se um canal não for criado", paragraphs: ["Confira se o bot pode visualizar a categoria, criar canais e gerenciar permissões. Verifique também se o limite de canais do servidor foi atingido."] },
     ],
   },
