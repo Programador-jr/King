@@ -304,10 +304,10 @@
                     </div>
                     
                     <div class="mb-3">
-                      <label class="form-label">Cor do Embed</label>
+                      <label class="form-label" for="welcomeColor">Cor do Embed</label>
                       <div class="color-picker-wrapper">
                         <input type="color" id="welcomeColor" class="form-control" style="width: 60px; height: 40px; padding: 2px;" value="#00BFFF">
-                        <input type="text" class="form-control" id="welcomeColorHex" value="#00BFFF" style="width: 100px;">
+                        <input type="text" class="form-control" id="welcomeColorHex" aria-label="Cor do Embed em hexadecimal" value="#00BFFF" style="width: 100px;">
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="randomColor('welcome')">
                           <i class="fas fa-random"></i>
                         </button>
@@ -315,28 +315,28 @@
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">Título</label>
+                      <label class="form-label" for="welcomeTitle">Título</label>
                       <input type="text" class="form-control" id="welcomeTitle" placeholder="Bem-vindo ao seu ticket!" maxlength="256">
                       <small class="text-muted">Variáveis: {user}, {username}, {ticket}, {usertag}</small>
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">URL do Título (cliqueável)</label>
+                      <label class="form-label" for="welcomeUrl">URL do Título (cliqueável)</label>
                       <input type="text" class="form-control" id="welcomeUrl" placeholder="https://...">
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">Descrição</label>
+                      <label class="form-label" for="welcomeDescription">Descrição</label>
                       <textarea class="form-control" id="welcomeDescription" rows="4" placeholder="Descreva seu problema..." maxlength="4096"></textarea>
                     </div>
 
                     <div class="row mb-3">
                       <div class="col-md-6">
-                        <label class="form-label">Imagem Principal (URL)</label>
+                        <label class="form-label" for="welcomeImage">Imagem Principal (URL)</label>
                         <input type="text" class="form-control" id="welcomeImage" placeholder="https://...">
                       </div>
                       <div class="col-md-6">
-                        <label class="form-label">Thumbnail (URL)</label>
+                        <label class="form-label" for="welcomeThumbnail">Thumbnail (URL)</label>
                         <input type="text" class="form-control" id="welcomeThumbnail" placeholder="https://...">
                       </div>
                     </div>
@@ -344,17 +344,17 @@
                     <div class="section-title">
                       <i class="fas fa-user"></i> Autor
                     </div>
-                    <div class="row mb-3">
+                    <div class="row mb-3" role="group" aria-label="Autor">
                       <div class="col-md-4">
-                        <label class="form-label">Nome</label>
+                        <label class="form-label" for="welcomeAuthorName">Nome</label>
                         <input type="text" class="form-control" id="welcomeAuthorName" placeholder="Nome">
                       </div>
                       <div class="col-md-4">
-                        <label class="form-label">URL</label>
+                        <label class="form-label" for="welcomeAuthorUrl">URL</label>
                         <input type="text" class="form-control" id="welcomeAuthorUrl" placeholder="https://...">
                       </div>
                       <div class="col-md-4">
-                        <label class="form-label">Ícone (URL)</label>
+                        <label class="form-label" for="welcomeAuthorIcon">Ícone (URL)</label>
                         <input type="text" class="form-control" id="welcomeAuthorIcon" placeholder="https://...">
                       </div>
                     </div>
@@ -362,13 +362,13 @@
                     <div class="section-title">
                       <i class="fas fa-footer"></i> Footer
                     </div>
-                    <div class="row mb-3">
+                    <div class="row mb-3" role="group" aria-label="Footer">
                       <div class="col-md-6">
-                        <label class="form-label">Texto</label>
+                        <label class="form-label" for="welcomeFooter">Texto</label>
                         <input type="text" class="form-control" id="welcomeFooter" placeholder="Texto do footer">
                       </div>
                       <div class="col-md-6">
-                        <label class="form-label">Ícone (URL)</label>
+                        <label class="form-label" for="welcomeFooterIcon">Ícone (URL)</label>
                         <input type="text" class="form-control" id="welcomeFooterIcon" placeholder="https://...">
                       </div>
                     </div>
@@ -422,10 +422,10 @@
                     </div>
                     
                     <div class="mb-3">
-                      <label class="form-label">Cor do Embed</label>
+                      <label class="form-label" for="closeColor">Cor do Embed</label>
                       <div class="color-picker-wrapper">
                         <input type="color" id="closeColor" class="form-control" style="width: 60px; height: 40px; padding: 2px;" value="#FF6B6B">
-                        <input type="text" class="form-control" id="closeColorHex" value="#FF6B6B" style="width: 100px;">
+                        <input type="text" class="form-control" id="closeColorHex" aria-label="Cor do Embed em hexadecimal" value="#FF6B6B" style="width: 100px;">
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="randomColor('close')">
                           <i class="fas fa-random"></i>
                         </button>
@@ -433,28 +433,28 @@
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">Título</label>
+                      <label class="form-label" for="closeTitle">Título</label>
                       <input type="text" class="form-control bg-dark text-white" id="closeTitle" placeholder="Ticket Fechado" maxlength="256">
                       <small class="text-muted">Variáveis: {user}, {username}, {ticket}, {closer}</small>
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">URL do Título</label>
+                      <label class="form-label" for="closeUrl">URL do Título</label>
                       <input type="text" class="form-control bg-dark text-white" id="closeUrl" placeholder="https://...">
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">Descrição</label>
+                      <label class="form-label" for="closeDescription">Descrição</label>
                       <textarea class="form-control bg-dark text-white" id="closeDescription" rows="4" placeholder="Seu ticket foi fechado." maxlength="4096"></textarea>
                     </div>
 
                     <div class="row mb-3">
                       <div class="col-md-6">
-                        <label class="form-label">Imagem Principal (URL)</label>
+                        <label class="form-label" for="closeImage">Imagem Principal (URL)</label>
                         <input type="text" class="form-control bg-dark text-white" id="closeImage" placeholder="https://...">
                       </div>
                       <div class="col-md-6">
-                        <label class="form-label">Thumbnail (URL)</label>
+                        <label class="form-label" for="closeThumbnail">Thumbnail (URL)</label>
                         <input type="text" class="form-control bg-dark text-white" id="closeThumbnail" placeholder="https://...">
                       </div>
                     </div>
@@ -462,17 +462,17 @@
                     <div class="section-title">
                       <i class="fas fa-user"></i> Autor
                     </div>
-                    <div class="row mb-3">
+                    <div class="row mb-3" role="group" aria-label="Autor">
                       <div class="col-md-4">
-                        <label class="form-label">Nome</label>
+                        <label class="form-label" for="closeAuthorName">Nome</label>
                         <input type="text" class="form-control bg-dark text-white" id="closeAuthorName" placeholder="Nome">
                       </div>
                       <div class="col-md-4">
-                        <label class="form-label">URL</label>
+                        <label class="form-label" for="closeAuthorUrl">URL</label>
                         <input type="text" class="form-control bg-dark text-white" id="closeAuthorUrl" placeholder="https://...">
                       </div>
                       <div class="col-md-4">
-                        <label class="form-label">Ícone (URL)</label>
+                        <label class="form-label" for="closeAuthorIcon">Ícone (URL)</label>
                         <input type="text" class="form-control bg-dark text-white" id="closeAuthorIcon" placeholder="https://...">
                       </div>
                     </div>
@@ -480,13 +480,13 @@
                     <div class="section-title">
                       <i class="fas fa-footer"></i> Footer
                     </div>
-                    <div class="row mb-3">
+                    <div class="row mb-3" role="group" aria-label="Footer">
                       <div class="col-md-6">
-                        <label class="form-label">Texto</label>
+                        <label class="form-label" for="closeFooter">Texto</label>
                         <input type="text" class="form-control bg-dark text-white" id="closeFooter" placeholder="Texto do footer">
                       </div>
                       <div class="col-md-6">
-                        <label class="form-label">Ícone (URL)</label>
+                        <label class="form-label" for="closeFooterIcon">Ícone (URL)</label>
                         <input type="text" class="form-control bg-dark text-white" id="closeFooterIcon" placeholder="https://...">
                       </div>
                     </div>
@@ -530,7 +530,7 @@
                           <i class="fas fa-copy"></i> Copiar
                         </button>
                       </div>
-                      <textarea class="json-editor" id="welcomeJson"></textarea>
+                      <textarea class="json-editor" id="welcomeJson" aria-label="JSON do embed"></textarea>
                       <div class="mt-2 d-flex gap-2">
                         <button type="button" class="btn btn-sm btn-primary" onclick="importEmbedJson('welcome')">
                           <i class="fas fa-upload"></i> Aplicar
@@ -549,7 +549,7 @@
                           <i class="fas fa-copy"></i> Copiar
                         </button>
                       </div>
-                      <textarea class="json-editor" id="closeJson"></textarea>
+                      <textarea class="json-editor" id="closeJson" aria-label="JSON do embed"></textarea>
                       <div class="mt-2 d-flex gap-2">
                         <button type="button" class="btn btn-sm btn-primary" onclick="importEmbedJson('close')">
                           <i class="fas fa-upload"></i> Aplicar
@@ -812,12 +812,12 @@
           </button>
           <div class="row">
             <div class="col-md-6">
-              <label class="form-label">Nome</label>
-              <input type="text" class="form-control form-control-sm" placeholder="Nome do campo" value="" onchange="updateField('${type}', ${fieldIndex}, 'name', this.value)">
+              <label class="form-label" for="${type}FieldNome${fieldIndex}">Nome</label>
+              <input type="text" class="form-control form-control-sm" id="${type}FieldNome${fieldIndex}" placeholder="Nome do campo" value="" onchange="updateField('${type}', ${fieldIndex}, 'name', this.value)">
             </div>
             <div class="col-md-6">
-              <label class="form-label">Valor</label>
-              <input type="text" class="form-control form-control-sm" placeholder="Valor do campo" value="" onchange="updateField('${type}', ${fieldIndex}, 'value', this.value)">
+              <label class="form-label" for="${type}FieldValor${fieldIndex}">Valor</label>
+              <input type="text" class="form-control form-control-sm" id="${type}FieldValor${fieldIndex}" placeholder="Valor do campo" value="" onchange="updateField('${type}', ${fieldIndex}, 'value', this.value)">
             </div>
             <div class="col-md-12 mt-2">
               <div class="form-check">
@@ -880,12 +880,12 @@
             </button>
             <div class="row">
               <div class="col-md-6">
-                <label class="form-label">Nome</label>
-                <input type="text" class="form-control form-control-sm" placeholder="Nome do campo" value="${field.name || ''}" onchange="updateField('${type}', ${index}, 'name', this.value)">
+                <label class="form-label" for="${type}FieldNome${index}">Nome</label>
+                <input type="text" class="form-control form-control-sm" id="${type}FieldNome${index}" placeholder="Nome do campo" value="${field.name || ''}" onchange="updateField('${type}', ${index}, 'name', this.value)">
               </div>
               <div class="col-md-6">
-                <label class="form-label">Valor</label>
-                <input type="text" class="form-control form-control-sm" placeholder="Valor do campo" value="${field.value || ''}" onchange="updateField('${type}', ${index}, 'value', this.value)">
+                <label class="form-label" for="${type}FieldValor${index}">Valor</label>
+                <input type="text" class="form-control form-control-sm" id="${type}FieldValor${index}" placeholder="Valor do campo" value="${field.value || ''}" onchange="updateField('${type}', ${index}, 'value', this.value)">
               </div>
               <div class="col-md-12 mt-2">
                 <div class="form-check">

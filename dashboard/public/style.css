@@ -32,7 +32,7 @@
   gap: 12px;
 }
 
-.wrapper input[type="checkbox"] {
+.wrapper #show-menu {
   display: none;
 }
 

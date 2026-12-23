@@ -126,25 +126,25 @@
 
 <% if (user && user.id) { %>
 <!-- Modal de Confirmação de Logout -->
-<div id="logoutModal" class="logout-modal">
+<div id="logoutModal" class="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle" aria-describedby="logoutModalText">
   <div class="logout-modal-overlay" onclick="closeLogoutModal()"></div>
   <div class="logout-modal-content">
     <div class="logout-modal-header">
       <div class="logout-modal-icon">
-        <i class="fas fa-exclamation-triangle"></i>
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
       </div>
       <div class="logout-modal-user-info">
-        <h3>Confirmar Logout</h3>
+        <h3 id="logoutModalTitle">Confirmar Logout</h3>
       </div>
-      <button class="logout-modal-close" onclick="closeLogoutModal()" aria-label="Fechar">
-        <i class="fas fa-times"></i>
+      <button type="button" class="logout-modal-close" onclick="closeLogoutModal()" aria-label="Fechar">
+        <i class="fas fa-times" aria-hidden="true"></i>
       </button>
     </div>
     <div class="logout-modal-body">
-      <p>Tem certeza que deseja sair do dashboard?</p>
+      <p id="logoutModalText">Tem certeza que deseja sair do dashboard?</p>
     </div>
     <div class="logout-modal-footer">
-      <button class="btn btn-success" onclick="closeLogoutModal()">Cancelar</button>
+      <button type="button" class="btn btn-success" id="logoutModalCancel" onclick="closeLogoutModal()">Cancelar</button>
       <form method="POST" action="/logout" style="display:inline;">
         <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <button class="btn btn-danger" type="submit">
@@ -329,31 +329,41 @@
   })();
 
   // Funções dos Modais
+  let logoutOpener = null;
+
   function openLogoutModal() {
-    const logoutModal = document.getElementById('logoutModal');
-    if (logoutModal) {
-      logoutModal.classList.add('show');
-      
-      const cancelBtn = logoutModal.querySelector('.btn-secondary');
-      if (cancelBtn) {
-        setTimeout(() => cancelBtn.focus(), 100);
-      }
-    }
+    const modal = document.getElementById('logoutModal');
+    if (!modal) return;
+    logoutOpener = document.activeElement;
+    modal.classList.add('show');
+    document.getElementById('logoutModalCancel').focus();
   }
 
   function closeLogoutModal() {
     const modal = document.getElementById('logoutModal');
-    if (modal) {
-      modal.classList.remove('show');
-      document.body.style.overflow = '';
-    }
+    if (!modal) return;
+    modal.classList.remove('show');
+    document.body.style.overflow = '';
+    logoutOpener?.focus();
+    logoutOpener = null;
   }
 
-  // Fechar modal com ESC
+  // Com a janela aberta, ESC fecha e o Tab circula só entre os botões dela
   document.addEventListener('keydown', (e) => {
+    const modal = document.getElementById('logoutModal');
+    if (!modal?.classList.contains('show')) return;
+
     if (e.key === 'Escape') {
-      const logoutModal = document.getElementById('logoutModal');
-      if (logoutModal && logoutModal.classList.contains('show')) closeLogoutModal();
+      closeLogoutModal();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+
+    const buttons = [...modal.querySelectorAll('button')];
+    const edge = e.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+    if (document.activeElement === edge || !modal.contains(document.activeElement)) {
+      e.preventDefault();
+      (e.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
     }
   });
 

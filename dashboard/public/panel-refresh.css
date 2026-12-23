@@ -2030,7 +2030,7 @@ body select:not([multiple], #_):disabled {
   body select:not([multiple], #_) option::checkmark {
     order: 1;
     margin-left: auto;
-    color: var(--accent);
+    color: var(--accent-text);
   }
 }
 /* Seletor com busca (settings-multiselect.js): mesmas medidas do select comum. */

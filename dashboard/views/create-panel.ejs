@@ -67,7 +67,7 @@
       }
 
       .panel-config-card h5 i {
-        color: var(--accent);
+        color: var(--accent-text);
         margin-right: 8px;
       }
 
@@ -554,7 +554,7 @@
                 <h5><i class="fas fa-hashtag"></i> Canal do Painel</h5>
                 <div class="row">
                   <div class="col-md-12">
-                    <label class="form-label">Selecione o canal</label>
+                    <label class="form-label" for="panelChannel">Selecione o canal</label>
                     <select class="form-select modern-select" id="panelChannel" required>
                       <option value="">Selecione um canal...</option>
                       <% guild.channels.cache.filter(c => {
@@ -569,7 +569,7 @@
                 </div>
                 <div class="row mt-3">
                   <div class="col-md-12">
-                    <label class="form-label">Categoria (opcional)</label>
+                    <label class="form-label" for="panelCategory">Categoria (opcional)</label>
                     <div class="form-check form-switch modern-switch mb-2">
                       <input class="form-check-input" type="checkbox" role="switch" id="panelCategoryEnabled">
                       <label class="form-check-label" for="panelCategoryEnabled">Ativar categoria</label>
@@ -601,14 +601,14 @@
                   </div>
                   <div class="row ms-2">
                     <div class="col-md-4 mb-2">
-                      <label class="form-label small">Destino</label>
+                      <label class="form-label small" for="panelLogOpenType">Destino</label>
                       <select class="form-select modern-select" id="panelLogOpenType">
                         <option value="channel">Canal</option>
                         <option value="webhook">Webhook</option>
                       </select>
                     </div>
                     <div class="col-md-8 mb-2" id="panelLogOpenChannelWrap">
-                      <label class="form-label small">Canal</label>
+                      <label class="form-label small" for="panelLogOpenChannel">Canal</label>
                       <select class="form-select modern-select" id="panelLogOpenChannel">
                         <option value="">Nenhum</option>
                         <% guild.channels.cache.filter(c => {
@@ -621,7 +621,7 @@
                       </select>
                     </div>
                     <div class="col-md-8 mb-2 d-none" id="panelLogOpenWebhookWrap">
-                      <label class="form-label small">Webhook</label>
+                      <label class="form-label small" for="panelLogOpenWebhook">Webhook</label>
                       <input type="text" class="form-control modern-input" id="panelLogOpenWebhook" placeholder="https://discord.com/api/webhooks/...">
                     </div>
                     <div class="col-md-12 mb-2">
@@ -642,14 +642,14 @@
                   </div>
                   <div class="row ms-2">
                     <div class="col-md-4 mb-2">
-                      <label class="form-label small">Destino</label>
+                      <label class="form-label small" for="panelLogCloseType">Destino</label>
                       <select class="form-select modern-select" id="panelLogCloseType">
                         <option value="channel">Canal</option>
                         <option value="webhook">Webhook</option>
                       </select>
                     </div>
                     <div class="col-md-8 mb-2" id="panelLogCloseChannelWrap">
-                      <label class="form-label small">Canal</label>
+                      <label class="form-label small" for="panelLogCloseChannel">Canal</label>
                       <select class="form-select modern-select" id="panelLogCloseChannel">
                         <option value="">Nenhum</option>
                         <% guild.channels.cache.filter(c => {
@@ -662,7 +662,7 @@
                       </select>
                     </div>
                     <div class="col-md-8 mb-2 d-none" id="panelLogCloseWebhookWrap">
-                      <label class="form-label small">Webhook</label>
+                      <label class="form-label small" for="panelLogCloseWebhook">Webhook</label>
                       <input type="text" class="form-control modern-input" id="panelLogCloseWebhook" placeholder="https://discord.com/api/webhooks/...">
                     </div>
                     <div class="col-md-12 mb-2">
@@ -764,11 +764,11 @@
           <div class="modal-body">
             <input type="hidden" id="editButtonIndex">
             <div class="mb-3">
-              <label class="form-label">Label (texto)</label>
+              <label class="form-label" for="buttonLabel">Label (texto)</label>
               <input type="text" class="form-control modern-input" id="buttonLabel" maxlength="80">
             </div>
             <div class="mb-3">
-              <label class="form-label">Estilo</label>
+              <label class="form-label" for="buttonStyle">Estilo</label>
               <select class="form-select modern-select" id="buttonStyle">
                 <option value="PRIMARY">Primário (Azul)</option>
                 <option value="SECONDARY">Secundário (Cinza)</option>
@@ -777,11 +777,11 @@
               </select>
             </div>
             <div class="mb-3">
-              <label class="form-label">Emoji</label>
+              <label class="form-label" for="buttonEmoji">Emoji</label>
               <input type="text" class="form-control modern-input" id="buttonEmoji" placeholder="🎫">
             </div>
             <div class="mb-3">
-              <label class="form-label">ID Personalizado</label>
+              <label class="form-label" for="buttonCustomId">ID Personalizado</label>
               <input type="text" class="form-control modern-input" id="buttonCustomId" placeholder="create_ticket">
             </div>
           </div>
@@ -804,27 +804,27 @@
           <div class="modal-body">
             <input type="hidden" id="editQuestionIndex">
             <div class="mb-3">
-              <label class="form-label">ID da Pergunta</label>
+              <label class="form-label" for="questionId">ID da Pergunta</label>
               <input type="text" class="form-control modern-input" id="questionId" placeholder="reason">
               <small class="text-muted">Identificador único (sem espaços)</small>
             </div>
             <div class="mb-3">
-              <label class="form-label">Label (pergunta)</label>
+              <label class="form-label" for="questionLabel">Label (pergunta)</label>
               <input type="text" class="form-control modern-input" id="questionLabel" placeholder="Qual é o motivo do ticket?">
             </div>
             <div class="mb-3">
-              <label class="form-label">Placeholder</label>
+              <label class="form-label" for="questionPlaceholder">Placeholder</label>
               <input type="text" class="form-control modern-input" id="questionPlaceholder" placeholder="Descreva seu problema...">
             </div>
             <div class="mb-3">
-              <label class="form-label">Tipo</label>
+              <label class="form-label" for="questionType">Tipo</label>
               <select class="form-select modern-select" id="questionType">
                 <option value="text">Texto</option>
                 <option value="textarea">Texto longo</option>
               </select>
             </div>
             <div class="mb-3">
-              <label class="form-label">Obrigatório</label>
+              <label class="form-label" for="questionRequired">Obrigatório</label>
               <select class="form-select modern-select" id="questionRequired">
                 <option value="true">Sim</option>
                 <option value="false">Não</option>
@@ -1300,10 +1300,10 @@
                 </div>
                 
                 <div class="mb-3">
-                  <label class="form-label">Cor do Embed</label>
+                  <label class="form-label" for="embedColor-${index}">Cor do Embed</label>
                   <div class="color-picker-wrapper">
                     <input type="color" id="embedColor-${index}" class="form-control" style="width: 60px; height: 40px; padding: 2px;" value="${embed.color || '#00BFFF'}" oninput="updateEmbedField(${index}, 'color', this.value); syncEmbedColor(${index});">
-                    <input type="text" class="form-control modern-input" id="embedColorHex-${index}" value="${embed.color || '#00BFFF'}" style="width: 100px;" oninput="updateEmbedField(${index}, 'color', this.value); syncEmbedColorHex(${index});">
+                    <input type="text" class="form-control modern-input" id="embedColorHex-${index}" aria-label="Cor do Embed em hexadecimal" value="${embed.color || '#00BFFF'}" style="width: 100px;" oninput="updateEmbedField(${index}, 'color', this.value); syncEmbedColorHex(${index});">
                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="randomEmbedColor(${index})">
                       <i class="fas fa-random"></i>
                     </button>
@@ -1311,27 +1311,27 @@
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label">Título</label>
+                  <label class="form-label" for="embedTitle-${index}">Título</label>
                   <input type="text" class="form-control modern-input" id="embedTitle-${index}" value="${escapeHtml(embed.title || '')}" placeholder="Título do embed" maxlength="256" oninput="updateEmbedField(${index}, 'title', this.value);">
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label">URL do Título (cliqueável)</label>
+                  <label class="form-label" for="embedUrl-${index}">URL do Título (cliqueável)</label>
                   <input type="text" class="form-control modern-input" id="embedUrl-${index}" value="${escapeHtml(embed.url || '')}" placeholder="https://..." oninput="updateEmbedField(${index}, 'url', this.value);">
                 </div>
 
                 <div class="mb-3">
-                  <label class="form-label">Descrição</label>
+                  <label class="form-label" for="embedDescription-${index}">Descrição</label>
                   <textarea class="form-control modern-input" id="embedDescription-${index}" rows="4" placeholder="Descrição do embed..." maxlength="4096" oninput="updateEmbedField(${index}, 'description', this.value);">${escapeHtml(embed.description || '')}</textarea>
                 </div>
 
                 <div class="row mb-3">
                   <div class="col-md-6">
-                    <label class="form-label">Imagem Principal (URL)</label>
+                    <label class="form-label" for="embedImage-${index}">Imagem Principal (URL)</label>
                     <input type="text" class="form-control modern-input" id="embedImage-${index}" value="${escapeHtml(embed.image || '')}" placeholder="https://..." oninput="updateEmbedField(${index}, 'image', this.value);">
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label">Thumbnail (URL)</label>
+                    <label class="form-label" for="embedThumbnail-${index}">Thumbnail (URL)</label>
                     <input type="text" class="form-control modern-input" id="embedThumbnail-${index}" value="${escapeHtml(embed.thumbnail || '')}" placeholder="https://..." oninput="updateEmbedField(${index}, 'thumbnail', this.value);">
                   </div>
                 </div>
@@ -1339,17 +1339,17 @@
                 <div class="section-title">
                   <i class="fas fa-user"></i> Autor
                 </div>
-                <div class="row mb-3">
+                <div class="row mb-3" role="group" aria-label="Autor">
                   <div class="col-md-4">
-                    <label class="form-label">Nome</label>
+                    <label class="form-label" for="embedAuthorName-${index}">Nome</label>
                     <input type="text" class="form-control modern-input" id="embedAuthorName-${index}" value="${escapeHtml(embed.author?.name || '')}" placeholder="Nome" oninput="updateEmbedAuthor(${index}, 'name', this.value);">
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label">URL</label>
+                    <label class="form-label" for="embedAuthorUrl-${index}">URL</label>
                     <input type="text" class="form-control modern-input" id="embedAuthorUrl-${index}" value="${escapeHtml(embed.author?.url || '')}" placeholder="https://..." oninput="updateEmbedAuthor(${index}, 'url', this.value);">
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label">Ícone (URL)</label>
+                    <label class="form-label" for="embedAuthorIcon-${index}">Ícone (URL)</label>
                     <input type="text" class="form-control modern-input" id="embedAuthorIcon-${index}" value="${escapeHtml(embed.author?.icon_url || '')}" placeholder="https://..." oninput="updateEmbedAuthor(${index}, 'icon_url', this.value);">
                   </div>
                 </div>
@@ -1357,13 +1357,13 @@
                 <div class="section-title">
                   <i class="fas fa-footer"></i> Footer
                 </div>
-                <div class="row mb-3">
+                <div class="row mb-3" role="group" aria-label="Footer">
                   <div class="col-md-6">
-                    <label class="form-label">Texto</label>
+                    <label class="form-label" for="embedFooter-${index}">Texto</label>
                     <input type="text" class="form-control modern-input" id="embedFooter-${index}" value="${escapeHtml(embed.footer?.text || '')}" placeholder="Texto do footer" oninput="updateEmbedFooter(${index}, 'text', this.value);">
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label">Ícone (URL)</label>
+                    <label class="form-label" for="embedFooterIcon-${index}">Ícone (URL)</label>
                     <input type="text" class="form-control modern-input" id="embedFooterIcon-${index}" value="${escapeHtml(embed.footer?.icon_url || '')}" placeholder="https://..." oninput="updateEmbedFooter(${index}, 'icon_url', this.value);">
                   </div>
                 </div>
@@ -1403,7 +1403,7 @@
                   <i class="fas fa-copy"></i> Copiar
                 </button>
               </div>
-              <textarea class="json-editor" id="embedJson-${index}" oninput="debouncedEmbedJsonPreview(${index})"></textarea>
+              <textarea class="json-editor" id="embedJson-${index}" aria-label="JSON do embed" oninput="debouncedEmbedJsonPreview(${index})"></textarea>
               <div class="mt-2 d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-primary" onclick="loadEmbedFromJson(${index})">
                   <i class="fas fa-upload"></i> Aplicar
@@ -1538,12 +1538,12 @@
               </button>
               <div class="row">
                 <div class="col-md-6">
-                  <label class="form-label">Nome</label>
-                  <input type="text" class="form-control form-control-sm" placeholder="Nome do campo" value="${field.name || ''}" onchange="updateEmbedFieldValue(${index}, ${fieldIndex}, 'name', this.value)">
+                  <label class="form-label" for="embedFieldNome${index}_${fieldIndex}">Nome</label>
+                  <input type="text" class="form-control form-control-sm" id="embedFieldNome${index}_${fieldIndex}" placeholder="Nome do campo" value="${field.name || ''}" onchange="updateEmbedFieldValue(${index}, ${fieldIndex}, 'name', this.value)">
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label">Valor</label>
-                  <input type="text" class="form-control form-control-sm" placeholder="Valor do campo" value="${field.value || ''}" onchange="updateEmbedFieldValue(${index}, ${fieldIndex}, 'value', this.value)">
+                  <label class="form-label" for="embedFieldValor${index}_${fieldIndex}">Valor</label>
+                  <input type="text" class="form-control form-control-sm" id="embedFieldValor${index}_${fieldIndex}" placeholder="Valor do campo" value="${field.value || ''}" onchange="updateEmbedFieldValue(${index}, ${fieldIndex}, 'value', this.value)">
                 </div>
                 <div class="col-md-12 mt-2">
                   <div class="form-check">

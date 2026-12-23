@@ -59,12 +59,12 @@
       }
       
       .queue-info strong {
-        color: var(--accent);
+        color: var(--accent-text);
       }
       
       .queue-info #queueCount {
         font-weight: 600;
-        color: var(--accent);
+        color: var(--accent-text);
         font-size: 16px;
       }
       
@@ -157,20 +157,20 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-hashtag"></i>
-                  <h5>Prefixo</h5>
+                  <h5 id="prefixTitle">Prefixo</h5>
                 </div>
                 <p class="form-helper">Prefixo usado para comandos de texto.</p>
-                <input type="text" class="form-control modern-input" name="prefix" value="<%= bot.settings.get(guild.id, 'prefix') %>" placeholder="Ex.: k!">
+                <input type="text" class="form-control modern-input" name="prefix" aria-labelledby="prefixTitle" value="<%= bot.settings.get(guild.id, 'prefix') %>" placeholder="Ex.: k!">
               </div>
 
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-hashtag"></i>
-                  <h5>Canais liberados para comandos</h5>
+                  <h5 id="botchannelTitle">Canais liberados para comandos</h5>
                 </div>
                 <p class="form-helper">Se definido, o bot responde comandos apenas nestes canais.</p>
                 <% const botchannels = bot.settings.get(guild.id, 'botchannel') || []; %>
-                <select class="form-select modern-select" multiple aria-label="Bot Channels" name="botchannel">
+                <select class="form-select modern-select" multiple aria-labelledby="botchannelTitle" name="botchannel">
                   <% guild.channels.cache
                       .filter((channel) => {
                         const isTextBased = typeof channel.isTextBased === 'function' && channel.isTextBased();
@@ -191,11 +191,11 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-comment-dots"></i>
-                  <h5>Canal de Confissões</h5>
+                  <h5 id="confessionChannelTitle">Canal de Confissões</h5>
                 </div>
                 <p class="form-helper">Canal usado para enviar confissões anônimas. Se vazio, o comando de confissões fica desativado.</p>
                 <% const confessionChannel = bot.settings.get(guild.id, 'confessionChannel') || ''; %>
-                <select class="form-select modern-select" aria-label="Confession Channel" name="confessionChannel">
+                <select class="form-select modern-select" aria-labelledby="confessionChannelTitle" name="confessionChannel">
                   <option value="" <%= !confessionChannel ? 'selected' : '' %>>Nenhum canal (desativa comando)</option>
                   <% guild.channels.cache
                       .filter((channel) => {
@@ -217,11 +217,11 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-music"></i>
-                  <h5>Canais de Música</h5>
+                  <h5 id="musicChannelsTitle">Canais de Música</h5>
                 </div>
                 <p class="form-helper">Se definido, apenas nestes canais será possível usar comandos de música. Se vazio, qualquer canal pode usar.</p>
                 <% const musicchannels = bot.settings.get(guild.id, 'musicChannels') || []; %>
-                <select class="form-select modern-select" multiple aria-label="Music Channels" name="musicChannels">
+                <select class="form-select modern-select" multiple aria-labelledby="musicChannelsTitle" name="musicChannels">
                   <% guild.channels.cache
                       .filter((channel) => {
                         const isTextBased = typeof channel.isTextBased === 'function' && channel.isTextBased();
@@ -257,7 +257,7 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-play-circle"></i>
-                  <h5>Reprodução automática padrão</h5>
+                  <h5 id="defaultautoplayTitle">Reprodução automática padrão</h5>
                 </div>
                 <p class="form-helper">Ativa autoplay por padrão quando a fila iniciar.</p>
                 <div class="form-check form-switch modern-switch">
@@ -266,7 +266,7 @@
                     type="checkbox"
                     role="switch"
                     name="defaultautoplay"
-                    id="defaultautoplay"
+                    id="defaultautoplay" aria-labelledby="defaultautoplayTitle autoplay-label"
                     <%= bot.settings.get(guild.id, 'defaultautoplay') ? 'checked' : '' %>
                   >
                   <label class="form-check-label" for="defaultautoplay" id="autoplay-label">
@@ -278,7 +278,7 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-clock"></i>
-                  <h5>Modo 24/7</h5>
+                  <h5 id="stay247Title">Modo 24/7</h5>
                 </div>
                 <p class="form-helper">O bot continua no canal de voz mesmo com a fila vazia ou sem ninguém ouvindo.</p>
                 <div class="form-check form-switch modern-switch">
@@ -287,30 +287,30 @@
                     type="checkbox"
                     role="switch"
                     name="stay247"
-                    id="stay247"
+                    id="stay247" aria-labelledby="stay247Title stay247Label"
                     <%= bot.settings.get(guild.id, 'stay247') ? 'checked' : '' %>
                   >
-                  <label class="form-check-label" for="stay247">Permanecer no canal</label>
+                  <label class="form-check-label" for="stay247" id="stay247Label">Permanecer no canal</label>
                 </div>
               </div>
 
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-volume-up"></i>
-                  <h5>Volume padrão</h5>
+                  <h5 id="defaultvolumeTitle">Volume padrão</h5>
                 </div>
                 <p class="form-helper">Volume aplicado quando uma nova fila é criada.</p>
-                <input oninput="this.closest('.settings-group').querySelector('output').value = this.value" type="range" class="form-range modern-range" min="1" max="150" step="1" value="<%= bot.settings.get(guild.id, 'defaultvolume') %>" name="defaultvolume" id="defaultvolume">
+                <input oninput="this.closest('.settings-group').querySelector('output').value = this.value" type="range" class="form-range modern-range" min="1" max="150" step="1" value="<%= bot.settings.get(guild.id, 'defaultvolume') %>" name="defaultvolume" id="defaultvolume" aria-labelledby="defaultvolumeTitle">
                 <p class="slider-value">Volume atual: <output><%= bot.settings.get(guild.id, 'defaultvolume') %></output>%</p>
               </div>
 
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-user-tag"></i>
-                  <h5>Cargos DJ</h5>
+                  <h5 id="djrolesTitle">Cargos DJ</h5>
                 </div>
                 <p class="form-helper">Só estes cargos, administradores e quem pediu a música podem pular, parar, limpar a fila ou mudar filtros. Os outros votam para pular. Sem nenhum cargo escolhido, todos podem controlar.</p>
-                <select class="form-select modern-select" multiple aria-label="DJ Roles" name="djroles">
+                <select class="form-select modern-select" multiple aria-labelledby="djrolesTitle" name="djroles">
                   <% const djroles = bot.settings.get(guild.id, 'djroles') || []; %>
                   <% guild.roles.cache.filter(role => !role.managed).sort((a, b) => b.rawPosition - a.rawPosition).forEach((role) => { %>
                     <option value="<%= role.id %>" <%= djroles.includes(role.id) ? 'selected' : '' %>>
@@ -322,11 +322,11 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-random"></i>
-                  <h5>Mix padrão</h5>
+                  <h5 id="mixDefaultTitle">Mix padrão</h5>
                 </div>
                 <p class="form-helper">Plataforma padrão para o comando mix. Se a playlist selected falhar, usa a outra como fallback.</p>
                 <% const mixDefault = bot.settings.get(guild.id, 'mixDefault') || 'youtube'; %>
-                <select class="form-select modern-select" aria-label="Mix Default" name="mixDefault">
+                <select class="form-select modern-select" aria-labelledby="mixDefaultTitle" name="mixDefault">
                   <option value="youtube" <%= mixDefault === 'youtube' ? 'selected' : '' %>>YouTube (padrão)</option>
                   <option value="spotify" <%= mixDefault === 'spotify' ? 'selected' : '' %>>Spotify</option>
                 </select>
@@ -335,12 +335,12 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-filter"></i>
-                  <h5>Filtros padrão</h5>
+                  <h5 id="defaultfiltersTitle">Filtros padrão</h5>
                 </div>
                 <p class="form-helper">Filtros que o bot aplica antes de iniciar a reprodução.</p>
                 <% const defaultfilters = bot.settings.get(guild.id, 'defaultfilters') || []; %>
                 <% const blockedDashboardFilters = new Set(['custombassboost', 'customspeed', 'clear']); %>
-                <select class="form-select modern-select" multiple aria-label="Default Filters" name="defaultfilters">
+                <select class="form-select modern-select" multiple aria-labelledby="defaultfiltersTitle" name="defaultfilters">
                   <% Object.keys(BotFilters).filter((filter) => !blockedDashboardFilters.has(filter)).forEach((filter) => { %>
                     <option value="<%= filter %>" <%= defaultfilters.includes(filter) ? 'selected' : '' %>>
                       <%= filter %>
@@ -443,11 +443,11 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-user-shield"></i>
-                  <h5>Cargos de Moderação</h5>
+                  <h5 id="moderationRolesTitle">Cargos de Moderação</h5>
                 </div>
                 <p class="form-helper">Usuários com estes cargos podem usar comandos de moderação. Administradores também têm acesso; sem cargos configurados, apenas administradores.</p>
                 <% const moderationRoles = bot.settings.get(guild.id, 'moderationRoles') || []; %>
-                <select class="form-select modern-select" multiple aria-label="Moderation Roles" name="moderationRoles">
+                <select class="form-select modern-select" multiple aria-labelledby="moderationRolesTitle" name="moderationRoles">
                   <% selectableDjRoles.forEach((role) => { %>
                     <option value="<%= role.id %>" <%= moderationRoles.includes(role.id) ? 'selected' : '' %>>
                       @<%= role.name %>
@@ -459,19 +459,19 @@
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-balance-scale" aria-hidden="true"></i>
-                  <h5>Apelações</h5>
+                  <h5 id="appealsEnabledTitle">Apelações</h5>
                 </div>
                 <p class="form-helper">Quem for avisado, silenciado, expulso ou banido recebe uma DM com o motivo e um botão para apelar. A apelação abre um ticket ligado ao caso, visível para os cargos de moderação e de suporte.</p>
                 <div class="form-check form-switch modern-switch">
-                  <input class="form-check-input" type="checkbox" role="switch" name="appealsEnabled" id="appealsEnabled" <%= bot.settings.get(guild.id, 'appealsEnabled') ? 'checked' : '' %>>
-                  <label class="form-check-label" for="appealsEnabled">Ativar</label>
+                  <input class="form-check-input" type="checkbox" role="switch" name="appealsEnabled" id="appealsEnabled" aria-labelledby="appealsEnabledTitle appealsEnabledLabel" <%= bot.settings.get(guild.id, 'appealsEnabled') ? 'checked' : '' %>>
+                  <label class="form-check-label" for="appealsEnabled" id="appealsEnabledLabel">Ativar</label>
                 </div>
               </div>
 
               <div class="settings-group">
                 <div class="settings-group-header">
                   <i class="fas fa-clipboard-list"></i>
-                  <h5>Logs de Moderação</h5>
+                  <h5 id="moderationLogEnabledTitle">Logs de Moderação</h5>
                 </div>
                 <p class="form-helper">Envie registros das ações para um canal ou webhook.</p>
                 <% const moderationLogEnabled = bot.settings.get(guild.id, 'moderationLogEnabled'); %>
@@ -484,25 +484,25 @@
                     type="checkbox"
                     role="switch"
                     name="moderationLogEnabled"
-                    id="moderationLogEnabled"
+                    id="moderationLogEnabled" aria-labelledby="moderationLogEnabledTitle moderationLogEnabledLabel"
                     <%= moderationLogEnabled ? 'checked' : '' %>
                   >
-                  <label class="form-check-label" for="moderationLogEnabled">
+                  <label class="form-check-label" for="moderationLogEnabled" id="moderationLogEnabledLabel">
                     <%= moderationLogEnabled ? 'Ativado' : 'Desativado' %>
                   </label>
                 </div>
 
                 <div class="mt-3">
-                  <label class="form-label">Tipo de log</label>
-                  <select class="form-select modern-select" name="moderationLogType" aria-label="Moderation Log Type">
+                  <label class="form-label" for="moderationLogType">Tipo de log</label>
+                  <select class="form-select modern-select" name="moderationLogType" id="moderationLogType">
                     <option value="channel" <%= moderationLogType === 'channel' ? 'selected' : '' %>>Canal</option>
                     <option value="webhook" <%= moderationLogType === 'webhook' ? 'selected' : '' %>>Webhook</option>
                   </select>
                 </div>
 
                 <div class="mt-3">
-                  <label class="form-label">Canal de logs</label>
-                  <select class="form-select modern-select" name="moderationLogChannelId" aria-label="Moderation Log Channel">
+                  <label class="form-label" for="moderationLogChannelId">Canal de logs</label>
+                  <select class="form-select modern-select" name="moderationLogChannelId" id="moderationLogChannelId">
                     <option value="" <%= !moderationLogChannelId ? 'selected' : '' %>>Selecionar canal</option>
                     <% selectableTextChannels.forEach((channel) => { %>
                       <option value="<%= channel.id %>" <%= String(moderationLogChannelId) === String(channel.id) ? 'selected' : '' %>>
@@ -513,8 +513,8 @@
                 </div>
 
                 <div class="mt-3">
-                  <label class="form-label">Webhook de logs</label>
-                  <input type="text" class="form-control modern-input" name="moderationLogWebhook" value="<%= moderationLogWebhook %>" placeholder="https://discord.com/api/webhooks/...">
+                  <label class="form-label" for="moderationLogWebhook">Webhook de logs</label>
+                  <input type="text" class="form-control modern-input" name="moderationLogWebhook" id="moderationLogWebhook" value="<%= moderationLogWebhook %>" placeholder="https://discord.com/api/webhooks/...">
                 </div>
               </div>
             </div>
@@ -528,15 +528,15 @@
                 <i class="fas fa-door-open" aria-hidden="true"></i>
               </div>
               <div class="settings-card-title">
-                <h3>Boas-vindas</h3>
+                <h3 id="welcomeEnabledTitle">Boas-vindas</h3>
                 <p>Mensagem enviada quando alguém entra no servidor</p>
               </div>
             </div>
             <div class="settings-card-body">
               <div class="settings-group">
                 <div class="form-check form-switch modern-switch">
-                  <input class="form-check-input" type="checkbox" role="switch" name="welcomeEnabled" id="welcomeEnabled" <%= welcome('welcomeEnabled') ? 'checked' : '' %>>
-                  <label class="form-check-label" for="welcomeEnabled">Ativar</label>
+                  <input class="form-check-input" type="checkbox" role="switch" name="welcomeEnabled" id="welcomeEnabled" aria-labelledby="welcomeEnabledTitle welcomeEnabledLabel" <%= welcome('welcomeEnabled') ? 'checked' : '' %>>
+                  <label class="form-check-label" for="welcomeEnabled" id="welcomeEnabledLabel">Ativar</label>
                 </div>
 
                 <div class="mt-3">

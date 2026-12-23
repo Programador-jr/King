@@ -37,8 +37,8 @@ body.commands-page.theme-discord {
   --table-row-hover: #36393f;
   --text-main: #ffffff;
   --text-soft: #dcddde;
-  --text-muted: #72767d;
-  --heading-accent: #5865f2;
+  --text-muted: #aab0b8;
+  --heading-accent: #a9b8f5;
   --accent: #5865f2;
   --accent-strong: #4752c4;
   --accent-soft: #e0e3ff;
@@ -125,7 +125,7 @@ a:active {
 
 #botcommands > p a,
 #audiofilters > p a {
-  color: var(--accent, #5865f2);
+  color: var(--accent-text, #a9b8f5);
   border-bottom: 1px solid transparent;
   transition: color 0.2s ease, border-color 0.2s ease !important;
   font-weight: 600;

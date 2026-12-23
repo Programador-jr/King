@@ -26,6 +26,7 @@ body.theme-king {
   --text: #000000;
 
   --accent: #00bfff;
+  --accent-text: var(--accent);
   --accent-strong: #0096cc;
   --accent-soft: #9adfff;
   --accent-ghost: rgba(0, 191, 255, 0.12);
@@ -109,7 +110,7 @@ body.theme-discord {
   --text-100: #ffffff;
   --text-300: #dcddde;
   --text-400: #b5bac1;
-  --text-500: #72767d;
+  --text-500: #aab0b8;
   --text: #ffffff;
   --accent-500: #5865f2;
   --accent-400: #7b86ff;
@@ -152,10 +153,11 @@ body.theme-discord {
   --table-row-hover: #36393f;
   --text-main: #ffffff;
   --text-soft: #dcddde;
-  --text-muted: #72767d;
+  --text-muted: #aab0b8;
   --accent: #5865f2;
+  --accent-text: #a9b8f5;
   --accent-strong: #4752c4;
-  --accent-soft: #7289da;
+  --accent-soft: #a9b8f5;
   --accent-ghost: rgba(88, 101, 242, 0.14);
   --accent-rgb: 88, 101, 242;
   --shadow-accent: 0 4px 20px rgba(88, 101, 242, 0.3);
@@ -171,9 +173,9 @@ body.theme-discord {
   --theme-border-strong: #5865f2;
   --border-500: #1d4281;
   --border-subtle: 1px solid #40444b;
-  --heading-accent: #5865f2;
-  --link: #5865f2;
-  --link-hover: #4752c4;
+  --heading-accent: #a9b8f5;
+  --link: #a9b8f5;
+  --link-hover: #d3dbfb;
   --focus-ring: rgba(88, 101, 242, 0.3);
   --btn-text-on-accent: #ffffff;
   --code-text: #e0e3ff;
@@ -3205,7 +3207,7 @@ body,
 
 .highlight-card:hover h3 i {
   transform: scale(1.1) rotate(-5deg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (min-width: 1200px) {
@@ -5039,7 +5041,7 @@ kbd,
 }
 
 .nav-tabs .nav-link.active {
-  color: var(--accent);
+  color: var(--accent-text);
   background: transparent;
   border-bottom-color: var(--accent);
 }
@@ -5526,7 +5528,7 @@ textarea:focus-visible {
 }
 
 .status-pill-ok {
-  background: linear-gradient(135deg, var(--ok), #0ea570) !important;
+  background: linear-gradient(135deg, #0a7d53, #086a46) !important;
   color: white !important;
   box-shadow: 0 2px 8px rgba(20, 200, 132, 0.3) !important;
 }
@@ -5765,15 +5767,6 @@ textarea:focus-visible {
 @media (max-width: 768px) {
   .server-grid {
     gap: 1rem !important;
-  }
-  
-  .server-card .card-actions {
-    flex-direction: column !important;
-  }
-  
-  .server-card .card-actions .btn-modern {
-    width: 100% !important;
-    justify-content: center !important;
   }
   
   .server-badge {
