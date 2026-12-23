@@ -62,7 +62,7 @@ body > main.home { width: 100%; max-width: none; margin-inline: 0; }
 .home-tools a { display: flex; gap: 20px; height: 100%; padding: 26px 0; color: inherit; text-decoration: none; }
 .home-tools a > i { flex: none; width: 30px; margin-top: 3px; color: var(--accent-soft); font-size: 1.4rem; text-align: center; }
 .home-tools h3 { font-size: 1.15rem; }
-.home-tools a:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.home-tools a:hover h3 { color: var(--accent-soft); }
 .home-tools p { margin-top: 6px; color: var(--text-soft); line-height: 1.6; }
 
 @media (max-width: 860px) {

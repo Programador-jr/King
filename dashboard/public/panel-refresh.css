@@ -296,14 +296,6 @@
   backdrop-filter: blur(14px);
 }
 
-.settings-category-nav a:focus-visible,
-.panel-page-nav a:focus-visible,
-.server-filter:focus-visible,
-.dashboard-page :is(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid var(--panel-focus) !important;
-  outline-offset: 3px;
-}
-
 .settings-container {
   scroll-margin-top: 150px;
 }
@@ -786,11 +778,8 @@ body .stat-danger .stat-icon {
   font-weight: 650;
 }
 
-/* Keyboard focus remains visible on links, controls and custom actions. */
-.dashboard-page
-  :is(a, button, input, select, textarea, [tabindex]):focus-visible,
-.wrapper nav :is(a, button, input):focus-visible,
-.logout-modal-content :is(a, button):focus-visible {
+/* Keyboard focus remains visible on form fields. */
+.dashboard-page :is(input, select, textarea):focus-visible {
   outline: 3px solid var(--panel-focus) !important;
   outline-offset: 3px;
   box-shadow: none;
@@ -1179,19 +1168,30 @@ body
   filter: brightness(1.06);
   transform: translateY(-1px);
 }
-body
-  :is(
-    .btn,
-    .btn-modern,
-    .btn-panel,
-    .btn-ticket,
-    .dev-btn,
-    .action-btn,
-    .auth-btn
-  ):focus-visible,
-body :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+body :is(input, select, textarea):focus-visible {
   outline: 3px solid var(--panel-focus) !important;
   outline-offset: 3px;
+}
+
+/* Links e botões nunca têm contorno nem sublinhado. O #_ só dá prioridade à regra.
+   No teclado, o item em foco aparece pela cor de fundo. */
+body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_) {
+  outline: 0 !important;
+  text-decoration: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_):is(:focus, :active) {
+  box-shadow: none !important;
+}
+body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_):focus-visible {
+  color: #fff !important;
+  background-color: color-mix(in srgb, var(--panel-focus) 34%, #10151d) !important;
+}
+body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_):focus-visible:not(.btn-close) {
+  background-image: none !important;
+}
+body a:focus-visible > img:only-child {
+  filter: brightness(1.4);
 }
 body
   :is(
@@ -1809,7 +1809,6 @@ body
 .status-row:last-child { border-bottom: 0; }
 .status-component summary { display: flex; justify-content: space-between; gap: 16px; border-radius: 4px; cursor: pointer; list-style: none; }
 .status-component summary::-webkit-details-marker { display: none; }
-.status-component summary:focus-visible { outline: 3px solid var(--panel-focus); outline-offset: 4px; }
 .status-component-name { font-weight: 600; }
 .status-component-name i { width: 18px; color: var(--text-soft); }
 .status-component[open] .fa-plus-square, .status-component:not([open]) .fa-minus-square { display: none; }
@@ -1877,8 +1876,7 @@ body
 .queue-app .queue-progress-fill {
   transition: none;
 }
-.queue-app .queue-progress-shell:focus-visible,
-.queue-app .queue-track-handle:focus-visible {
+.queue-app .queue-progress-shell:focus-visible {
   outline: 2px solid var(--panel-focus);
   outline-offset: 2px;
 }
@@ -1915,11 +1913,8 @@ body
   border-radius: 14px;
   content: "";
 }
-.queue-app .queue-track-action:focus-visible {
-  outline: none;
-}
 .queue-app .queue-track-action:focus-visible::after {
-  outline: 2px solid var(--panel-focus);
+  background: color-mix(in srgb, var(--panel-focus) 18%, transparent);
 }
 .queue-app .queue-track-handle {
   z-index: 1;

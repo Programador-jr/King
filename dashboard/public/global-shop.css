@@ -50,7 +50,7 @@ button.gs-card:hover { border-color: var(--rarity); background: color-mix(in srg
 :is(.gs-types, .gs-gallery, .gs-tiers) label > span { display: block; border: 2px solid var(--theme-border); border-radius: 12px; }
 :is(.gs-types, .gs-gallery, .gs-tiers) label:hover > span { border-color: var(--text-soft); }
 :is(.gs-types, .gs-gallery, .gs-tiers) input:checked + span { border-color: var(--accent); background: var(--accent-ghost); }
-:is(.gs-types, .gs-gallery, .gs-tiers) input:focus-visible + span { outline: 2px solid var(--text-main); outline-offset: 2px; }
+:is(.gs-types, .gs-gallery, .gs-tiers) input:focus-visible + span { background: color-mix(in srgb, var(--panel-focus) 34%, #10151d); filter: brightness(1.25); }
 .gs-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; }
 .gs-types label > span { height: 100%; padding: 12px 14px; }
 .gs-types i { width: 22px; color: var(--accent-soft); }

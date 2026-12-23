@@ -465,7 +465,7 @@ p {
   color: var(--btn-text-on-accent);
   border-color: var(--theme-border-strong);
   background: linear-gradient(145deg, var(--accent), var(--accent-strong));
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 14px rgba(88, 101, 242, 0.22);
+  box-shadow: 0 0 14px rgba(88, 101, 242, 0.22);
 }
 
 .btn-modern:hover {
@@ -2538,7 +2538,7 @@ body,
   font-size: 0.88rem;
   letter-spacing: 0.01em;
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 14px rgba(88, 101, 242, 0.22);
+  box-shadow: 0 0 14px rgba(88, 101, 242, 0.22);
 }
 
 .ym-tab:hover {
@@ -2665,7 +2665,7 @@ body,
   gap: 7px;
   padding: 0 12px;
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 14px rgba(88, 101, 242, 0.22) !important;
+  box-shadow: 0 0 14px rgba(88, 101, 242, 0.22) !important;
 }
 
 .player-btn-round {
@@ -2716,7 +2716,7 @@ body,
 
 .player-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 20px rgba(88, 101, 242, 0.28) !important;
+  box-shadow: 0 0 20px rgba(88, 101, 242, 0.28) !important;
 }
 
 .player-btn:active:not(:disabled) {
@@ -3554,7 +3554,7 @@ button.btn-primary {
   background: linear-gradient(145deg, var(--accent), var(--accent-strong)) !important;
   border-color: var(--theme-border-strong) !important;
   color: var(--btn-text-on-accent) !important;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 18px rgba(88, 101, 242, 0.24), 0 10px 22px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 18px rgba(88, 101, 242, 0.24), 0 10px 22px rgba(0, 0, 0, 0.18);
 }
 
 .btn-primary:hover,
@@ -3569,7 +3569,7 @@ button.btn-primary:active {
   filter: brightness(1.05);
   border-color: var(--theme-border-strong) !important;
   color: var(--btn-text-on-accent) !important;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 22px rgba(88, 101, 242, 0.28), 0 12px 24px rgba(0, 0, 0, 0.2) !important;
+  box-shadow: 0 0 22px rgba(88, 101, 242, 0.28), 0 12px 24px rgba(0, 0, 0, 0.2) !important;
 }
 
 .btn-outline-info,
@@ -3670,11 +3670,6 @@ p,
 .accordion-button:not(.collapsed) {
   color: var(--accent-soft) !important;
   background: rgba(88, 101, 242, 0.12) !important;
-}
-
-.accordion-button:focus-visible {
-  border-color: transparent !important;
-  box-shadow: 0 0 0 0.16rem var(--focus-ring) !important;
 }
 
 .accordion-button::after {
@@ -3806,13 +3801,11 @@ kbd,
 .legal-container a {
   color: var(--link);
   text-decoration: none;
-  transition: all 0.2s ease;
-  border-bottom: 1px solid transparent;
+  transition: color 0.2s ease;
 }
 
 .legal-container a:hover {
   color: var(--link-hover);
-  border-bottom-color: var(--link-hover);
 }
 
 .last-updated {
@@ -4555,12 +4548,6 @@ kbd,
   transform: scale(0.99);
 }
 
-.ms-trigger:focus-visible {
-  outline: none;
-  border-color: var(--theme-border-strong);
-  box-shadow: 0 0 0 3px var(--focus-ring);
-}
-
 .ms-trigger-text {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5049,29 +5036,14 @@ kbd,
 /* ============================================
    MELHORIAS DE UX - ACESSIBILIDADE
    ============================================ */
-*:focus-visible {
+/* Links e botões ficam sem contorno: ver panel-refresh.css. */
+:is(input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Clicar ou tocar não desenha contorno; ele aparece só para quem navega pelo teclado. */
-:is(a, button, summary, label, .btn, [role="button"], [role="tab"]):focus:not(:focus-visible) {
-  outline: none !important;
-}
-:is(.btn, .btn-close, .accordion-button, .list-group-item):focus:not(:focus-visible) {
-  box-shadow: none;
-}
 :is(a, button, label, summary, [role="button"]) {
   -webkit-tap-highlight-color: transparent;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .skip-link {
@@ -5124,7 +5096,7 @@ textarea:focus-visible {
   transform: translateY(14px);
   transition: opacity var(--transition-normal), transform var(--transition-normal), filter var(--transition-fast);
   z-index: 999;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
 }
 
 .back-to-top.visible {

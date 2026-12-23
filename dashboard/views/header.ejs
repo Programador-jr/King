@@ -1,22 +1,37 @@
 <%
   const currentPath = (req && (req.path || req.originalUrl)) || "/";
   const isActive = (path) => currentPath === path || currentPath.startsWith(path + "/");
+  const inviteUrl = `https://discord.com/oauth2/authorize?client_id=${bot.id}&scope=bot%20applications.commands&permissions=2102658175`;
+
+  // Celular: destinos da barra inferior e secoes do painel Explorar
+  const bottomLinks = [
+    { href: "/", icon: "fa-home", label: "Início" },
+    { href: "/dashboard", icon: "fa-server", label: "Servidores" },
+    { href: "/queuedashboard", icon: "fa-music", label: "Fila", active: isActive("/queuedashboard") || isActive("/queue") },
+    { href: "/perfil", icon: "fa-user", label: "Perfil", active: currentPath === "/perfil" },
+  ];
+  const exploreGroups = [
+    { title: "Sua conta", links: [
+      { href: "/perfil/loja", icon: "fa-store", label: "Loja global" },
+      { href: "/perfil/ranking", icon: "fa-trophy", label: "Ranking" },
+      { href: "/perfil/presentear", icon: "fa-gift", label: "Presentear" },
+    ] },
+    { title: "King", links: [
+      { href: "/commands", icon: "fa-terminal", label: "Comandos" },
+      { href: "/docs", icon: "fa-book-open", label: "Ajuda" },
+      { href: "/status", icon: "fa-heartbeat", label: "Status" },
+      ...(typeof isDevUser !== "undefined" && isDevUser ? [{ href: "/dev", icon: "fa-user-shield", label: "Dev Panel" }] : []),
+      { href: inviteUrl, icon: "fa-plus-circle", label: "Adicionar ao Discord", external: true },
+      { href: "https://github.com/Programador-jr/King", icon: "fa-github", brand: true, label: "GitHub", external: true },
+    ] },
+  ];
+  const isCurrent = (link) => link.active ?? (link.href === "/" ? currentPath === "/" : isActive(link.href));
+  // Fora dos destinos fixos, o botao do meio assume o icone da secao aberta
+  const openSection = bottomLinks.some(isCurrent) ? null : exploreGroups.flatMap((group) => group.links).find((link) => !link.external && isCurrent(link));
 %>
 
 <div class="wrapper">
   <nav aria-label="Navegação principal">
-    <input type="checkbox" id="show-menu">
-    <label
-      for="show-menu"
-      id="menu-toggle"
-      class="menu-icon"
-      role="button"
-      tabindex="0"
-      aria-label="Abrir menu"
-      aria-controls="nav-links"
-      aria-expanded="false"
-    ><i class="fas fa-bars"></i></label>
-
     <div class="content">
       <a class="brand" href="/">
         <img src="<%= bot.avatar %>" alt="<%= bot.username %>">
@@ -63,7 +78,7 @@
           </a>
         </li>
         <li>
-          <a href="https://discord.com/oauth2/authorize?client_id=<%= bot.id %>&scope=bot%20applications.commands&permissions=2102658175" target="_blank" rel="noopener noreferrer" class="nav-link">
+          <a href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer" class="nav-link">
             <i class="fas fa-plus-circle"></i>
             <span>Adicionar</span>
           </a>
@@ -123,6 +138,36 @@
     </div>
   </nav>
 </div>
+
+<!-- Celular: painel Explorar e barra inferior -->
+<div id="site-explore" class="site-explore" role="dialog" aria-modal="true" aria-labelledby="site-explore-title" tabindex="-1" hidden>
+  <div class="site-explore-inner">
+    <h2 id="site-explore-title">Explorar</h2>
+    <% exploreGroups.forEach((group) => { %>
+      <section>
+        <h3><%= group.title %></h3>
+        <ul>
+          <% group.links.forEach((link) => { %>
+            <li><a href="<%= link.href %>"<% if (link.external) { %> target="_blank" rel="noopener noreferrer"<% } else if (isCurrent(link)) { %> aria-current="page"<% } %>><i class="<%= link.brand ? 'fab' : 'fas' %> <%= link.icon %>" aria-hidden="true"></i><span><%= link.label %></span></a></li>
+          <% }) %>
+        </ul>
+      </section>
+    <% }) %>
+    <button type="button" id="site-explore-theme"><i class="fas fa-adjust" aria-hidden="true"></i><span>Trocar tema</span></button>
+  </div>
+</div>
+
+<nav class="site-bottom-nav" aria-label="Navegação inferior">
+  <% bottomLinks.forEach((link, index) => { %>
+    <% if (index === 2) { %>
+      <button type="button" class="site-bottom-more" id="site-bottom-more" aria-controls="site-explore" aria-expanded="false" aria-label="Explorar todas as seções">
+        <span class="site-bottom-more-circle" aria-hidden="true"><i class="fas <%= openSection?.icon || 'fa-plus' %>"></i></span>
+        <span class="site-bottom-more-label" aria-hidden="true">Explorar</span>
+      </button>
+    <% } %>
+    <a href="<%= link.href %>"<% if (isCurrent(link)) { %> aria-current="page"<% } %>><i class="fas <%= link.icon %>" aria-hidden="true"></i><span><%= link.label %></span></a>
+  <% }) %>
+</nav>
 
 <% if (user && user.id) { %>
 <!-- Modal de Confirmação de Logout -->
@@ -264,65 +309,38 @@
       window.addEventListener('scroll', syncBackToTop, { passive: true });
       backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
-      const menuCheckbox = document.getElementById('show-menu');
-      const menuToggle = document.getElementById('menu-toggle');
-      const nav = document.querySelector('nav');
-      const menuLinks = document.getElementById('nav-links');
+      const explore = document.getElementById('site-explore');
+      const exploreButton = document.getElementById('site-bottom-more');
+      const bottomNav = document.querySelector('.site-bottom-nav');
+      const exploreIcon = exploreButton.querySelector('i');
+      const sectionIcon = exploreIcon.className;
+      const mobile = window.matchMedia('(max-width: 1023px)');
 
-      if (menuCheckbox && menuToggle && nav && menuLinks) {
-        const syncMenuState = () => {
-          const isOpen = Boolean(menuCheckbox.checked);
-          menuToggle.setAttribute('aria-expanded', String(isOpen));
-          menuToggle.setAttribute('aria-label', isOpen ? 'Fechar menu' : 'Abrir menu');
-          document.body.classList.toggle('nav-open', isOpen);
-        };
-
-        const closeMenu = () => {
-          menuCheckbox.checked = false;
-          syncMenuState();
-        };
-
-        syncMenuState();
-        menuCheckbox.addEventListener('change', syncMenuState);
-
-        menuToggle.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            menuCheckbox.checked = !menuCheckbox.checked;
-            syncMenuState();
-          }
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            closeMenu();
-          }
+      const setExplore = (open, restoreFocus = true) => {
+        if (open === !explore.hidden) return;
+        explore.hidden = !open;
+        explore.scrollTop = 0;
+        exploreButton.setAttribute('aria-expanded', String(open));
+        exploreIcon.className = open ? 'fas fa-times' : sectionIcon;
+        document.documentElement.classList.toggle('site-explore-active', open);
+        // Com o painel aberto, só ele e a barra recebem toque e teclado
+        [...document.body.children].forEach((element) => {
+          if (element !== explore && element !== bottomNav) element.inert = open;
         });
+        if (open) explore.focus();
+        else if (restoreFocus) exploreButton.focus();
+      };
 
-        menuLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
-
-        document.addEventListener('click', (e) => {
-          const target = e.target;
-          if (!target) return;
-
-          if (menuToggle.contains(target) || menuCheckbox.contains(target)) return;
-
-          if (!menuCheckbox.checked) return;
-          if (!nav.contains(target)) {
-            closeMenu();
-            return;
-          }
-          if (!menuLinks.contains(target)) closeMenu();
-        });
-
-        document.addEventListener('keydown', (e) => {
-          if (!menuCheckbox.checked) return;
-          if (e.key === 'Escape') closeMenu();
-        });
-
-        window.addEventListener('resize', () => {
-          if (window.matchMedia('(max-width: 900px)').matches) return;
-          if (menuCheckbox.checked) closeMenu();
-        }, { passive: true });
-      }
+      exploreButton.addEventListener('click', () => setExplore(explore.hidden));
+      explore.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setExplore(false, false)));
+      document.getElementById('site-explore-theme').addEventListener('click', () => toggle.click());
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setExplore(false);
+      });
+      mobile.addEventListener('change', () => setExplore(false, false));
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted) setExplore(false, false);
+      });
     });
 
     applyTheme(localStorage.getItem(THEME_KEY) || 'king');

@@ -48,7 +48,6 @@
 .docs-command-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
 .docs-command-list code { display:inline-block; padding:7px 10px; border:1px solid rgba(148,173,219,.12); border-radius:8px; color:#c6d5ff; background:rgba(18,28,47,.8); font-size:.82rem; overflow-wrap:anywhere; }
 .docs-article-footer { display:flex; flex-wrap:wrap; gap:20px; padding-top:22px; font-size:.88rem; }
-.docs-page :focus-visible { outline:3px solid var(--accent-soft); outline-offset:3px; }
 @media(max-width:900px) { .docs-card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .docs-article-layout { grid-template-columns:200px minmax(0,1fr); gap:22px; } }
 @media(max-width:650px) { .docs-page { width:calc(100% - 28px); margin-top:22px; } .docs-hero { margin-bottom:34px; } .docs-card-grid { grid-template-columns:1fr; } .docs-card { min-height:165px; } .docs-article-layout { grid-template-columns:1fr; } .docs-sidebar { position:static; max-height:230px; } .docs-toc { gap:7px; } }
 @media(prefers-reduced-motion:reduce) { .docs-card,.docs-card-more i { transition:none; } .docs-card:hover { transform:none; } }
