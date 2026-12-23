@@ -323,17 +323,6 @@
           if (menuCheckbox.checked) closeMenu();
         }, { passive: true });
       }
-
-      document.addEventListener('submit', (e) => {
-        const form = e.target;
-        if (!form || form.tagName !== 'FORM') return;
-
-        const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
-        if (!submitBtn) return;
-
-        submitBtn.classList.add('btn-loading');
-        submitBtn.disabled = true;
-      }, true);
     });
 
     applyTheme(localStorage.getItem(THEME_KEY) || 'king');
@@ -369,4 +358,5 @@
   });
 
 </script>
+<script src="/loading.js" defer data-logo="<%= bot.avatar %>"></script>
 <script src="/security.js" defer data-csrf-token="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>"></script>
