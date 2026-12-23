@@ -49,9 +49,10 @@
 .profile-progress progress::-moz-progress-bar { background: var(--accent); }
 
 .profile-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 0; }
-.profile-list li > div { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
-.profile-list li > div span { display: block; color: var(--panel-copy-muted); font-size: 0.9rem; }
-.profile-list form { margin: 0; }
+.profile-list li > div:not(.profile-buy) { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
+.profile-list li > div:not(.profile-buy) span { display: block; color: var(--panel-copy-muted); font-size: 0.9rem; }
+.profile-page li form { margin: 0; }
+.profile-price .fa-check { color: var(--ok); }
 .profile-list-icon { flex: none; width: 28px; color: var(--accent-soft); font-size: 1.2rem; text-align: center; }
 .profile-thumb { width: 88px; height: 34px; border-radius: 6px; object-fit: cover; }
 .profile-side { color: var(--panel-copy-muted); font-size: 0.9rem; text-align: right; }

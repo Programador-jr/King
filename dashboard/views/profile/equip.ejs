@@ -1,0 +1,6 @@
+<form method="POST" action="/perfil/equipar">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="numero" value="<%= number %>">
+  <input type="hidden" name="origem" value="<%= origin %>">
+  <button type="submit" class="btn-modern <%= item.equipped ? 'btn-modern-secondary' : 'btn-modern-primary' %>" aria-label="<%= item.equipped ? 'Guardar' : 'Equipar' %> <%= item.name %>"><span><%= item.equipped ? 'Guardar' : 'Equipar' %></span></button>
+</form>

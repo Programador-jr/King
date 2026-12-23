@@ -36,6 +36,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       return ban ? back(res, "/perfil", "error", "Você está impedido de usar o King.") : next();
     };
     const emptyProfile = { wallet: null, position: null, achievements: [] };
+    const isEquipped = (wallet, kind, number) => Boolean(KINDS[kind].slot) && wallet?.[KINDS[kind].slot]?.number === number;
     const loadHeader = async (userId) => ({ person: await presentUser(userId), profile: await getPublicProfile(userId) || emptyProfile });
 
     router.get("/perfil", checkAuth, withErrors(async (req, res) => {
@@ -43,7 +44,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       const [header, goals, cosmetics, roles] = await Promise.all([loadHeader(id), getDailyGoals(id), listCosmetics(id), listBoughtRoles(id)]);
       return render(req, res, "overview", {
         ...header, goals, kinds: KINDS,
-        cosmetics: cosmetics.map((item) => ({ ...item, equipped: header.profile.wallet?.[KINDS[item.kind].slot]?.number === item.itemNumber })),
+        cosmetics: cosmetics.map((item) => ({ ...item, equipped: isEquipped(header.profile.wallet, item.kind, item.itemNumber) })),
         roles: roles.map((item) => {
           const guild = client.guilds.cache.get(item.guildId);
           return { ...item, guildName: guild?.name || "Servidor sem o King", roleName: guild?.roles.cache.get(item.roleId)?.name || item.name };
@@ -61,7 +62,7 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
       const owned = new Set(cosmetics.map(({ itemNumber }) => itemNumber));
       return render(req, res, "shop", {
         ...header, guilds, guild, kinds: KINDS,
-        items: items.map((item) => ({ ...item, code: itemCode(item), details: describeKind(item), owned: owned.has(item.number) })),
+        items: items.map((item) => ({ ...item, code: itemCode(item), details: describeKind(item), owned: owned.has(item.number), equipped: isEquipped(header.profile.wallet, item.kind, item.number) })),
         roles: guild ? (await listItems(guild.id)).map((item) => ({
           ...item,
           code: itemCode(item),
@@ -112,9 +113,10 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
     }));
 
     router.post("/perfil/equipar", checkAuth, denyBanned, withFeedback("/perfil", async (req, res) => {
+      const path = req.body?.origem === "loja" ? "/perfil/loja" : "/perfil";
       const result = await toggleEquipped(req.user.id, Number(req.body?.numero) || 0);
-      if (result.error) return back(res, "/perfil", "error", result.error);
-      return back(res, "/perfil", "success", `${result.item.name} ${result.equipped ? "equipado" : "guardado"}.`);
+      if (result.error) return back(res, path, "error", result.error);
+      return back(res, path, "success", `${result.item.name} ${result.equipped ? "equipado" : "guardado"}.`);
     }));
 
     return router;

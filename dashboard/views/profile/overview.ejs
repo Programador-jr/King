@@ -56,11 +56,7 @@
           <li>
             <% if (item.image) { %><img class="profile-thumb" src="<%= item.image %>" alt=""><% } else { %><i class="fas fa-<%= item.icon || 'font' %> profile-list-icon" aria-hidden="true"></i><% } %>
             <div><strong><%= item.name %></strong><span><%= kinds[item.kind].label %></span></div>
-            <form method="POST" action="/perfil/equipar">
-              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-              <input type="hidden" name="numero" value="<%= item.itemNumber %>">
-              <button type="submit" class="btn-modern <%= item.equipped ? 'btn-modern-secondary' : 'btn-modern-primary' %>" aria-label="<%= item.equipped ? 'Guardar' : 'Equipar' %> <%= item.name %>"><span><%= item.equipped ? 'Guardar' : 'Equipar' %></span></button>
-            </form>
+            <%- include('equip', { item, number: item.itemNumber, origin: 'perfil' }) %>
           </li>
         <% }) %>
       </ul>

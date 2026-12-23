@@ -11,6 +11,12 @@
     : item.stock === 0 ? 'Esgotado' : coins < item.price ? 'Saldo insuficiente' : '');
 %>
 <% const buyForm = (item, guildId) => { const reason = blockReason(item); %>
+  <% if (item.owned && !guildId) { %>
+    <div class="profile-buy">
+      <span class="profile-price"><i class="fas fa-check" aria-hidden="true"></i> <%= item.equipped ? 'Equipado' : 'Já é seu' %></span>
+      <%- include('equip', { item, number: item.number, origin: 'loja' }) %>
+    </div>
+  <% return; } %>
   <form method="POST" action="/perfil/comprar" class="profile-buy">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <input type="hidden" name="codigo" value="<%= item.code %>">
