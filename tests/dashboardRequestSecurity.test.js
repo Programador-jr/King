@@ -34,7 +34,12 @@ async function withServer(options, callback) {
   app.post("/mutate", (req, res) => res.json({ ok: true, body: req.body }));
   app.post("/api/queue/:guildID/control", (_req, res) => res.sendStatus(204));
   app.post("/api/tickets/:guildID/:ticketNumber/close", (_req, res) => res.sendStatus(204));
-  app.post("/webhooks/topgg", (_req, res) => res.status(204).end());
+  app.post("/webhooks/topgg", async (req, res) => {
+    // Como o SDK do Top.gg: le o corpo bruto, que precisa chegar intacto.
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    res.json({ raw });
+  });
   app.use(security.errorHandler);
 
   const server = http.createServer(app);
@@ -100,7 +105,8 @@ test("state-changing requests require a session CSRF token; Top.gg keeps its sig
       headers: { "content-type": "application/json" },
       body: "{}",
     });
-    assert.equal(webhook.status, 204);
+    assert.equal(webhook.status, 200);
+    assert.equal((await webhook.json()).raw, "{}");
   });
 });
 

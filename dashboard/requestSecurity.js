@@ -5,6 +5,7 @@ const { csrfSync } = require("csrf-sync");
 
 const DEFAULT_BODY_LIMIT = "256kb";
 const DEFAULT_PARAMETER_LIMIT = 200;
+const TOPGG_WEBHOOK_PATH = "/webhooks/topgg";
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 const DEFAULT_RATE_LIMITS = Object.freeze({
@@ -15,12 +16,28 @@ const DEFAULT_RATE_LIMITS = Object.freeze({
   webhook: { windowMs: 60 * 1000, limit: 120 },
 });
 
+function toOrigin(value) {
+  try {
+    return new URL(value).origin;
+  } catch {
+    return null;
+  }
+}
+
+// O SDK do Top.gg le o corpo bruto para validar a assinatura; se um parser o consumir antes, todo voto e recusado.
+const skipTopggWebhook = (parser) => (req, res, next) => (
+  req.path === TOPGG_WEBHOOK_PATH ? next() : parser(req, res, next)
+);
+
 function createDashboardRequestSecurity({
   production = process.env.NODE_ENV === "production",
   bodyLimit = DEFAULT_BODY_LIMIT,
   parameterLimit = DEFAULT_PARAMETER_LIMIT,
   limits = {},
+  allowedOrigins = [],
 } = {}) {
+  // Atras de um proxy HTTPS sem DASHBOARD_TRUST_PROXY o Express ve http, entao o dominio configurado tambem vale.
+  const trustedOrigins = new Set(allowedOrigins.map(toOrigin).filter(Boolean));
   const configuredLimits = { ...DEFAULT_RATE_LIMITS, ...limits };
 
   const securityHeaders = helmet({
@@ -41,15 +58,18 @@ function createDashboardRequestSecurity({
         upgradeInsecureRequests: production ? [] : null,
       },
     },
+    // O padrao do Helmet (no-referrer) faz o navegador enviar "Origin: null" nos formularios,
+    // e o sameOriginProtection recusaria todos eles.
+    referrerPolicy: { policy: "same-origin" },
     strictTransportSecurity: production ? undefined : false,
   });
 
-  const jsonParser = express.json({ limit: bodyLimit });
-  const urlencodedParser = express.urlencoded({
+  const jsonParser = skipTopggWebhook(express.json({ limit: bodyLimit }));
+  const urlencodedParser = skipTopggWebhook(express.urlencoded({
     extended: true,
     limit: bodyLimit,
     parameterLimit,
-  });
+  }));
 
   const {
     generateToken,
@@ -59,7 +79,7 @@ function createDashboardRequestSecurity({
       if (req.is("application/x-www-form-urlencoded")) return req.body?._csrf;
       return req.get("x-csrf-token");
     },
-    skipCsrfProtection: (req) => req.path === "/webhooks/topgg",
+    skipCsrfProtection: (req) => req.path === TOPGG_WEBHOOK_PATH,
     errorConfig: {
       statusCode: 403,
       message: "A valid CSRF token is required.",
@@ -88,7 +108,7 @@ function createDashboardRequestSecurity({
     if (req.path === "/login" || req.path === "/callback") {
       return oauthLimiter(req, res, next);
     }
-    if (req.path === "/webhooks/topgg") {
+    if (req.path === TOPGG_WEBHOOK_PATH) {
       return webhookLimiter(req, res, next);
     }
     if (!UNSAFE_METHODS.has(req.method)) return next();
@@ -102,7 +122,7 @@ function createDashboardRequestSecurity({
   };
 
   const sameOriginProtection = (req, res, next) => {
-    if (!UNSAFE_METHODS.has(req.method) || req.path === "/webhooks/topgg") return next();
+    if (!UNSAFE_METHODS.has(req.method) || req.path === TOPGG_WEBHOOK_PATH) return next();
 
     const fetchSite = String(req.get("sec-fetch-site") || "").toLowerCase();
     if (fetchSite === "cross-site") {
@@ -115,7 +135,7 @@ function createDashboardRequestSecurity({
     try {
       const originUrl = new URL(origin);
       const requestOrigin = new URL(`${req.protocol}://${req.get("host")}`);
-      if (originUrl.origin !== requestOrigin.origin) {
+      if (originUrl.origin !== requestOrigin.origin && !trustedOrigins.has(originUrl.origin)) {
         return res.status(403).json({ ok: false, error: "cross_origin_request" });
       }
     } catch {

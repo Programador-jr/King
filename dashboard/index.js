@@ -35,6 +35,7 @@ const {
 } = require("../handlers/dashboardConfig");
 const { createDashboardAudit, presentAuditEntries } = require("./auditLog");
 const { createStatusProvider, formatUptime } = require("./status");
+const { createDashboardRequestSecurity } = require("./requestSecurity");
 const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser } = require("./sessionConfig");
 
 const getBotData = (client) => ({
@@ -267,6 +268,10 @@ module.exports = client => {
     // We instantiate express app and the session store.
     const app = express();
     const httpApp = express();
+    const dashboardSecurity = createDashboardRequestSecurity({
+      production,
+      allowedOrigins: [resolvedDomain, resolvedCallback],
+    });
     const session = require(`express-session`);
 
     /**
@@ -289,6 +294,7 @@ module.exports = client => {
      * @INFO - ADD A SESSION SAVER
      */
     if (sessionConfig.trustProxy) app.set("trust proxy", sessionConfig.trustProxy);
+    app.use(dashboardSecurity.securityHeaders);
     app.use(session({
         store: createDashboardSessionStore({ maxAgeMs: sessionConfig.cookie.maxAge }),
         secret: sessionConfig.secret,
@@ -310,13 +316,19 @@ module.exports = client => {
     app.set('views', path.join(__dirname, './views'))
 
 
-    //Those for app.use(s) are for the input of the post method (updateing settings)
-    app.use(express.json());
-    app.use(express.urlencoded({
-      extended: true
-    }));
+    // A ordem importa: limite antes de ler o corpo, e CSRF depois (o token dos formularios vem no corpo).
+    app.use(dashboardSecurity.requestRateLimit);
+    app.use(dashboardSecurity.jsonParser);
+    app.use(dashboardSecurity.urlencodedParser);
+    app.use(dashboardSecurity.sameOriginProtection);
+    app.use(dashboardSecurity.csrfProtection);
     app.use((req, res, next) => {
-      res.locals.isDevUser = Boolean(req?.isAuthenticated?.() && req?.user?.id && isDeveloper(req.user.id));
+      const isLoggedIn = Boolean(req?.isAuthenticated?.() && req?.user?.id);
+      res.locals.isDevUser = isLoggedIn && isDeveloper(req.user.id);
+      // So para quem esta logado: gerar o token grava a sessao, e visitantes nao precisam de uma no banco.
+      if (isLoggedIn && req.method === "GET") {
+        res.locals.csrfToken = dashboardSecurity.generateCsrfToken(req);
+      }
       next();
     });
 
@@ -568,7 +580,8 @@ module.exports = client => {
 
 
     //Logout the user and move him back to the main page
-    app.get(`/logout`, function (req, res) {
+    // Somente POST, para que um link ou imagem em outro site nao consiga encerrar a sessao.
+    app.post(`/logout`, function (req, res) {
       req.logout((err) => {
         if (err) return res.status(500).send("Não foi possível encerrar a sessão.");
         if (!req.session) {
@@ -2409,6 +2422,9 @@ module.exports = client => {
       console.log("[TopGG] WEBHOOK DESATIVADO: TOPGG_WEBHOOK_AUTH não configurado no .env");
     }
 
+    // Precisa ficar depois de todas as rotas.
+    app.use(dashboardSecurity.errorHandler);
+
     /**
      * @START THE WEBSITE
      */
@@ -2418,4 +2434,5 @@ module.exports = client => {
         console.log(`[${websiteInfo.domain}]: HTTP-Website running on ${httpPort} port.`)
         console.log(`[dashboard] OAuth callback: ${resolvedCallback}`)
     });
+    return http;
 }
