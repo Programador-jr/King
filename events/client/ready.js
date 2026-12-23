@@ -3,6 +3,7 @@ const config = require("../../botconfig/config.json")
 const { change_status } = require("../../handlers/functions");
 const BotMetrics = require("../../databases/botMetrics");
 const GuildStats = require("../../databases/infos");
+const { startStatusRecorder } = require("../../dashboard/status");
 
 module.exports = client => {
   //SETTING ALL GUILD DATA FOR THE DJ ONLY COMMANDS for the DEFAULT
@@ -48,6 +49,8 @@ module.exports = client => {
 
     // Then every 5 minutes
     setInterval(collectMetrics, 300000);
+
+    startStatusRecorder(client);
   } catch (e){
     console.log(String(e.stack).grey.italic.dim.bgRed)
   }

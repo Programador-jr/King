@@ -5,6 +5,25 @@
     outage: { icon: 'fa-times-circle', text: 'Bot fora do ar no Discord' },
   }[status.status];
   const ms = (value) => value === null ? 'Sem dados' : `${value} ms`;
+  const components = [
+    { id: 'bot', name: 'Bot e painel', online: true, details: [
+      ['No ar há', formatUptime(status.uptimeSeconds)],
+      ['Servidores', status.guildCount.toLocaleString('pt-BR')],
+    ] },
+    { id: 'discord', name: 'Conexão com o Discord', online: status.gateway.online, details: [
+      ['Latência agora', ms(status.gateway.ping)],
+      ['Latência média em 24 horas', ms(status.gateway.averagePing24h)],
+      ...status.shards.map((shard) => [`Shard ${shard.id}`, shard.online ? `Online, ${ms(shard.ping)}` : 'Reconectando']),
+    ] },
+    { id: 'music', name: 'Música', online: status.music.online, details: [['Nós Lavalink ativos', status.music.activeNodes]] },
+    { id: 'database', name: 'Banco de dados', online: status.database.online, details: [
+      ['Guarda', 'Configurações, moedas e tickets'],
+    ] },
+  ];
+  const serviceStates = {
+    operational: 'Operacional', reachable: 'Acessível', maintenance: 'Em manutenção',
+    degraded: 'Instável', outage: 'Fora do ar', unknown: 'Sem dados',
+  };
 %>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -29,29 +48,25 @@
         <i class="fas <%= summary.icon %>" aria-hidden="true"></i> <%= summary.text %>
       </p>
 
-      <dl class="status-list">
-        <div><dt>Conexão com o Discord</dt><dd><%= status.gateway.online ? 'Online' : 'Instável' %></dd></div>
-        <div><dt>Latência agora</dt><dd><%= ms(status.gateway.ping) %></dd></div>
-        <div><dt>Latência média em 24 horas</dt><dd><%= ms(status.gateway.averagePing24h) %></dd></div>
-        <div><dt>Música</dt><dd><%= status.music.online ? 'Online' : 'Indisponível' %></dd></div>
-        <div><dt>Nós Lavalink ativos</dt><dd><%= status.music.activeNodes %></dd></div>
-        <div><dt>No ar há</dt><dd><%= formatUptime(status.uptimeSeconds) %></dd></div>
-        <div><dt>Servidores</dt><dd><%= status.guildCount.toLocaleString('pt-BR') %></dd></div>
-      </dl>
-
-      <h2>Shards</h2>
-      <% if (status.shards.length === 0) { %>
-        <p>Nenhum shard conectado.</p>
-      <% } else { %>
-        <dl class="status-list">
-          <% status.shards.forEach((shard) => { %>
-            <div>
-              <dt>Shard <%= shard.id %></dt>
-              <dd><%= shard.online ? `Online, ${ms(shard.ping)}` : 'Reconectando' %></dd>
-            </div>
-          <% }) %>
-        </dl>
-      <% } %>
+      <div class="status-panel" role="region" aria-label="Componentes do bot">
+        <% components.forEach((component) => { %>
+          <div class="status-row">
+            <%- include('status-component', { ...component, history: status.history[component.id], formatUptime }); -%>
+          </div>
+        <% }) %>
+        <div class="status-row">
+          <details class="status-component" id="status-services" open>
+            <summary>
+              <span class="status-component-name"><i class="far fa-plus-square" aria-hidden="true"></i><i class="far fa-minus-square" aria-hidden="true"></i> Serviços de terceiros</span>
+            </summary>
+            <ul class="status-services">
+              <% status.services.forEach((service) => { %>
+                <li><span><%= service.name %></span><span class="status-state status-state-<%= service.state %>"><%= serviceStates[service.state] %></span></li>
+              <% }) %>
+            </ul>
+          </details>
+        </div>
+      </div>
 
       <p class="status-updated">
         Atualizado em <time datetime="<%= status.updatedAt %>"><%= new Date(status.updatedAt).toLocaleString('pt-BR') %></time>.
@@ -59,6 +74,14 @@
       </p>
     </main>
 
+    <script>
+      // A pagina recarrega sozinha a cada minuto: mantem abertos os itens que o visitante expandiu.
+      document.querySelectorAll('.status-component').forEach((item) => {
+        const saved = sessionStorage.getItem(item.id);
+        if (saved) item.open = saved === 'open';
+        item.addEventListener('toggle', () => sessionStorage.setItem(item.id, item.open ? 'open' : 'closed'));
+      });
+    </script>
     <%- include('footer'); -%>
   </body>
 </html>

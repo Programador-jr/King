@@ -26,13 +26,15 @@ test("status reflete falhas no Lavalink e no gateway", () => {
   assert.equal(offline.status, "outage");
   assert.equal(offline.gateway.ping, null);
   assert.equal(buildStatus({}).status, "outage");
+  assert.equal(buildStatus(fakeClient(), { databaseOnline: false }).status, "degraded");
 });
 
 test("a media do banco usa cache e uma falha nao derruba a pagina", async () => {
   let calls = 0;
   let clock = 0;
   const BotMetrics = { aggregate: async () => { calls += 1; if (calls === 2) throw new Error("mongo fora"); return [{ average: 30 }]; } };
-  const getStatus = createStatusProvider({ client: fakeClient(), BotMetrics, now: () => clock, logger: { error() {} } });
+  const history = { find: () => ({ lean: async () => [] }) };
+  const getStatus = createStatusProvider({ client: fakeClient(), BotMetrics, history, databaseOnline: () => true, getServices: async () => [], now: () => clock, logger: { error() {} } });
   await Promise.all([getStatus(), getStatus()]);
   assert.equal((await getStatus()).gateway.averagePing24h, 30);
   assert.equal(calls, 1);
