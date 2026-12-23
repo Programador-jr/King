@@ -24,7 +24,8 @@ module.exports = {
                 client.ticketHandler = new TicketHandler(client);
             }
 
-            const channel = message.channel;
+            // No slash, message.channel.send responde à interação em vez de escrever no canal.
+            const channel = message.interaction?.channel || message.channel;
             const channelName = channel.name;
 
             if (!channelName.startsWith("ticket-") && !channelName.startsWith("closed-")) {
@@ -116,6 +117,7 @@ module.exports = {
                 content: "O ticket foi fechado. Use os botões abaixo para:",
                 components: [row]
             });
+            if (message.isInteraction) await message.reply({ content: "Ticket fechado.", flags: 64 });
 
         } catch (e) {
             console.log(String(e.stack).bgRed);

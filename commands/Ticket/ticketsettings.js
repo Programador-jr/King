@@ -3,11 +3,13 @@ const {
     MessageActionRow,
     MessageSelectMenu,
     MessageButton,
-    Permissions
+    Permissions,
+    ChannelType
 } = require("discord.js");
 const config = require("../../botconfig/config.json");
 var ee = require("../../botconfig/embed.json");
 const settings = require("../../botconfig/settings.json");
+const { replaceBasicPanel } = require("../../handlers/basicTicketPanel");
 
 module.exports = {
     name: "ticketsettings",
@@ -40,7 +42,7 @@ module.exports = {
             if (option === "category" || option === "categoria") {
                 const category = message.mentions.channels.first() || message.guild.channels.cache.get(args[1]);
                 
-                if (!category || category.type !== "GUILD_CATEGORY") {
+                if (!category || category.type !== ChannelType.GuildCategory) {
                     return message.reply({ content: "❌ Mencione uma categoria válida.", flags: 64 });
                 }
 
@@ -114,42 +116,7 @@ module.exports = {
             }
 
             if (option === "panel" || option === "painel") {
-                const panelChannelId = client.settings.get(message.guild.id, "ticketPanelChannelId");
-                
-                if (panelChannelId) {
-                    const oldChannel = message.guild.channels.cache.get(panelChannelId);
-                    if (oldChannel) {
-                        try {
-                            const oldMessage = await oldChannel.messages.fetch(
-                                client.settings.get(message.guild.id, "ticketPanelMessageId")
-                            );
-                            if (oldMessage) await oldMessage.delete();
-                        } catch (e) {}
-                    }
-                }
-
-                const row = new MessageActionRow()
-                    .addComponents(
-                        new MessageButton()
-                            .setCustomId("create_ticket")
-                            .setLabel("🎫 Criar Ticket")
-                            .setStyle("PRIMARY")
-                    );
-
-                const embed = new MessageEmbed()
-                    .setColor(ee.color)
-                    .setTitle("🎫 Central de Tickets")
-                    .setDescription("Precisa de ajuda? Clique no botão abaixo para criar um ticket.")
-                    .setFooter({ text: ee.footertext, iconURL: ee.footericon });
-
-                const panelMessage = await message.channel.send({
-                    embeds: [embed],
-                    components: [row]
-                });
-
-                client.settings.set(message.guild.id, message.channel.id, "ticketPanelChannelId");
-                client.settings.set(message.guild.id, panelMessage.id, "ticketPanelMessageId");
-
+                await replaceBasicPanel(client, message.guild, message.interaction?.channel || message.channel);
                 return message.reply({ content: "✅ Painel de tickets recriado!", flags: 64 });
             }
 

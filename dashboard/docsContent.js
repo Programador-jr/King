@@ -67,8 +67,8 @@ const articles = [
     category: "Tickets",
     summary: "Configure o painel de atendimento e gerencie solicitações da comunidade.",
     sections: [
-      { title: "Criar o painel", paragraphs: ["Use o comando do painel em um canal que os membros possam acessar. Depois ajuste as opções do sistema e mantenha o bot com permissões para criar canais e configurar as permissões dos tickets."], commands: ["/painelticket", "/ticketsettings"] },
-      { title: "Atender um ticket", paragraphs: ["A equipe de suporte pode adicionar ou remover participantes e encerrar o atendimento. As ações disponíveis dependem da configuração do painel e das permissões do servidor."], commands: ["/ticketadd @membro", "/ticketremove @membro", "/close"] },
+      { title: "Criar o painel", paragraphs: ["Use o comando do painel em um canal que os membros possam acessar. Depois ajuste as opções do sistema e mantenha o bot com permissões para criar canais e configurar as permissões dos tickets."], commands: ["/ticket painelticket", "/ticket ticketsettings"] },
+      { title: "Atender um ticket", paragraphs: ["A equipe de suporte pode adicionar ou remover participantes e encerrar o atendimento. As ações disponíveis dependem da configuração do painel e das permissões do servidor."], commands: ["/ticket ticketadd @membro", "/ticket ticketremove @membro", "/ticket close"] },
       { title: "Transcrição", paragraphs: ["Ao fechar um ticket, o log de fechamento recebe um arquivo HTML com a conversa. Para isso, o log de fechamento precisa estar ativo e o bot precisa poder anexar arquivos no canal de logs."] },
       { title: "Se um canal não for criado", paragraphs: ["Confira se o bot pode visualizar a categoria, criar canais e gerenciar permissões. Verifique também se o limite de canais do servidor foi atingido."] },
     ],
@@ -83,7 +83,7 @@ const articles = [
       { title: "Transferir moedas", paragraphs: ["Use o comando de pagamento para enviar moedas a outro membro. Confira o valor e o destinatário antes de confirmar."], commands: ["/pay @membro valor"] },
       { title: "Loja do servidor", paragraphs: ["Cada servidor pode vender itens e cargos por King Coins. Cargos são entregues na hora; os outros itens são entregues pela equipe do servidor. Quem gerencia o servidor monta a loja pelo painel."], commands: ["/economia loja", "/economia comprar", "/economia inventario"] },
       { title: "Missões e conquistas", paragraphs: ["Todo dia há três missões que pagam King Coins assim que são concluídas. Elas mudam à meia-noite, no horário de Brasília. As conquistas são permanentes e pagam uma vez só."], commands: ["/economia missoes", "/economia conquistas"] },
-      { title: "Cassino e outros jogos", paragraphs: ["Os comandos de cassino e jogos podem ter regras, valores mínimos e limites próprios. Consulte a descrição exibida pelo comando e use apenas o saldo que deseja apostar. Existe um limite diário de rodadas e de lucro, somado entre todos os servidores; veja o seu com o comando de missões."] },
+      { title: "Cassino e outros jogos", paragraphs: ["Os comandos de cassino e jogos podem ter regras, valores mínimos e limites próprios. Consulte a descrição exibida pelo comando e use apenas o saldo que deseja apostar. Existe um limite diário de rodadas e de lucro, somado entre todos os servidores; veja o seu com o comando de missões."], commands: ["/jogos jogodavelha", "/jogos ppt", "/diversao 8ball"] },
       { title: "Votos e recompensas", paragraphs: ["Você pode apoiar o King pelo link de votação no Top.gg. O comando de votação mostra o endereço atual e informa a recompensa configurada."], commands: ["/votar", "/votos"] },
     ],
   },
@@ -95,6 +95,7 @@ const articles = [
     sections: [
       { title: "Entrar e escolher o servidor", paragraphs: ["Faça login com Discord e selecione um servidor em que você tenha acesso de gerenciamento. As opções exibidas podem variar conforme os módulos habilitados e suas permissões."] },
       { title: "Salvar alterações", paragraphs: ["Revise cada formulário antes de salvar. Algumas configurações são específicas de um servidor, então confirme o nome do servidor selecionado antes de alterar cargos, canais ou preferências."] },
+      { title: "Configurar pelo Discord", paragraphs: ["Quem tem a permissão de gerenciar o servidor também pode ajustar prefixo, cargos de DJ, volume, filtros e autoplay padrão e os canais do bot por comandos, com / ou com o prefixo."], commands: ["/configuracoes prefix", "/configuracoes dj", "/configuracoes botchat"] },
       { title: "Comandos e central de ajuda", paragraphs: ["Use a página de comandos do dashboard para consultar a lista completa e volte a esta central para guias por assunto."] },
     ],
   },

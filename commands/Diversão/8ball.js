@@ -148,9 +148,24 @@ module.exports = {
   usage: "8ball",
   cooldown: "3",
 
-  run: async (client, message) => {
+  run: async (client, message, args = []) => {
 
     const userId = message.author.id;
+
+    // No slash a pergunta já vem na opção, sem precisar ler as mensagens do canal.
+    if (message.isInteraction && args.length) {
+      const question = args.join(" ");
+      return message.reply({
+        embeds: [
+          new Discord.MessageEmbed()
+            .setColor(ee.color)
+            .setTitle("🎱 Bola Mágica")
+            .addField("Pergunta", question.slice(0, 1024))
+            .addField("Resposta", getRandomAnswer(userId, question))
+            .setFooter(ee.footertext, ee.footericon)
+        ]
+      });
+    }
 
     if (activeSessions.has(userId)) {
       const activeEmbed = new Discord.MessageEmbed()
