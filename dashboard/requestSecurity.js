@@ -24,7 +24,7 @@ function toOrigin(value) {
   }
 }
 
-// O SDK do Top.gg le o corpo bruto para validar a assinatura; se um parser o consumir antes, todo voto e recusado.
+// A assinatura do Top.gg e calculada sobre o corpo bruto; se um parser o consumir antes, todo voto e recusado.
 const skipTopggWebhook = (parser) => (req, res, next) => (
   req.path === TOPGG_WEBHOOK_PATH ? next() : parser(req, res, next)
 );

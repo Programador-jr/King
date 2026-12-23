@@ -1,5 +1,6 @@
 // Sobe o dashboard/index.js de verdade: testar so o requestSecurity.js nao percebe se ele deixar de ser usado.
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const net = require("node:net");
 const { after, before, test } = require("node:test");
 const { Collection, PermissionsBitField } = require("discord.js");
@@ -7,9 +8,11 @@ const { Collection, PermissionsBitField } = require("discord.js");
 const GUILD_ID = "123456789012345678";
 const USER = { id: "42", username: "tester", discriminator: "0", avatar: null, guilds: [] };
 const PUBLIC_ORIGIN = "https://painel.example";
+const TOPGG_SECRET = "whs_test-only";
 
 const guildSettings = { prefix: "!" };
 const auditEntries = [];
+const rewardedVotes = [];
 let server;
 let baseUrl;
 
@@ -35,6 +38,11 @@ function stubModules() {
   const audit = require("../databases/dashboardAudit");
   audit.create = async (entry) => { auditEntries.push(entry); };
   audit.find = () => query([]);
+
+  const voteReward = require("../databases/voteReward");
+  voteReward.findOne = async () => null;
+  voteReward.create = async (vote) => { rewardedVotes.push(vote); return vote; };
+  require("../databases/kingcoin").updateOne = async () => {};
 }
 
 function createClient() {
@@ -81,7 +89,7 @@ before(async () => {
     DASHBOARD_DOMAIN: PUBLIC_ORIGIN,
     DASHBOARD_CALLBACK: `${PUBLIC_ORIGIN}/callback`,
     DASHBOARD_TRUST_PROXY: "0",
-    TOPGG_WEBHOOK_AUTH: "",
+    TOPGG_WEBHOOK_AUTH: TOPGG_SECRET,
   });
   stubModules();
   server = require("../dashboard/index.js")(createClient());
@@ -161,6 +169,29 @@ test("o botao Sair encerra a sessao, e um GET nao", async () => {
 
   // A sessao antiga deixou de existir, entao o mesmo token nao vale mais.
   assert.equal((await post("/logout", { cookie, body: { _csrf: formToken } })).status, 403);
+});
+
+test("o webhook do Top.gg recompensa votos assinados e nao derruba o processo depois", async () => {
+  const body = JSON.stringify({
+    type: "vote.create",
+    data: { id: "1", weight: 1, created_at: new Date().toISOString(), project: { platform_id: "1" }, user: { platform_id: GUILD_ID } },
+  });
+  const time = Math.floor(Date.now() / 1000);
+  const signature = crypto.createHmac("sha256", TOPGG_SECRET).update(`${time}.${body}`).digest("hex");
+  const send = (headers) => fetch(`${baseUrl}/webhooks/topgg`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body,
+  });
+
+  assert.equal((await send({})).status, 401);
+  assert.equal(rewardedVotes.length, 0);
+  assert.equal((await send({ "x-topgg-signature": `t=${time},v1=${signature}` })).status, 204);
+  assert.equal(rewardedVotes[0].userId, GUILD_ID);
+
+  // O SDK usado antes lancava um erro nao capturado 5 segundos depois de cada chamada.
+  await new Promise((resolve) => setTimeout(resolve, 5500));
+  assert.equal((await fetch(`${baseUrl}/privacidade`)).status, 200);
 });
 
 test("alteracoes em excesso recebem 429", async () => {

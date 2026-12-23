@@ -36,6 +36,7 @@ const {
 const { createDashboardAudit, presentAuditEntries } = require("./auditLog");
 const { createStatusProvider, formatUptime } = require("./status");
 const { createDashboardRequestSecurity } = require("./requestSecurity");
+const { createTopggWebhook } = require("./topggWebhook");
 const { createDashboardSessionConfig, createDashboardSessionStore, toSessionUser } = require("./sessionConfig");
 
 const getBotData = (client) => ({
@@ -2373,49 +2374,32 @@ module.exports = client => {
     /**
      * @TOP.GG WEBHOOK
      */
-    const Topgg = require("@top-gg/sdk");
-    const { handleVote, sendVoteLog, BASE_REWARD } = require("../handlers/voteReward");
+    const { handleVote, sendVoteLog } = require("../handlers/voteReward");
 
     const topggWebhookAuth = process.env.TOPGG_WEBHOOK_AUTH;
     if (topggWebhookAuth) {
-      const topggWebhook = new Topgg.Webhook(topggWebhookAuth);
+      const notifyVoter = async (result) => {
+        const discordUser = await client.users.fetch(result.userId).catch(() => null);
+        if (!discordUser) return;
+        const dmEmbed = new MessageEmbed()
+          .setImage("https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/Happy_So_Excited.gif")
+          .setColor(0x00BFFF)
+          .setTitle("Obrigado por votar! <a:1220364218398806106:1499561912051171449>")
+          .setDescription(`Você recebeu <:KC_20260417_123851_0000:1494754428572667944> **${result.reward}** King Coins como recompensa!\n\nObrigado pelo seu apoio!`)
+          .setFooter({ text: "King Bot" });
+        await discordUser.send({ embeds: [dmEmbed] }).catch((dmError) => {
+          console.log(`[TopGG] Erro ao enviar DM para ${result.userId}: ${dmError.message}`);
+        });
+      };
 
-      app.post("/webhooks/topgg", topggWebhook.listener(async (vote) => {
-        console.log(`[TopGG] Voto recebido de usuário: ${vote.user} | bot: ${vote.bot} | isWeekend: ${vote.isWeekend}`);
-
-        if (vote.type === "test") {
-          console.log("[TopGG] Teste de webhook recebido!");
-          return;
-        }
-
-        try {
-          const result = await handleVote(vote);
-
-          if (result.success) {
-            console.log(`[TopGG] Recompensa de ${result.reward} KC dada ao usuário ${vote.user} (weekend: ${result.isWeekend})`);
-
-            await sendVoteLog(client, result);
-
-            const discordUser = await client.users.fetch(vote.user).catch(() => null);
-            if (discordUser) {
-              try {
-                const dmEmbed = new MessageEmbed()
-                  .setImage("https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/Happy_So_Excited.gif")
-                  .setColor(0x00BFFF)
-                  .setTitle("Obrigado por votar! <a:1220364218398806106:1499561912051171449>")
-                  .setDescription(`Você recebeu <:KC_20260417_123851_0000:1494754428572667944> **${result.reward}** King Coins como recompensa!\n\nObrigado pelo seu apoio!`)
-                  .setFooter({ text: "King Bot" });
-                await discordUser.send({ embeds: [dmEmbed] });
-              } catch (dmError) {
-                console.log(`[TopGG] Erro ao enviar DM para ${vote.user}: ${dmError.message}`);
-              }
-            }
-          } else if (result.reason === "cooldown") {
-            console.log(`[TopGG] Usuário ${vote.user} ainda está em cooldown (${result.remainingHours}h restantes)`);
-          }
-        } catch (error) {
-          console.error("[TopGG] Erro ao processar voto:", error);
-        }
+      app.post("/webhooks/topgg", express.raw({ type: () => true, limit: dashboardSecurity.bodyLimit }), createTopggWebhook({
+        secret: topggWebhookAuth,
+        saveVote: handleVote,
+        afterVote: async (result) => {
+          if (!result.success) return;
+          await sendVoteLog(client, result);
+          await notifyVoter(result);
+        },
       }));
       console.log("[TopGG] Webhook configurado em /webhooks/topgg");
     } else {
