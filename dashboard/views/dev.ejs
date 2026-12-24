@@ -40,6 +40,11 @@
       .guild-item span { color:var(--text-muted); font-size: .85rem; display:block; }
       code { background: var(--bg-700); padding: 2px 6px; border-radius: 4px; font-size: .78rem; }
       .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .dev-scroll { max-height: 440px; overflow-y: auto; scrollbar-width: thin; }
+      .dev-scroll.dev-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-surface, var(--card-bg)); }
+      .dev-scroll:focus-visible { outline: 2px solid var(--accent-500); outline-offset: 4px; }
+      .dev-count { color: var(--text-muted); font-size: .85rem; font-weight: 600; margin-left: auto; }
+      .dev-empty { color: var(--text-muted); margin: 0; }
       .chart-container { position: relative; height: 300px; margin-top: 16px; }
       .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
       .metric-item { background: var(--bg-elevated); border: 1px solid var(--theme-border-soft); border-radius: 12px; padding: 12px; }
@@ -101,8 +106,20 @@
           <div class="metric-card"><div class="metric-label">Banidos do bot</div><div class="metric-value"><%= Number(stats.bannedCount || 0).toLocaleString('pt-BR') %></div><div class="metric-meta">Bloqueio global</div></div>
         </div>
         <div class="col-xl-3 col-lg-6 col-md-6 col-12">
-          <div class="metric-card"><div class="metric-label">KC rastreadas</div><div class="metric-value"><%= Number(stats.totalCoins || 0).toLocaleString('pt-BR') %></div><div class="metric-meta">Somatorio do top carregado</div></div>
+          <div class="metric-card"><div class="metric-label">KC rastreadas</div><div class="metric-value"><%= Number(stats.totalCoins || 0).toLocaleString('pt-BR') %></div><div class="metric-meta">Soma de todos os saldos</div></div>
         </div>
+      </div>
+
+      <% const count = (value) => Number(value || 0).toLocaleString('pt-BR'); %>
+      <div class="dev-card mb-4" style="height:auto;">
+        <h3><i class="fas fa-users"></i> Uso do bot (<%= usage.days %> dias)</h3>
+        <div class="row g-3">
+          <div class="col-xl-3 col-6"><div class="metric-card"><div class="metric-label">Comandos</div><div class="metric-value"><%= count(usage.commands.total) %></div><div class="metric-meta"><%= count(usage.commands.total - usage.commands.devs) %> de outras pessoas</div></div></div>
+          <div class="col-xl-3 col-6"><div class="metric-card"><div class="metric-label">Pessoas</div><div class="metric-value"><%= count(usage.commands.others) %></div><div class="metric-meta">Usaram comandos, sem contar devs</div></div></div>
+          <div class="col-xl-3 col-6"><div class="metric-card"><div class="metric-label">Partidas</div><div class="metric-value"><%= count(usage.games.total) %></div><div class="metric-meta"><%= count(usage.games.total - usage.games.devs) %> de outras pessoas</div></div></div>
+          <div class="col-xl-3 col-6"><div class="metric-card"><div class="metric-label">Servidores ativos</div><div class="metric-value"><%= count(usage.commands.guilds) %></div><div class="metric-meta"><%= count(usage.commands.slash) %> comandos por /</div></div></div>
+        </div>
+        <p class="dev-empty mt-3"><% if (usage.trackedSince) { %>Contagem completa desde <%= new Date(usage.trackedSince).toLocaleDateString('pt-BR') %>, com comandos por / e por prefixo.<% } else { %>A contagem completa começa no próximo comando usado.<% } %></p>
       </div>
 
       <div class="row g-4">
@@ -254,8 +271,8 @@
       <div class="row g-4 mt-3">
         <div class="col-12">
           <div class="dev-card">
-            <h3><i class="fas fa-clock"></i> Últimos Servidores Adicionados/Removidos</h3>
-            <div class="d-none d-md-block table-responsive">
+            <h3><i class="fas fa-clock"></i> Histórico de Entradas e Saídas <span class="dev-count"><%= recentGuildEvents.length %></span></h3>
+            <div class="d-none d-md-block table-responsive dev-scroll dev-table-scroll" tabindex="0" role="region" aria-label="Histórico de entradas e saídas">
               <table class="dev-table">
                 <thead><tr><th>Ação</th><th>Servidor</th><th>Dono</th><th>Membros</th><th>Quando</th></tr></thead>
                 <tbody>
@@ -272,7 +289,7 @@
                 </tbody>
               </table>
             </div>
-            <div class="d-md-none">
+            <div class="d-md-none dev-scroll" tabindex="0" role="region" aria-label="Histórico de entradas e saídas">
               <% if (recentGuildEvents.length === 0) { %><div class="mobile-card"><p style="color:var(--text-muted);">Nenhum evento de guild registrado.</p></div><% } %>
               <% recentGuildEvents.forEach((entry) => { %>
                 <div class="mobile-card">
@@ -379,8 +396,9 @@
 
         <div class="col-12">
           <div class="dev-card">
-            <h3><i class="fas fa-server"></i> Servidores Conectados</h3>
-            <div class="row g-3 mt-2">
+            <h3><i class="fas fa-server"></i> Servidores Conectados <span class="dev-count"><%= currentGuilds.length %></span></h3>
+            <div class="dev-scroll" tabindex="0" role="region" aria-label="Servidores conectados">
+            <div class="row g-3 m-0">
               <% if (currentGuilds.length === 0) { %><div class="col-12"><div class="guild-item"><div><strong>Nenhum servidor</strong><span>O bot nao esta conectado a nenhum servidor.</span></div></div></div><% } %>
               <% currentGuilds.forEach((guild) => { %>
                 <div class="col-xl-6 col-12">
@@ -394,6 +412,7 @@
                   </div>
                 </div>
               <% }) %>
+            </div>
             </div>
           </div>
         </div>
@@ -470,7 +489,7 @@
       </div>
 
       <div class="row g-4 mt-3">
-        <div class="col-xl-6 col-12">
+        <div class="col-12">
           <div class="dev-card">
             <h3><i class="fas fa-chart-line"></i> Atividade de Servidores (30 dias)</h3>
             <div class="chart-container">
@@ -481,10 +500,15 @@
       
         <div class="col-xl-6 col-12">
           <div class="dev-card">
-            <h3><i class="fas fa-terminal"></i> Top 10 Comandos</h3>
-            <div class="chart-container">
-              <canvas id="commandsChart"></canvas>
-            </div>
+            <h3><i class="fas fa-terminal"></i> Top 10 Comandos (<%= usage.days %> dias)</h3>
+            <% if (usage.commands.top.length) { %><div class="chart-container"><canvas id="commandsChart"></canvas></div><% } else { %><p class="dev-empty">Nenhum comando registrado no período.</p><% } %>
+          </div>
+        </div>
+
+        <div class="col-xl-6 col-12">
+          <div class="dev-card">
+            <h3><i class="fas fa-gamepad"></i> Jogos Mais Jogados (<%= usage.days %> dias)</h3>
+            <% if (usage.games.top.length) { %><div class="chart-container"><canvas id="gamesChart"></canvas></div><% } else { %><p class="dev-empty">Nenhuma partida registrada no período.</p><% } %>
           </div>
         </div>
       
@@ -523,8 +547,8 @@
                 <div class="metric-item-value"><%= (performanceMetrics.memory.heapUsed / 1024 / 1024).toFixed(1) %> MB</div>
               </div>
               <div class="metric-item">
-                <div class="metric-item-label">Comandos/min</div>
-                <div class="metric-item-value"><%= performanceMetrics.commandsPerMinute %></div>
+                <div class="metric-item-label">Comandos na última hora</div>
+                <div class="metric-item-value"><%= usage.commands.lastHour %></div>
               </div>
               <div class="metric-item">
                 <div class="metric-item-label">Servidores</div>
@@ -633,39 +657,33 @@
         });
       })();
 
-      // Top Commands Chart
+      // Comandos e jogos mais usados: a equipe fica separada das outras pessoas
       (function() {
-        const ctx = document.getElementById('commandsChart');
-        if (!ctx) return;
-        
-        const data = <%- JSON.stringify(topCommands || []) %>;
-        const labels = data.map(d => d._id);
-        const values = data.map(d => d.count || 0);
-        
-        new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: labels,
-            datasets: [{
-              label: 'Usos',
-              data: values,
-              backgroundColor: 'rgba(0, 191, 255, 0.6)',
-              borderColor: 'rgb(0, 191, 255)',
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { labels: { color: getComputedStyle(document.body).getPropertyValue('--text-main') } }
+        const color = (name) => getComputedStyle(document.body).getPropertyValue(name);
+        const drawUsage = (id, data) => {
+          const ctx = document.getElementById(id);
+          if (!ctx) return;
+          const axis = { stacked: true, beginAtZero: true, ticks: { color: color('--text-muted'), precision: 0 } };
+          new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: data.map((item) => item.name),
+              datasets: [
+                { label: 'Outras pessoas', data: data.map((item) => item.others), backgroundColor: 'rgb(0, 191, 255)' },
+                { label: 'Devs', data: data.map((item) => item.devs), backgroundColor: 'rgb(148, 163, 184)' }
+              ]
             },
-            scales: {
-              x: { ticks: { color: getComputedStyle(document.body).getPropertyValue('--text-muted') } },
-              y: { ticks: { color: getComputedStyle(document.body).getPropertyValue('--text-muted') }, beginAtZero: true }
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: color('--text-main') } } },
+              scales: { x: axis, y: { ...axis, ticks: { color: color('--text-muted'), autoSkip: false } } }
             }
-          }
-        });
+          });
+        };
+        drawUsage('commandsChart', <%- JSON.stringify(usage.commands.top).replace(/</g, '\\u003c') %>);
+        drawUsage('gamesChart', <%- JSON.stringify(usage.games.top).replace(/</g, '\\u003c') %>);
       })();
 
       // KC Distribution Chart

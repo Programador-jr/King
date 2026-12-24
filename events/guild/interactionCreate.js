@@ -14,6 +14,7 @@ const { getBotBan, createBotBanEmbed } = require("../../handlers/devUtils");
 const { assertTicketAuthorization } = require("../../handlers/ticketAuthorization");
 const { getTicketReason } = require("../../handlers/ticketPanelIdentity");
 const { handleAppealInteraction } = require("../../handlers/appeals");
+const { recordCommand } = require("../../handlers/usage");
 
 module.exports = async (client, interaction) => {
   if (interaction.user?.bot) return;
@@ -584,6 +585,8 @@ module.exports = async (client, interaction) => {
       });
     }
   }
+
+  recordCommand(client, { name: command.name, group: CategoryName, source: "slash", userId: interaction.user.id, guildId: interaction.guildId });
 
   try {
     if (command.runSlash) {

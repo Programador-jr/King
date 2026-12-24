@@ -5,6 +5,7 @@ const emojis = require("../botconfig/emojis.json");
 const economy = require("../botconfig/economy.json");
 const EconomyDaily = require("../databases/economyDaily");
 const UserCoins = require("../databases/kingcoin");
+const { recordGamePlayed } = require("./usage");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: economy.timeZone });
@@ -104,8 +105,11 @@ async function recordProgress(userId, { today = {}, stats = {} } = {}) {
   return rewards;
 }
 
-/** Conta uma partida de um jogo sem aposta, para o perfil. */
-const recordGame = (userId, game) => recordProgress(userId, { stats: { [`games.${game}`]: 1 } });
+/** Conta uma partida de um jogo sem aposta, para o perfil e para o painel dev. */
+const recordGame = (userId, game) => {
+  recordGamePlayed(userId, game);
+  return recordProgress(userId, { stats: { [`games.${game}`]: 1 } });
+};
 
 /** Paga os minutos de música até o limite do dia. Os minutos além dele ainda contam para missões e conquistas. */
 async function recordMusicMinutes(userId, minutes) {

@@ -3,7 +3,7 @@ const config = require(`../../botconfig/config.json`);
 const ee = require(`../../botconfig/embed.json`);
 const settings = require(`../../botconfig/settings.json`);
 const { onCoolDown, replacemsg } = require(`../../handlers/functions`);
-const { addCommandUsed } = require(`../../databases/mongodb`);
+const { recordCommand } = require("../../handlers/usage");
 const Discord = require(`discord.js`);
 const { getBotBan, createBotBanEmbed } = require("../../handlers/devUtils");
 const { hasCommandMemberPermission } = require("../../handlers/moderationUtils");
@@ -142,7 +142,6 @@ client.settings.ensure(message.guild.id, {
     let command = client.commands.get(cmd);
     if(!command) command = client.commands.get(client.aliases.get(cmd));
     if (command) {
-      addCommandUsed(message.guild.id, cmd);
       // Verificação de canais de música
       const musicChannels = client.settings.get(message.guild.id, "musicChannels") || [];
       const isMusicCommand = command.category === "Musica";
@@ -262,6 +261,7 @@ client.settings.ensure(message.guild.id, {
               .setDescription(command.argstoomany_message && command.argstoomany_message.trim().length > 0 ? command.argsmissing_message : command.usage ? `Uso: ` + command.usage : `Uso de comando errado`)]
             }).then(msg => {setTimeout(()=>{msg.delete().catch((e) => {console.log(String(e).grey)})}, settings.timeout.maxplusargs)}).catch((e) => {console.log(String(e).grey)});
           }
+          recordCommand(client, { name: command.name, source: "prefix", userId: message.author.id, guildId: message.guild.id });
           // Run command and await promise rejections to avoid unhandled crashes.
           await Promise.resolve(
             command.run(
