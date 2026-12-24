@@ -64,6 +64,9 @@ function createTopggWebhook({ secret, saveVote, afterVote, now = Date.now, logge
   return async function topggWebhook(req, res) {
     const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
     if (!isAuthentic(req, rawBody, secret, now())) {
+      // Sem este aviso, um segredo errado faz os votos sumirem sem deixar rastro.
+      const format = req.get("x-topgg-signature") ? "assinatura v1" : req.get("authorization") ? "Authorization v0" : "sem credencial";
+      logger.error(`[TopGG] Webhook recusado (${format}): confira o TOPGG_WEBHOOK_AUTH.`);
       return res.status(401).json({ ok: false, error: "invalid_signature" });
     }
 

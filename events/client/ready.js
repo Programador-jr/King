@@ -2,10 +2,12 @@
 const config = require("../../botconfig/config.json")
 const { change_status } = require("../../handlers/functions");
 const BotMetrics = require("../../databases/botMetrics");
-const GuildStats = require("../../databases/infos");
+const UsageEvent = require("../../databases/usageEvent");
 const { startStatusRecorder } = require("../../dashboard/status");
 const { syncBadgeEmojis } = require("../../handlers/badges");
 const { startMusicRewards } = require("../../handlers/musicRewards");
+
+const METRICS_INTERVAL_MS = 5 * 60 * 1000;
 
 module.exports = client => {
   //SETTING ALL GUILD DATA FOR THE DJ ONLY COMMANDS for the DEFAULT
@@ -26,12 +28,8 @@ module.exports = client => {
     // Start collecting bot metrics every 5 minutes
     const collectMetrics = async () => {
       try {
-        const stats = await GuildStats.aggregate([
-          { $group: { _id: null, totalCommands: { $sum: "$commandsUsed" } } }
-        ]);
-        const totalCommands = stats[0]?.totalCommands || 0;
-        const uptimeMinutes = process.uptime() / 60;
-        const commandsPerMinute = uptimeMinutes > 0 ? totalCommands / uptimeMinutes : 0;
+        const recentCommands = await UsageEvent.countDocuments({ type: "command", createdAt: { $gte: new Date(Date.now() - METRICS_INTERVAL_MS) } });
+        const commandsPerMinute = recentCommands / (METRICS_INTERVAL_MS / 60000);
 
         await BotMetrics.create({
           uptime: Math.floor(process.uptime()),
@@ -50,7 +48,7 @@ module.exports = client => {
     collectMetrics();
 
     // Then every 5 minutes
-    setInterval(collectMetrics, 300000);
+    setInterval(collectMetrics, METRICS_INTERVAL_MS);
 
     startStatusRecorder(client);
     startMusicRewards(client);

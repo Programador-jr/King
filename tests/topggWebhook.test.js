@@ -167,3 +167,21 @@ test("se as moedas falharem, o reenvio do mesmo voto ainda recompensa", async (t
   assert.equal((await handleVote({ voteId: "1", userId: USER_ID })).success, true);
   assert.equal(wallet.coins, BASE_REWARD);
 });
+
+test("um webhook recusado deixa um aviso no log, sem expor o segredo", async () => {
+  const errors = [];
+  const handler = createTopggWebhook({ secret: SECRET, saveVote: async () => {}, logger: { log() {}, error: (line) => errors.push(line) } });
+  const request = (headers) => ({ body: Buffer.from("{}"), get: (name) => headers[name] });
+  const response = { status(code) { this.code = code; return this; }, json() {} };
+
+  await handler(request({ "x-topgg-signature": "t=1,v1=abc" }), response);
+  assert.equal(response.code, 401);
+  await handler(request({ authorization: "outro" }), response);
+  await handler(request({}), response);
+
+  assert.equal(errors.length, 3);
+  assert.match(errors[0], /assinatura v1/);
+  assert.match(errors[1], /Authorization v0/);
+  assert.match(errors[2], /sem credencial/);
+  assert.ok(errors.every((line) => !line.includes(SECRET) && !line.includes("outro")));
+});

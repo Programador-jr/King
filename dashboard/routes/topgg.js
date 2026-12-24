@@ -37,6 +37,9 @@ module.exports = ({ client, dashboardSecurity }) => {
         },
       }));
       console.log("[TopGG] Webhook configurado em /webhooks/topgg");
+      if (!topggWebhookAuth.startsWith("whs_")) {
+        console.log("[TopGG] TOPGG_WEBHOOK_AUTH não começa com whs_: só o webhook antigo (v0) do Top.gg vai funcionar.");
+      }
     } else {
       console.log("[TopGG] WEBHOOK DESATIVADO: TOPGG_WEBHOOK_AUTH não configurado no .env");
     }

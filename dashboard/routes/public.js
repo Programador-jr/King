@@ -32,7 +32,7 @@ module.exports = ({ client, websiteInfo, resolveCallbackForRequest }) => {
           req: req,
           user: req.isAuthenticated() ? req.user : null,
           bot: getBotData(client),
-          topggVoteUrl: "https://top.gg/discord/servers/821126636597288960/vote",
+          topggVoteUrl: `https://top.gg/bot/${client.user.id}/vote`,
           BotFilters: BotFilters,
           economy,
           frames: HOME_FRAMES,

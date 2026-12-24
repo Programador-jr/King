@@ -5,14 +5,14 @@ const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { formatNumber, parseWhole } = require("../../handlers/numbers");
-const { isDeveloper, applyBotBan, revokeBotBan, addKingCoins, removeKingCoins } = require("../../handlers/devUtils");
+const { getDeveloperIds, isDeveloper, applyBotBan, revokeBotBan, addKingCoins, removeKingCoins } = require("../../handlers/devUtils");
 const BotBan = require("../../databases/botBan");
 const UserCoins = require("../../databases/kingcoin");
 const GuildAudit = require("../../databases/guildAudit");
 const BotMetrics = require("../../databases/botMetrics");
-const GuildStats = require("../../databases/infos");
 const CasinoHistory = require("../../databases/casinoHistory");
 const { getBotData } = require("../viewData");
+const { getUsageStats } = require("../usageStats");
 
 /** Area restrita aos desenvolvedores. */
 module.exports = ({
@@ -28,7 +28,7 @@ module.exports = ({
       const recentBans = await BotBan.find().sort({ updatedAt: -1 }).limit(20).lean();
       const recentBalances = await UserCoins.find().sort({ updatedAt: -1 }).limit(20).lean();
       const topBalances = await UserCoins.find().sort({ coins: -1 }).limit(25).lean();
-      const recentGuildEvents = await GuildAudit.find().sort({ createdAt: -1 }).limit(20).lean();
+      const recentGuildEvents = await GuildAudit.find().sort({ createdAt: -1 }).limit(100).lean();
       const currentGuilds = client.guilds.cache
         .map((guild) => ({
           id: guild.id,
@@ -72,7 +72,7 @@ module.exports = ({
         userCacheCount: client.users.cache.size,
         commandCount: client.commands.filter((cmd) => String(cmd.category || "").toLowerCase() !== "dev").size,
         bannedCount: await BotBan.countDocuments(),
-        totalCoins: topBalances.reduce((sum, entry) => sum + Number(entry.coins || 0), 0)
+        totalCoins: (await UserCoins.aggregate([{ $group: { _id: null, coins: { $sum: "$coins" } } }]))[0]?.coins || 0
       };
 
       // Analytics data for charts
@@ -81,7 +81,7 @@ module.exports = ({
 
       const [
         guildActivity,
-        allGuildStats,
+        usage,
         kcDistributionRaw,
         casinoStats,
         latestMetrics
@@ -95,7 +95,7 @@ module.exports = ({
           }},
           { $sort: { _id: 1 } }
         ]),
-        GuildStats.find().lean(),
+        getUsageStats({ devIds: getDeveloperIds() }),
         UserCoins.aggregate([
           {
             $bucket: {
@@ -118,20 +118,6 @@ module.exports = ({
         ]),
         BotMetrics.findOne().sort({ createdAt: -1 }).lean()
       ]);
-
-      // Process top commands from guild stats
-      const commandCounts = {};
-      allGuildStats.forEach(stat => {
-        if (stat.topCommands && typeof stat.topCommands === 'object') {
-          Object.entries(stat.topCommands).forEach(([cmd, count]) => {
-            commandCounts[cmd] = (commandCounts[cmd] || 0) + count;
-          });
-        }
-      });
-      const topCommands = Object.entries(commandCounts)
-        .map(([command, count]) => ({ _id: command, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 10);
 
       // Map KC distribution bucket IDs to labels
       const kcLabels = {
@@ -156,7 +142,6 @@ module.exports = ({
           heapUsed: latestMetrics?.memoryUsed || memoryUsage.heapUsed,
           heapTotal: latestMetrics?.memoryTotal || memoryUsage.heapTotal
         },
-        commandsPerMinute: latestMetrics?.commandsPerMinute || 0,
         guildCount: client.guilds.cache.size,
         userCount: client.users.cache.size
       };
@@ -182,7 +167,7 @@ module.exports = ({
         recentGuildEvents,
         currentGuilds,
         guildActivity: guildActivity || [],
-        topCommands: topCommands || [],
+        usage,
         kcDistribution: kcDistribution || [],
         casinoStats: casinoStats || [],
         performanceMetrics: performanceMetrics || {},
