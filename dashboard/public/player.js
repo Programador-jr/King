@@ -8,8 +8,7 @@
   const listEl = byId("wholequeue");
   const progressEl = byId("player-progress");
   const volumeEl = byId("player-volume");
-  const LOOP_LABELS = ["Off", "Música", "Fila"];
-  const numberFormat = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 2 });
+  const LOOP_LABELS = ["desligado", "música", "fila"];
 
   let state = null;
   let renderedList = "";
@@ -395,7 +394,7 @@
     const title = element("div", "queue-track-title");
     title.append(element("span", "queue-track-index", `${index + 1}.`), element("span", "", song.name));
     const meta = element("div", "queue-track-meta");
-    meta.append(element("span", "", `Por: ${song.requester}`), element("span", "", song.isStream ? "Ao vivo" : formatClock(song.duration)));
+    meta.append(element("span", "", [song.artist, `por ${song.requester}`].filter(Boolean).join(", ")), element("span", "", song.isStream ? "Ao vivo" : formatClock(song.duration)));
     main.append(title, meta);
 
     const jump = element("button", "queue-track-action", index === 0 ? "Tocando" : "Tocar agora");
@@ -539,12 +538,12 @@
     if (byId("player-cover").getAttribute("src") !== cover) byId("player-cover").src = cover;
     byId("player-title").textContent = song.name;
     byId("player-requester").textContent = song.requester;
-    byId("player-views").textContent = numberFormat.format(state.views);
-    byId("player-likes").textContent = numberFormat.format(state.likes);
-    byId("player-autoplay").textContent = state.autoplay ? "On" : "Off";
-    byId("player-loop").textContent = LOOP_LABELS[state.repeatMode] || "Off";
+    byId("player-artist").textContent = song.artist || "";
+    byId("player-artist").hidden = !song.artist;
+    byId("player-status").textContent = `${state.paused ? "Pausada" : "Tocando agora"}${state.autoplay ? ", autoplay ligado" : ""}`;
+    byId("player-disc").classList.toggle("is-paused", Boolean(state.paused));
     byId("queue-total-time").textContent = song.isStream ? "Ao vivo" : formatClock(song.duration);
-    byId("queueamount").textContent = state.songs.length === 1 ? "1 música" : `${state.songs.length} músicas`;
+    byId("queueamount").textContent = state.songs.length === 1 ? "Nenhuma na espera" : state.songs.length === 2 ? "1 música" : `${state.songs.length - 1} músicas`;
 
     progressEl.classList.toggle("is-seekable", canSeek());
     progressEl.classList.toggle("is-locked", !canSeek());
@@ -563,7 +562,7 @@
     setButton("previous");
     setButton("toggle_pause", state.paused ? { label: "Retomar", icon: "fa-play" } : { label: "Pausar", icon: "fa-pause" });
     setButton("skip", { enabled: canSkip() && state.songs.length > 1, label: canControl() ? "Próxima música" : "Votar para pular" });
-    setButton("loop_cycle", { label: `Loop: ${LOOP_LABELS[state.repeatMode] || "Off"}`, on: state.repeatMode !== 0 });
+    setButton("loop_cycle", { label: `Loop: ${LOOP_LABELS[state.repeatMode] || LOOP_LABELS[0]}`, on: state.repeatMode !== 0 });
 
     volumeEl.disabled = !canControl();
     if (!volumeBusy) {

@@ -35,6 +35,7 @@ module.exports = (Base) => class LavalinkQueue extends Base {
             user: requester,
             requester,
             isStream: Boolean(info.isStream),
+            artist: info.author || "",
             views: stats.views ?? 0,
             likes: stats.likes ?? 0,
             dislikes: stats.dislikes ?? 0,

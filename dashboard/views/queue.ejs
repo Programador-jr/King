@@ -11,6 +11,7 @@
     <title><%= guild ? guild.name : 'Queue' %></title>
 
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/queue.css') %>">
   </head>
 
   <body>
@@ -18,7 +19,7 @@
 
     <section id="queue" class="dashboard-page queue-app" data-guild-id="<%= guild ? guild.id : '' %>" data-fallback-cover="<%= bot.avatar512 %>">
       <div class="head" id="player-head" hidden>
-        <h1><i class="fas fa-music" aria-hidden="true"></i> Player Dashboard</h1>
+        <h1><%= guild ? guild.name : "Fila" %></h1>
         <p class="player-live" id="player-live" role="status" data-state="connecting"><span id="player-live-text">Conectando</span></p>
       </div>
 
@@ -27,20 +28,13 @@
           <div id="queue-alert-container" class="queue-alert-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
           <div id="nowplaying" class="nowplaying">
-            <div class="ym-player-top">
-              <div class="ym-cover-wrap">
-                <img class="img-thumbnail" id="player-cover" src="<%= bot.avatar512 %>" alt="">
-              </div>
-
-              <div class="ym-meta-wrap">
-                <h3 class="ym-track-title" id="player-title"></h3>
-                <p class="ym-track-subline">Solicitada por <b id="player-requester"></b></p>
-                <div class="ym-badge-row">
-                  <span class="badge">Views: <span id="player-views">0</span></span>
-                  <span class="badge">Likes: <span id="player-likes">0</span></span>
-                  <span class="badge">Autoplay: <span id="player-autoplay">Off</span></span>
-                  <span class="badge">Loop: <span id="player-loop">Off</span></span>
-                </div>
+            <div class="player-now">
+              <span class="player-disc" id="player-disc"><img id="player-cover" src="<%= bot.avatar512 %>" alt=""></span>
+              <div class="player-now-text">
+                <p id="player-status">Tocando agora</p>
+                <h2 id="player-title"></h2>
+                <p id="player-artist"></p>
+                <p class="player-requester">Pedida por <span id="player-requester"></span></p>
               </div>
             </div>
 
@@ -69,16 +63,16 @@
                     <i class="fas fa-random" aria-hidden="true"></i>
                   </button>
                   <button type="button" class="player-btn player-btn-round" data-queue-action="previous" aria-label="Música anterior" title="Música anterior" disabled>
-                    <i class="fas fa-step-backward" aria-hidden="true"></i>
+                    <i class="fas fa-backward" aria-hidden="true"></i>
                   </button>
                   <button type="button" class="player-btn player-btn-round player-btn-primary" data-queue-action="toggle_pause" aria-label="Pausar" title="Pausar" disabled>
                     <i class="fas fa-pause" aria-hidden="true"></i>
                   </button>
                   <button type="button" class="player-btn player-btn-round" data-queue-action="skip" aria-label="Próxima música" title="Próxima música" disabled>
-                    <i class="fas fa-step-forward" aria-hidden="true"></i>
+                    <i class="fas fa-forward" aria-hidden="true"></i>
                   </button>
-                  <button type="button" class="player-btn player-btn-round" data-queue-action="loop_cycle" aria-label="Loop: Off" title="Loop: Off" disabled>
-                    <i class="fas fa-redo-alt" aria-hidden="true"></i>
+                  <button type="button" class="player-btn player-btn-round" data-queue-action="loop_cycle" aria-label="Loop: desligado" title="Loop: desligado" disabled>
+                    <i class="fas fa-redo" aria-hidden="true"></i>
                   </button>
               </div>
               <label class="player-volume">
@@ -100,7 +94,7 @@
 
           <div class="ym-panel is-active" id="ym-panel-queue" role="tabpanel">
             <div class="queue-title-line">
-              <h2><i class="fas fa-list" aria-hidden="true"></i> Fila de Reprodução</h2>
+              <h2>A seguir</h2>
               <span class="badge bg-dark" id="queueamount"></span>
             </div>
             <div id="wholequeue"></div>
@@ -108,7 +102,7 @@
 
           <div class="ym-panel" id="ym-panel-lyrics" role="tabpanel" aria-hidden="true">
             <div class="lyrics-head">
-              <h2><i class="fas fa-microphone"></i> Letras</h2>
+              <h2>Letra</h2>
               <span class="badge bg-secondary" id="lyrics-source">Fonte: -</span>
             </div>
             <p class="lyrics-meta" id="lyrics-song-meta">Buscando letra da música atual...</p>
