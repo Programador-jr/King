@@ -6,6 +6,7 @@ const {
 const ee = require("../botconfig/embed.json");
 const emojis = require("../botconfig/emojis.json");
 const { getDashboardBaseUrl } = require("./dashboardConfig");
+const { REPLAY_PREFIX } = require("./playerMessage");
 const { runSlashCommand } = require("./slashCommandUtils");
 
 const PLAY_BUTTON = "king-start:play";
@@ -74,12 +75,15 @@ const createPlayModal = () => new ModalBuilder()
     new TextInputBuilder().setCustomId(SEARCH_INPUT).setLabel("Nome ou link da música").setStyle(TextInputStyle.Short).setMaxLength(300).setRequired(true),
   ));
 
-/** Traduz um botão ou formulário da mensagem de chegada no comando equivalente, ou null. */
+/** Traduz os botões da chegada e o "Tocar de novo" no comando equivalente, ou null. */
 function getQuickStartCommand(interaction) {
-  const isPlay = interaction.isModalSubmit() && interaction.customId === PLAY_MODAL;
-  const target = isPlay ? { name: "play", group: "music" } : interaction.isButton() && COMMAND_BUTTONS[interaction.customId];
+  const isButton = interaction.isButton();
+  let song = null;
+  if (interaction.isModalSubmit() && interaction.customId === PLAY_MODAL) song = interaction.fields.getTextInputValue(SEARCH_INPUT);
+  else if (isButton && interaction.customId.startsWith(REPLAY_PREFIX)) song = interaction.customId.slice(REPLAY_PREFIX.length);
+  const target = song ? { name: "play", group: "music" } : isButton && COMMAND_BUTTONS[interaction.customId];
   if (!target) return null;
-  const args = isPlay ? [interaction.fields.getTextInputValue(SEARCH_INPUT)] : [];
+  const args = song ? [song] : [];
   return { group: target.group, command: { name: target.name, runSlash: (client) => runSlashCommand(client, interaction, target.name, args) } };
 }
 

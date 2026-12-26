@@ -1,5 +1,6 @@
 /** Emblemas do perfil. A mesma arte de dashboard/public/badges aparece no painel e vira emoji do bot no Discord. */
 const path = require("node:path");
+const { syncBotEmojis } = require("./botEmojis");
 
 const ART_DIR = path.join(__dirname, "../dashboard/public/badges");
 /** O emoji comum só aparece enquanto a arte ainda não foi enviada ao Discord. */
@@ -36,13 +37,8 @@ function badgeImage(badge) {
 /** Envia ao Discord as artes que ainda não são emojis do bot. Eles funcionam em qualquer servidor. */
 async function syncBadgeEmojis(client) {
   try {
-    const manager = client.application.emojis;
-    const existing = new Map([...(await manager.fetch()).values()].map((emoji) => [emoji.name, emoji]));
-    for (const icon of Object.keys(BADGES)) {
-      const name = emojiName(icon);
-      const emoji = existing.get(name) || await manager.create({ name, attachment: path.join(ART_DIR, `${icon}.png`) });
-      uploaded.set(icon, `<:${name}:${emoji.id}>`);
-    }
+    const emojis = Object.keys(BADGES).map((icon) => ({ key: icon, name: emojiName(icon), file: path.join(ART_DIR, `${icon}.png`) }));
+    await syncBotEmojis(client, emojis, (icon, emoji) => uploaded.set(icon, emoji));
   } catch (error) {
     console.error("[Emblemas] Falha ao enviar os emojis:", error?.message || error);
   }
