@@ -19,6 +19,8 @@ const presentSong = (song) => ({
   cover: httpsOrNull(song.thumbnail),
   duration: song.duration,
   isStream: song.isStream,
+  // O YouTube Music chama os canais automáticos de "Artista - Topic".
+  artist: String(song.artist || "").replace(/ - Topic$/, ""),
   requester: song.user?.username || "Desconhecido",
 });
 
@@ -31,8 +33,6 @@ function readPlayer(queue) {
     volume: queue.volume,
     repeatMode: queue.repeatMode,
     autoplay: Boolean(queue.autoplay),
-    views: songs[0].views || 0,
-    likes: songs[0].likes || 0,
     songs: songs.map(presentSong),
   };
 }

@@ -47,6 +47,35 @@ const dirSetup = [{
 		"Folder": "Dev", "CmdName": "dev",
 		"CmdDescription": "Comandos internos de desenvolvedor"
 	}];
+/**
+ * Comandos mais usados, também sem o grupo: /play em vez de /music play.
+ * O nome não pode repetir o de um grupo, por isso a fila é /fila e não /queue.
+ */
+const SHORTCUTS = {
+	play: ["music", "play"],
+	skip: ["music", "skip"],
+	stop: ["music", "stop"],
+	fila: ["queue", "list"],
+	daily: ["economia", "daily"],
+	missoes: ["economia", "missoes"],
+	perfil: ["economia", "perfil"],
+	ranking: ["economia", "ranking"],
+	loja: ["economia", "loja"],
+	votar: ["utilidade", "votar"],
+	help: ["info", "help"],
+};
+
+/** Um subcomando e um comando de chat têm o mesmo formato (type 1), então basta trocar o nome. */
+function addShortcuts(client, allCommands) {
+	client.slashShortcuts = new Map();
+	for (const [name, [group, subName]] of Object.entries(SHORTCUTS)) {
+		const subcommand = allCommands.find((entry) => entry.name === group)?.options.find((option) => option.name === subName);
+		if (!subcommand) continue;
+		allCommands.push({ ...subcommand, name });
+		client.slashShortcuts.set(name, { group, command: client.slashCommands.get(group + subName) });
+	}
+}
+
 module.exports = (client) => {
     try {
 		if (!existsSync("./slashCommands/")) {
@@ -202,6 +231,8 @@ module.exports = (client) => {
 			}
         });
         
+		addShortcuts(client, allCommands);
+
 		//Once the Bot is ready, add all Slas Commands to each guild
 		client.on("clientReady", () => {
 			if(config.loadSlashsGlobal){

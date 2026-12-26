@@ -3,6 +3,7 @@ const { addUserJoined } = require("../../databases/mongodb");
 const ee = require("../../botconfig/embed.json");
 const GuildAudit = require("../../databases/guildAudit");
 const joinMessages = require("../../botconfig/JoinMessages.json");
+const { sendWelcomeMessage } = require("../../handlers/quickStart");
 
 module.exports = async (client, guild) => {
   try {
@@ -17,6 +18,8 @@ module.exports = async (client, guild) => {
       memberCount: guild.memberCount || 0,
       action: "join"
     }).catch(() => null);
+
+    await sendWelcomeMessage(guild);
 
     if (owner?.user) {
       const messages = Object.values(joinMessages.joinMessages);
@@ -35,8 +38,8 @@ module.exports = async (client, guild) => {
       if (randomImage) embed.setImage(randomImage);
 
       const buttons = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setLabel("<:support:1503537701637587164> Suporte").setStyle(ButtonStyle.Link).setURL("https://discord.gg/NypBbRgBJ3"),
-        new ButtonBuilder().setLabel("<:commands:1503535909499437107> Comandos").setStyle(ButtonStyle.Link).setURL("https://kingbot.shardweb.app/commands")
+        new ButtonBuilder().setLabel("Suporte").setEmoji("<:support:1503537701637587164>").setStyle(ButtonStyle.Link).setURL("https://discord.gg/NypBbRgBJ3"),
+        new ButtonBuilder().setLabel("Comandos").setEmoji("<:commands:1503535909499437107>").setStyle(ButtonStyle.Link).setURL("https://kingbot.shardweb.app/commands")
       );
 
       await owner.user.send({ embeds: [embed], components: [buttons] }).catch(() => null);

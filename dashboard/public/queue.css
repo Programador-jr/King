@@ -1,0 +1,65 @@
+/* Página da fila, no mesmo desenho do player da página inicial. O #queue vence as regras gerais do painel. */
+#queue .head h1 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.8rem); }
+#queue .current-song, #queue .ym-panel-card { padding: 28px !important; border: 0 !important; border-radius: 20px !important; background: var(--bg-700) !important; box-shadow: none !important; }
+
+/* No tema Discord a página já é da cor do cartão, então ele desce um tom. */
+.theme-discord #queue .current-song, .theme-discord #queue .ym-panel-card { background: var(--bg-800) !important; }
+#queue .ym-shell { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+
+#queue .player-now { display: flex; align-items: center; gap: 24px; }
+#queue .player-now-text { min-width: 0; }
+#queue .player-now-text p { margin: 0; overflow: hidden; color: var(--text-400); font-size: 1rem; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+#queue .player-now-text h2 { display: -webkit-box; margin: 2px 0 4px; overflow: hidden; color: var(--text-main); font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 700; line-height: 1.25; text-align: left; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#queue .player-now-text .player-requester { margin-top: 4px; font-size: 0.85rem; }
+
+#queue .player-disc { flex: none; display: grid; place-items: center; width: clamp(104px, 28vw, 148px); aspect-ratio: 1; border-radius: 50%; background: repeating-radial-gradient(#0b0b0d 0 4px, #1d1d21 4px 7px); animation: queue-spin 6s linear infinite; }
+#queue .player-disc.is-paused { animation-play-state: paused; }
+#queue .player-disc img { width: 48%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+@keyframes queue-spin { to { rotate: 1turn; } }
+
+/* A área de toque é mais alta que o traço visível. */
+#queue .progresswrapper { gap: 0; margin-top: 20px; }
+#queue .queue-progress-shell { display: flex; align-items: center; height: 24px; border: 0; border-radius: 4px; background: linear-gradient(rgb(255 255 255 / 14%) 0 0) center / 100% 7px no-repeat !important; box-shadow: none; opacity: 1; }
+#queue .queue-progress-shell.is-locked { cursor: default; }
+#queue .queue-progress-fill { height: 7px; border-radius: 4px; background: var(--accent); box-shadow: none; }
+#queue .ym-time-row { margin-top: 0; color: var(--text-400); font-size: 0.95rem; }
+#queue .ym-time-row b { font-weight: 400; }
+
+#queue .player-controls { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 8px; }
+#queue .player-controls-main { justify-content: space-between; gap: 0; width: 100%; max-width: 400px; margin-inline: auto; }
+#queue .player-btn { width: 48px; min-width: 0; height: 48px; min-height: 0; border: 0 !important; border-radius: 12px !important; background: none !important; box-shadow: none !important; color: var(--text-soft) !important; }
+#queue .player-btn i { width: auto; font-size: 1.25rem; }
+#queue .player-btn-primary { width: 64px; height: 64px; color: var(--text-main) !important; }
+#queue .player-btn-primary i { font-size: 2.1rem; }
+#queue .player-btn:hover:not(:disabled) { background: rgb(255 255 255 / 8%) !important; transform: none; }
+#queue .player-btn-state-on { color: var(--accent-soft) !important; }
+#queue .player-btn:focus-visible { outline: 2px solid var(--panel-focus); outline-offset: 0; }
+
+#queue .ym-tab-bar { display: flex; gap: 24px; margin-bottom: 18px; border-bottom: 1px solid var(--panel-divider); }
+#queue .ym-tab { min-height: 44px; padding: 0 2px; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--text-400) !important; font-size: 1rem; }
+#queue .ym-tab:hover { color: var(--text-main) !important; transform: none; }
+#queue .ym-tab.is-active { border-bottom-color: var(--accent) !important; color: var(--text-main) !important; }
+#queue #queueamount, #queue #lyrics-source { padding: 0; border: 0 !important; background: none !important; color: var(--text-400) !important; font-size: 0.88rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+#queue #wholequeue { gap: 2px; padding: 0; }
+#queue .queue-track { min-height: 68px; padding: 8px; border: 0 !important; border-radius: 12px !important; background: none !important; }
+#queue .queue-track:hover, #queue .queue-track.is-active, #queue .queue-track.is-dragging { background: rgb(255 255 255 / 7%) !important; transform: none; }
+#queue .queue-track-cover img { width: 48px; height: 48px; border: 0; border-radius: 8px; }
+#queue .queue-track-index { display: none; }
+#queue .queue-track-meta { justify-content: space-between; margin-top: 2px; }
+#queue .queue-track-meta span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#queue .queue-track-meta { flex-wrap: nowrap; }
+#queue .queue-track-action { border: 0 !important; background: none !important; color: var(--text-400) !important; }
+#queue .queue-track.is-active .queue-track-action { color: var(--accent-soft) !important; }
+#queue .lyrics-box { padding: 0; border: 0; background: none; }
+
+@media (max-width: 1100px) { #queue .ym-shell { grid-template-columns: minmax(0, 1fr); } }
+
+/* No celular a linha inteira já toca a música, então o texto do botão só ocuparia espaço. */
+@media (max-width: 768px) {
+  #queue .queue-title-line { flex-direction: row; align-items: center; }
+  #queue .current-song, #queue .ym-panel-card { padding: 20px !important; }
+  #queue .player-now { gap: 18px; }
+  #queue .queue-track-action { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; font-size: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #queue .player-disc { animation: none; } }

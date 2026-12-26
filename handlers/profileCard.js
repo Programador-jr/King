@@ -232,4 +232,4 @@ async function renderRanking({ title, subtitle, rows }) {
   return canvas.encode("webp", 88);
 }
 
-module.exports = { renderProfileCard, renderRanking };
+module.exports = { drawCover, getImage, renderProfileCard, renderRanking };

@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 const usageEventSchema = new mongoose.Schema({
   type: { type: String, enum: ["command", "game"], required: true },
   name: { type: String, required: true },
-  source: { type: String, enum: ["slash", "prefix", null], default: null },
+  source: { type: String, enum: ["slash", "prefix", "button", null], default: null },
   userId: { type: String, required: true },
   guildId: { type: String, default: null },
   createdAt: { type: Date, default: Date.now },

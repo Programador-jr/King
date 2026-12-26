@@ -35,13 +35,9 @@ const logShort = (level, message, error) => {
 };
 
 logShort("info", "Handler iniciado.");
-const PlayerMap = new Map();
-const getPlayerMapKey = (queueId) => `currentmsg_${queueId}`;
 const Discord = require(`discord.js`);
 const ee = require(`../botconfig/embed.json`);
 const {
-  MessageButton,
-  MessageActionRow,
   MessageEmbed,
   AttachmentBuilder
 } = require(`discord.js`);
@@ -53,7 +49,15 @@ const { isStay247 } = require("./stay247");
 const { getSongSearchData, getLyricsWithFallback } = require("./lyricsService");
 const { addSongPlayed } = require("../databases/mongodb");
 const { getDashboardBaseUrl, getDashboardPort } = require("./dashboardConfig");
-let songEditInterval = null;
+const { MENU_ID, VOLUME_STEP, createFinishedMessage, createPlayerMessage } = require("./playerMessage");
+const { createSongDisc } = require("./songDisc");
+
+const REFRESH_MS = 10000;
+/** Pequenas correções do relógio do Lavalink não valem uma edição da mensagem. */
+const CLOCK_TOLERANCE_S = 3;
+const MAX_VOLUME = 150;
+/** Mensagem da música atual de cada servidor. */
+const panels = new Map();
 
 const MAX_EMBED_LYRICS = 3900;
 // Calculado a cada uso: com o dominio em "auto", o IP pode mudar com o bot ligado.
@@ -118,6 +122,35 @@ const sendToChannel = async (target, payload, deleteAfterMs = 0) => {
 };
 
 module.exports = (client) => {
+  const songId = (song) => song?.id || song?.url || song?.name;
+
+  const buildPanel = (panel, queue) => {
+    const endAt = Math.round(Date.now() / 1000 + (queue.songs[0].duration || 0) - (queue.currentTime || 0));
+    if (!panel.endAt || Math.abs(panel.endAt - endAt) > CLOCK_TOLERANCE_S) panel.endAt = endAt;
+    const payload = createPlayerMessage({ queue, endAt: panel.endAt, disc: panel.disc, dashboardUrl: currentDashboardUrl() });
+    return { payload, signature: JSON.stringify(payload.components.map((component) => component.toJSON())) };
+  };
+
+  /** Só edita quando algo mudou. force devolve o menu ao estado inicial depois de uma escolha. */
+  const refreshPanel = async (guildId, force = false) => {
+    const panel = panels.get(guildId);
+    const queue = client.lavalink.getQueue(guildId);
+    if (!panel || !queue?.songs?.length || songId(queue.songs[0]) !== songId(panel.song)) return;
+    const { payload, signature } = buildPanel(panel, queue);
+    if (!force && signature === panel.signature) return;
+    panel.signature = signature;
+    await panel.message.edit(payload).catch((error) => logShort("warn", "Falha ao atualizar a mensagem da musica.", error));
+  };
+
+  const closePanel = async (guildId) => {
+    const panel = panels.get(guildId);
+    if (!panel) return;
+    panels.delete(guildId);
+    clearInterval(panel.timer);
+    panel.collector.stop();
+    await panel.message.edit(createFinishedMessage(panel.song)).catch(() => {});
+  };
+
   client.lavalink.on('playSong', async (player, track) => {
     try {
       const guild = client.guilds.cache.get(player.guildId);
@@ -137,38 +170,28 @@ module.exports = (client) => {
         const textChannel = client.channels.cache.get(player.textChannelId);
         if (!textChannel) return;
         
-        var data = receiveQueueData(queue, currentTrack);
-        let currentSongPlayMsg = await textChannel.send(data).then(msg => {
-          PlayerMap.set(getPlayerMapKey(player.guildId), msg.id);
-          return msg;
+        await closePanel(player.guildId);
+        const canAttach = textChannel.permissionsFor?.(guild.members.me)?.has("AttachFiles") ?? false;
+        const disc = canAttach ? await createSongDisc(currentTrack.thumbnail).catch(() => null) : null;
+        // A capa pode demorar: se a música já mudou, a próxima mensagem é a que vale.
+        const freshQueue = client.lavalink.getQueue(player.guildId);
+        if (songId(freshQueue?.songs?.[0]) !== songId(currentTrack)) return;
+
+        const panel = { song: currentTrack, disc };
+        const { payload, signature } = buildPanel(panel, freshQueue);
+        panel.signature = signature;
+        panel.message = await textChannel.send(payload);
+        const collector = panel.message.createMessageComponentCollector({
+          filter: (i) => (i.isButton() || i.isStringSelectMenu()) && i.message.author.id == client.user.id
         });
-
-        var collector = currentSongPlayMsg.createMessageComponentCollector({
-          filter: (i) => i.isButton() && i.user && i.message.author.id == client.user.id,
-          time: currentTrack.duration > 0 ? currentTrack.duration * 1000 : 600000
-        });
-
-        let lastEdited = false;
-
-        try { clearInterval(songEditInterval) } catch(e) {}
-        songEditInterval = setInterval(async () => {
-          if (!lastEdited) {
-            try {
-              var newQueue = client.lavalink.getQueue(player.guildId);
-              if (!newQueue || !newQueue.songs.length) {
-                clearInterval(songEditInterval);
-                return;
-              }
-              var newTrack = newQueue.songs[0];
-              var data = receiveQueueData(newQueue, newTrack);
-              await currentSongPlayMsg.edit(data).catch((e) => {});
-            } catch (e) {
-              clearInterval(songEditInterval);
-            }
-          }
-        }, 10000);
+        panel.collector = collector;
+        panel.timer = setInterval(() => refreshPanel(player.guildId), REFRESH_MS);
+        await closePanel(player.guildId);
+        panels.set(player.guildId, panel);
 
         collector.on('collect', async i => {
+         try {
+          const action = i.customId === MENU_ID ? i.values[0] : i.customId;
           const liveQueue = client.lavalink.getQueue(i.guildId);
           if (!liveQueue || !Array.isArray(liveQueue.songs) || liveQueue.songs.length === 0) {
             return replyAndDelete(i, {
@@ -178,7 +201,7 @@ module.exports = (client) => {
           }
           const newQueue = liveQueue;
           let skipVote = null;
-          if (i.customId == `1` && i.member?.voice?.channel) {
+          if (action == `1` && i.member?.voice?.channel) {
             skipVote = requestSkip({ client, member: i.member, queue: newQueue });
             if (skipVote.status === "other-channel") {
               return replyAndDelete(i, { content: `${client.allEmojis.x} **Entre no meu canal de voz para votar.**`, flags: 64 });
@@ -194,7 +217,7 @@ module.exports = (client) => {
               return replyAndDelete(i, { content: `**${skipVote.status === "repeated" ? "Você já votou" : "Voto registrado"}: ${skipVote.votes}/${skipVote.needed}**`, flags: 64 });
             }
           }
-          if(i.customId != `1` && i.customId != `10` && check_if_dj(client, i.member, newQueue.songs[0])) {
+          if(action != `1` && action != `10` && check_if_dj(client, i.member, newQueue.songs[0])) {
             return replyAndDelete(i, {embeds: [new MessageEmbed()
               .setColor(ee.wrongcolor)
               .setFooter(ee.footertext, ee.footericon)
@@ -203,10 +226,7 @@ module.exports = (client) => {
             ],
             flags: 64});
           }
-          lastEdited = true;
-          setTimeout(() => { lastEdited = false }, 7000);
-
-          if (i.customId == `1`) {
+          if (action == `1`) {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor, junte-se a um canal de voz primeiro!**`, flags: 64 });
@@ -219,17 +239,16 @@ module.exports = (client) => {
             replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(skipVote.status === "passed" ? `<:next:893930822267195453> **Votação aprovada (${skipVote.votes}/${skipVote.needed}). Pulei para a próxima música!**` : `<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
-          if (i.customId == `2`) {
+          if (action == `2`) {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
             
             replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:stop:893931070410604594> **Parou de tocar e saiu do canal!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
-            clearInterval(songEditInterval);
             await client.lavalink.stop(i.guild.id);
           }
 
-          if (i.customId == `3`) {
+          if (action == `3`) {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
@@ -244,7 +263,7 @@ module.exports = (client) => {
             }
           }
 
-          if (i.customId == `4`) {
+          if (action === "autoplay") {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
@@ -254,7 +273,7 @@ module.exports = (client) => {
             replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`${queue.autoplay ? `${client.allEmojis.check_mark} **Autoplay ativado**`: `${client.allEmojis.x} **Autoplay desativado**`}`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
-          if (i.customId == `5`) {
+          if (action == `5`) {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
@@ -263,18 +282,7 @@ module.exports = (client) => {
             replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:shuffle:893942706269749278> **Aleatorio!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
-          if (i.customId == `6`) {
-            let { member } = i;
-            const { channel } = member.voice;
-            if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
-            
-            const queue = client.lavalink.getQueue(i.guildId);
-            const newMode = queue.repeatMode === 1 ? 0 : 1;
-            await client.lavalink.setRepeatMode(i.guild.id, newMode);
-            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`${newMode === 1 ? `${client.allEmojis.check_mark} **Loop ativado**`: `${client.allEmojis.x} **Loop desativado**`}`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
-          }
-
-          if (i.customId == `7`) {
+          if (action == `7`) {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
@@ -285,7 +293,7 @@ module.exports = (client) => {
             replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`${newMode === 2 ? `${client.allEmojis.check_mark} **Loop ativado**`: `${client.allEmojis.x} **Loop desativado**`}`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
-          if (i.customId == `8`) {
+          if (action === "forward") {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
@@ -296,7 +304,7 @@ module.exports = (client) => {
             replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:avancar:893930980312760390> **Avancou a musica por 10 Segundos!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
-          if (i.customId == `9`) {
+          if (action === "rewind") {
             let { member } = i;
             const { channel } = member.voice;
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
@@ -307,7 +315,33 @@ module.exports = (client) => {
             replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`<:voltar:893930880307961886> **Retrocedeu a musica por 10 Segundos!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
-          if (i.customId == `10`) {
+          if (action === "previous" || action.startsWith("volume-") || action.startsWith("filter:")) {
+            const { member } = i;
+            if (!member.voice.channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
+            const queue = client.lavalink.getQueue(i.guildId);
+            let result;
+            if (action === "previous") {
+              if (!queue.previousSongs?.length) return replyAndDelete(i, { content: `${client.allEmojis.x} **Não há música anterior.**`, flags: 64 });
+              // Os filtros e a troca de música podem passar dos 3 segundos que o Discord espera.
+              await i.deferReply({ flags: 64 });
+              await queue.previous();
+              result = "Voltando para a música anterior.";
+            } else if (action.startsWith("volume-")) {
+              const volume = Math.min(MAX_VOLUME, Math.max(0, queue.volume + (action === "volume-up" ? VOLUME_STEP : -VOLUME_STEP)));
+              await queue.setVolume(volume);
+              result = `Volume em ${volume}%.`;
+            } else {
+              const filter = action.slice("filter:".length);
+              await i.deferReply({ flags: 64 });
+              await queue.filters.set(filter === "none" ? [] : [filter]);
+              result = filter === "none" ? "Filtros desligados." : `Filtro ${filter} ligado.`;
+            }
+            await replyAndDelete(i, { content: `**${result}**`, flags: 64 });
+          }
+
+          if (action !== "2" && action !== "10") await refreshPanel(i.guildId, i.customId === MENU_ID);
+
+          if (action == `10`) {
             let { member } = i;
             try {
                 if (!i.deferred && !i.replied) {
@@ -320,7 +354,7 @@ module.exports = (client) => {
 
                 const query = {
                     title: currentSong.name,
-                    artist: ""
+                    artist: currentSong.artist || ""
                 };
                 const result = await getLyricsWithFallback(query, { vagalumeApiKey: process.env.VAGALUME_API_KEY || process.env.VAGALUME_KEY || "" });
 
@@ -354,6 +388,10 @@ module.exports = (client) => {
                 return replyAndDelete(i, { ...payload, flags: 64 });
             }
           }
+         } catch (error) {
+          logShort("warn", "Falha ao usar o controle da musica.", error);
+          await replyAndDelete(i, { content: `${client.allEmojis.x} **Não consegui fazer isso agora. Tente de novo.**`, flags: 64 });
+         }
         });
       } catch (error) {
         logShort("warn", "Falha ao enviar mensagem da musica.", error);
@@ -364,33 +402,9 @@ module.exports = (client) => {
   });
 
   client.lavalink.on('finishSong', async (player, track) => {
-    try {
-        const queue = client.lavalink.getQueue(player.guildId);
-        if (!queue) return;
-        
-        const currentSong = track;
-        const textChannel = client.channels.cache.get(player.textChannelId);
-        if (!textChannel) return;
-        
-        var embed = new MessageEmbed()
-            .setColor(ee.color)
-            .setAuthor(`${currentSong.info?.title || "Musica"}`, "https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/disc2.gif", currentSong.info?.uri)
-            .setDescription(`Veja a [fila no **DASHBOARD** ao vivo!](${currentDashboardUrl()}/queue/${player.guildId})`)
-            .setThumbnail(currentSong.info?.artworkUrl || currentSong.info?.thumbnail || ee.footericon)
-            .setFooter(` ${currentSong.info?.requester?.tag || "Desconhecido"}\nA MUSICA ACABOU!`, currentSong.info?.requester?.displayAvatarURL?.({ dynamic: true }) || ee.footericon);
-        
-        const playerMsgId = PlayerMap.get(getPlayerMapKey(player.guildId));
-        if (!playerMsgId) return;
-        
-        textChannel.messages.fetch(playerMsgId).then(currentSongPlayMsg => {
-            if (!currentSongPlayMsg || typeof currentSongPlayMsg.edit !== "function") return;
-            currentSongPlayMsg.edit({ embeds: [embed], components: [] }).catch((e) => {});
-        }).catch((e) => {});
-        
-        PlayerMap.delete(getPlayerMapKey(player.guildId));
-    } catch (e) {
-        logShort("warn", "Falha ao finalizar musica.", e);
-    }
+    const panel = panels.get(player.guildId);
+    // A próxima música pode começar antes deste aviso: não fecha a mensagem dela.
+    if (panel && songId(panel.song) === (track?.info?.identifier || track?.info?.uri || track?.info?.title)) await closePanel(player.guildId);
   });
 
   client.lavalink.on('finish', async (player) => {
@@ -416,6 +430,7 @@ module.exports = (client) => {
   });
 
   client.lavalink.on('empty', async (player) => {
+    if (player?.guildId) await closePanel(player.guildId);
     try {
         const guild = client.guilds.cache.get(player?.guildId);
         const voiceChannelId = player?.voiceChannelId || player?.voice?.channelId;
@@ -470,74 +485,4 @@ module.exports = (client) => {
       logShort("warn", "Falha ao notificar o canal sobre o erro de reprodução.", sendError);
     }
   });
-
-  function receiveQueueData(newQueue, newTrack) {
-    const appliedFilters = Array.isArray(newQueue?.filters?.names)
-      ? newQueue.filters.names
-      : (newQueue?.filters?.collection ? [...newQueue.filters.collection.keys()] : []);
-    var djs = client.settings.get(newQueue.id, `djroles`);
-    if(!djs || !Array.isArray(djs)) djs = [];
-    else djs = djs.map(r => `<@&${r}>`);
-    if(djs.length == 0 ) djs = "`nao configurado`";
-    else djs.slice(0, 15).join(", ");
-    if(!newTrack) return new MessageEmbed().setColor(ee.wrongcolor).setTitle("NENHUMA MUSICA ENCONTRADA?!?!");
-    
-    const currentTime = newQueue.currentTime || 0;
-    const duration = newTrack.duration || 0;
-    const formattedCurrentTime = client.lavalink.formatDuration(currentTime);
-    const formattedDuration = newTrack.formattedDuration || client.lavalink.formatDuration(duration);
-    
-    var embed = new MessageEmbed().setColor(ee.color)
-      .setDescription(`Veja a [fila no ** DASHBOARD ** ao vivo!](${currentDashboardUrl()}/queue/${newQueue.id})`)
-      .addField(`<:required:893938878380122122> Requerido por:`, `>>> ${newQueue.songs[0]?.user?.tag || "Desconhecido"}`, true)
-      .addField(`<:duration:893938822386163723> Duracao:`, `>>> \`${formattedCurrentTime} / ${formattedDuration}\``, true)
-      .addField(`<:queue:893912259535966238> Fila:`, `>>> \`${newQueue.songs.length} musica(s)\``, true)
-      .addField(`<:volume:893912366905954365> Volume:`, `>>> \`${newQueue.volume || 100} %\``, true)
-      .addField(`<:autoplay1:893938933891756073> Loop:`, `>>> ${newQueue.repeatMode ? newQueue.repeatMode === 2 ? `${client.allEmojis.check_mark}\` Fila\`` : `${client.allEmojis.check_mark} \`Musica\`` : `${client.allEmojis.x}`}`, true)
-      .addField(`<:autoplay:893912311729897544> Autoplay:`, `>>> ${newQueue.autoplay ? `${client.allEmojis.check_mark}` : `${client.allEmojis.x}`}`, true)
-      .addField(`<:download:893912200207548507> Baixar musica:`, `>>> [\`Clique aqui\`](${newTrack.url || newTrack.uri})`, true)
-      .addField(
-        `<:filter:893938850311835658> Filtro${appliedFilters.length > 0 ? "s": ""}:`,
-        `>>> ${appliedFilters.length > 0 ? appliedFilters.map((name) => `\`${name}\``).join(", ") : client.allEmojis.x}`,
-        appliedFilters.length > 1 ? false : true
-      )
-      .addField(`<:dj:893912114203332729> CARGO-DJ:`, `>>> ${djs}`, true)
-      .setAuthor(`${newTrack.name}`, `https://cdn.shardcloud.app/4d7d8031-4b99-4759-afbc-1e01575b29d6/disc2.gif`, newTrack.url)
-      .setThumbnail(newTrack.thumbnail || ee.footericon)
-      .setFooter(` ${newQueue.songs[0]?.user?.tag || "Desconhecido"}`, newQueue.songs[0]?.user?.displayAvatarURL?.({ dynamic: true }) || ee.footericon);
-    
-    let skip = new MessageButton().setStyle('PRIMARY').setCustomId('1').setEmoji(`<:next:893930822267195453>`).setLabel(`Pular`);
-    let stop = new MessageButton().setStyle('DANGER').setCustomId('2').setEmoji(`<:stop:893931070410604594>`).setLabel(`Parar`);
-    let pause = new MessageButton().setStyle('PRIMARY').setCustomId('3').setEmoji('<:pause:893930949149097985>').setLabel(`Pausar`);
-    let autoplay = new MessageButton().setStyle('PRIMARY').setCustomId('4').setEmoji('<:autoplay2:893968830286692402>').setLabel(`Autoplay`);
-    let shuffle = new MessageButton().setStyle('PRIMARY').setCustomId('5').setEmoji('<:shuffle1:893972682633261076>').setLabel(`Aleatorio`);
-    
-    if (!newQueue.playing || newQueue.paused) {
-      pause = pause.setStyle('DANGER').setEmoji('<:play:893931043571249174>').setLabel(`Despausar`);
-    }
-    if (newQueue.autoplay) {
-      autoplay = autoplay.setStyle('SECONDARY');
-    }
-    
-    let queueloop = new MessageButton().setStyle('PRIMARY').setCustomId('7').setEmoji(`<:random:893968760078217236>`).setLabel(`Loop`);
-    let forward = new MessageButton().setStyle('PRIMARY').setCustomId('8').setEmoji('<:avancar:893930980312760390>').setLabel(`+10 Seg`);
-    let rewind = new MessageButton().setStyle('PRIMARY').setCustomId('9').setEmoji('<:voltar:893930880307961886>').setLabel(`-10 Seg`);
-    let lyrics = new MessageButton().setStyle('PRIMARY').setCustomId('10').setEmoji('<:lirycs:893930920212586537>').setLabel(`Letra`);
-    
-    if (newQueue.repeatMode === 2) {
-      queueloop = queueloop.setStyle('SECONDARY');
-    }
-    
-    if (Math.floor(currentTime) < 10) {
-      rewind = rewind.setDisabled();
-    }
-    if (Math.floor(duration - currentTime) <= 10) {
-      forward = forward.setDisabled();
-    }
-    
-    const row = new MessageActionRow().addComponents([skip, stop, pause, autoplay, shuffle]);
-    const row2 = new MessageActionRow().addComponents([queueloop, forward, rewind, lyrics]);
-    
-    return { embeds: [embed], components: [row, row2] };
-  }
 };

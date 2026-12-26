@@ -22,7 +22,7 @@
 <% } else { %>
   <section class="profile-section">
     <h2><%= guild ? `Ranking de ${guild.name}` : 'Ranking global' %></h2>
-    <p class="profile-hint"><%= me ? `Você está em ${format(me.position)}º lugar, com ${format(me.coins)} King Coins.` : 'Você ainda não tem King Coins. Comece com /economia daily no Discord.' %></p>
+    <p class="profile-hint"><%= me ? `Você está em ${format(me.position)}º lugar, com ${format(me.coins)} King Coins.` : 'Você ainda não tem King Coins. Comece com /daily no Discord.' %></p>
 
     <ol class="profile-podium">
       <% podium.forEach((row) => { %>

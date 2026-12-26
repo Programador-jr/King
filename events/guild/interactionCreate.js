@@ -15,6 +15,7 @@ const { assertTicketAuthorization } = require("../../handlers/ticketAuthorizatio
 const { getTicketReason } = require("../../handlers/ticketPanelIdentity");
 const { handleAppealInteraction } = require("../../handlers/appeals");
 const { recordCommand } = require("../../handlers/usage");
+const { createPlayModal, getQuickStartCommand, isPlayButton } = require("../../handlers/quickStart");
 
 module.exports = async (client, interaction) => {
   if (interaction.user?.bot) return;
@@ -524,14 +525,19 @@ module.exports = async (client, interaction) => {
   // ===============================
   // SLASH COMMANDS
   // ===============================
-  const CategoryName = interaction.commandName;
+  if (isPlayButton(interaction)) return interaction.showModal(createPlayModal());
+
+  // Atalhos (/play) e botões da mensagem de chegada seguem as mesmas regras de canal do comando completo.
+  const quickStart = getQuickStartCommand(interaction);
+  const direct = quickStart || client.slashShortcuts?.get(interaction.commandName);
+  const CategoryName = direct?.group || interaction.commandName;
 
   let prefix = client.settings.get(interaction.guildId, "prefix");
 
-  let command = false;
+  let command = direct?.command || false;
 
   try {
-    if (interaction.options.getSubcommand()) {
+    if (!command && interaction.options.getSubcommand()) {
       if (client.slashCommands.has(CategoryName + interaction.options.getSubcommand())) {
         command = client.slashCommands.get(CategoryName + interaction.options.getSubcommand());
       }
@@ -586,7 +592,7 @@ module.exports = async (client, interaction) => {
     }
   }
 
-  recordCommand(client, { name: command.name, group: CategoryName, source: "slash", userId: interaction.user.id, guildId: interaction.guildId });
+  recordCommand(client, { name: command.name, group: CategoryName, source: quickStart ? "button" : "slash", userId: interaction.user.id, guildId: interaction.guildId });
 
   try {
     if (command.runSlash) {
