@@ -1,88 +1,24 @@
-const { MessageEmbed, ChannelType } = require("discord.js");
-const ee = require("../../botconfig/embed.json");
+const { ChannelType } = require("discord.js");
+const { cancelIfStaying, startLeave } = require("../../handlers/leaveCountdown");
+const { getListenerIds } = require("../../handlers/skipVote");
 const { isStay247 } = require("../../handlers/stay247");
 
 module.exports = async (client, oldState, newState) => {
-    if (
-        (!oldState.streaming && newState.streaming)   ||
-        (oldState.streaming && !newState.streaming)   ||
-        (!oldState.serverDeaf && newState.serverDeaf) ||
-        (oldState.serverDeaf && !newState.serverDeaf) ||
-        (!oldState.serverMute && newState.serverMute) ||
-        (oldState.serverMute && !newState.serverMute) || 
-        (!oldState.selfDeaf && newState.selfDeaf)     ||
-        (oldState.selfDeaf && !newState.selfDeaf)     ||
-        (!oldState.selfMute && newState.selfMute)     ||
-        (oldState.selfMute && !newState.selfMute)     ||
-        (!oldState.selfVideo && newState.selfVideo)   ||
-        (oldState.selfVideo && !newState.selfVideo) 
-     )
-    
-    // Bot entrou em um canal de voz
-    if (!oldState.channelId && newState.channelId) {
-        // Verifica se é o bot que entrou
-        if (newState.id === client.user.id) {
-            if(newState.channel.type == "GUILD_STAGE_VOICE" && newState.guild.me.voice.suppress){
-                try{
-                    await newState.guild.me.voice.setSuppressed(false);
-                }catch (e){
-                    console.log(String(e).grey);
-                }
-            }
-            
-            return;
-        }
-        return;
+    // Mudo, câmera e transmissão também chegam aqui, mas não mudam quem está no canal.
+    if (oldState.channelId === newState.channelId) return;
+    const guild = newState.guild || oldState.guild || oldState.channel?.guild;
+    const botVoice = guild?.me?.voice;
+    const botChannel = botVoice?.channel;
+    if (!botChannel) return;
+
+    if (newState.id === client.user.id && botChannel.type === ChannelType.GuildStageVoice && botVoice.suppress) {
+        await botVoice.setSuppressed(false).catch((error) => console.log(String(error).grey));
     }
-    
-    // Usuário saiu de um canal de voz
-    if (oldState.channelId && !newState.channelId) {
-        const oldChannel = oldState.channel;
-        const guild = oldChannel.guild;
-        const botMember = guild.me;
-        
-        if (!botMember.voice.channel || botMember.voice.channel.id !== oldChannel.id) {
-            return;
-        }
-        
-        const voiceChannel = botMember.voice.channel;
-        const membersInChannel = voiceChannel.members.filter(m => !m.user.bot);
-        
-        if (membersInChannel.size === 0 && !isStay247(client, guild.id)) {
-            const queue = client.distube.getQueue(guild.id);
-            const textChannel = queue?.textChannel;
-            
-            if (textChannel && typeof textChannel.send === 'function') {
-                try {
-                    await textChannel.send({
-                        content: `💤 **Saindo do canal por estar sozinho...**`
-                    }).catch(() => {});
-                } catch (e) {
-                    console.log(e);
-                }
-            }
-            
-            try {
-                await queue?.stop();
-            } catch (e) {}
-            
-            try {
-                await botMember.voice.disconnect();
-            } catch (e) {}
-        }
-        
-        return;
-    }
-    
-    // Movendo entre canais
-    if (oldState.channelId && newState.channelId) {
-        if(newState.channel.type == "GUILD_STAGE_VOICE" && newState.guild.me.voice.suppress){
-            try{
-                await newState.guild.me.voice.setSuppressed(false);
-            }catch (e){
-                console.log(String(e).grey);
-            }
-        }
-        return;
-    }
-}
+
+    if (![oldState.channelId, newState.channelId].includes(botChannel.id)) return;
+    if (getListenerIds(botChannel).length > 0) return cancelIfStaying(client, guild.id);
+    // Entrando no canal, o bot ainda pode não ter um player.
+    if (newState.id === client.user.id || isStay247(client, guild.id)) return;
+    if (client.lavalink.getPlayer(guild.id)) startLeave(client, guild.id, "alone");
+    else await botVoice.disconnect().catch(() => {});
+};
