@@ -32,7 +32,7 @@ async function buildPage(client, userId, { guild, page, ranking }) {
     )
   ];
   if (!lines.length) {
-    return { embeds: [new MessageEmbed().setColor(ee.color).setTitle(title).setDescription("Ninguém tem King Coins aqui ainda. Comece com `/economia daily`.")], files: [], components };
+    return { embeds: [new MessageEmbed().setColor(ee.color).setTitle(title).setDescription("Ninguém tem King Coins aqui ainda. Comece com `/daily`.")], files: [], components };
   }
   try {
     const image = await renderRanking({ title, subtitle: `Página ${page + 1} de ${pages}`, rows: lines });
@@ -92,7 +92,7 @@ module.exports = {
       try {
         if (interaction.customId === "ranking-outro") return await chooseGuild(client, interaction);
         if (interaction.user.id !== userId) {
-          return await interaction.reply({ content: "Só quem usou o comando troca esta lista. Use `/economia ranking` para abrir a sua.", flags: MessageFlags.Ephemeral });
+          return await interaction.reply({ content: "Só quem usou o comando troca esta lista. Use `/ranking` para abrir a sua.", flags: MessageFlags.Ephemeral });
         }
         await interaction.deferUpdate();
         if (interaction.customId === "ranking-anterior") view.page = Math.max(0, view.page - 1);

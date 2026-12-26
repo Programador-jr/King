@@ -1,4 +1,4 @@
-/** Rastreio de uso do bot, por / ou por prefixo. Nunca atrasa nem derruba o comando. */
+/** Rastreio de uso do bot, por /, por prefixo ou por botão. Nunca atrasa nem derruba o comando. */
 const UsageEvent = require("../databases/usageEvent");
 const { addCommandUsed } = require("../databases/mongodb");
 
