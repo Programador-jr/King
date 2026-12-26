@@ -15,7 +15,7 @@ module.exports = {
 	aliases: ["ap"],
 	usage: "autoplay",
 
-	description: "Alterna a reprodução automática", //the command description for Slash Command Overview
+	description: "Liga ou desliga a fila infinita, com músicas relacionadas", //the command description for Slash Command Overview
 	cooldown: 5,
 	requiredroles: [], //Only allow specific Users with a Role to execute a Command [OPTIONAL]
 	alloweduserids: [], //Only allow specific Users to execute a Command [OPTIONAL]
@@ -86,7 +86,7 @@ module.exports = {
 					embeds: [new MessageEmbed()
 					  .setColor(ee.color)
 					  .setTimestamp()
-					  .setTitle(`**${newQueue.autoplay ? `${client.allEmojis.check_mark} Habilitado` :`${client.allEmojis.x} Desabilitado`} Autoplay!**`)
+					  .setTitle(`**${newQueue.autoplay ? `${client.allEmojis.check_mark} Fila infinita ligada` :`${client.allEmojis.x} Fila infinita desligada`}**`)
 					  .setFooter(`Ação por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))]
 				})
 			} catch (e) {

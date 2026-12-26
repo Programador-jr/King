@@ -1,4 +1,6 @@
 /** Busca de faixas nas APIs v3 e v4. */
+const { youtubeRadio, youtubeVideoId } = require("../relatedSongs");
+
 module.exports = (Base) => class LavalinkSearch extends Base {
     normalizeRequester(requester) {
         const fallback = this.client.user;
@@ -99,6 +101,14 @@ module.exports = (Base) => class LavalinkSearch extends Base {
         return isPlaylist ? result.tracks : result.tracks.slice(0, 1);
     }
 
+    /** only: aceita apenas a faixa com esse código, e não o resto da rádio. */
+    pickResult(result, only) {
+        const tracks = Array.isArray(result?.tracks) ? result.tracks : [];
+        if (!only) return tracks.length ? result : null;
+        const track = tracks.find((item) => item.info?.identifier === only);
+        return track ? { ...result, loadType: "track", playlist: null, tracks: [track] } : null;
+    }
+
     async searchTracks(player, query, requester) {
         // Normalize strings and legacy query objects without ever searching for "[object Object]".
         const queryOptions = query && typeof query === "object" && !Array.isArray(query)
@@ -117,6 +127,9 @@ module.exports = (Base) => class LavalinkSearch extends Base {
 
         if (this.isUrl(cleanQuery)) {
             attempts.push({ query: cleanQuery });
+            // O Lavalink costuma falhar em links de um vídeo só, mas lê a rádio que começa por ele.
+            const videoId = youtubeVideoId(cleanQuery);
+            if (videoId) attempts.push({ query: youtubeRadio(videoId), only: videoId });
         } else {
             if (explicitSource) attempts.push({ query: cleanQuery, source: explicitSource });
             // Prefer the music catalog for plain text searches. The generic YouTube
@@ -133,13 +146,12 @@ module.exports = (Base) => class LavalinkSearch extends Base {
             const workingNode = await this.ensureWorkingNode();
             const apiVersion = this.normalizeApiVersion(workingNode?.options?.apiVersion, "v4");
 
-            for (const attempt of attempts) {
+            for (const { only, ...attempt } of attempts) {
                 if (apiVersion === "v3") {
                     try {
                         const result = await this.searchTracksV3(player, attempt, requesterUser);
-                        if (Array.isArray(result?.tracks) && result.tracks.length > 0) {
-                            return result;
-                        }
+                        const found = this.pickResult(result, only);
+                        if (found) return found;
                         if (result?.exception?.message) {
                             lastError = new Error(result.exception.message);
                         }
@@ -151,8 +163,10 @@ module.exports = (Base) => class LavalinkSearch extends Base {
 
                 try {
                     const result = await player.search(attempt, requesterUser, false);
-                    if (Array.isArray(result?.tracks) && result.tracks.length > 0) {
-                        return result;
+                    const found = this.pickResult(result, only);
+                    if (found) return found;
+                    if (result?.exception?.message) {
+                        this.log("warn", `Busca recusada pelo Lavalink (${attempt.query}): ${this.shortError(result.exception)}`);
                     }
                 } catch (error) {
                     const errorMsg = String(error);

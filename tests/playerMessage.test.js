@@ -42,7 +42,7 @@ test("o painel mostra a música, os controles na ordem do site e as próximas", 
 test("o painel desliga o que não dá para usar e mostra o estado atual", () => {
   const { header, controls, next } = render(createQueue({ songs: [song("só [ao vivo] *x*", { isStream: true })], paused: true, repeatMode: 2, autoplay: true }), null);
   assert.equal(header.accessory.media.url, "https://img.example/a.png");
-  assert.match(header.components[0].content, /Pausada · autoplay ligado · fila em loop/);
+  assert.match(header.components[0].content, /Pausada · fila infinita · fila em loop/);
   assert.doesNotMatch(header.components[0].content.split("](")[0].slice(header.components[0].content.indexOf("[") + 1), /[[\]]/);
   assert.match(header.components[1].content, /Ao vivo/);
   assert.deepEqual(controls.map(({ disabled }) => Boolean(disabled)), [true, true, false, true, false]);

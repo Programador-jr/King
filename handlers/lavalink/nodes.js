@@ -275,6 +275,8 @@ module.exports = (Base) => class LavalinkNodes extends Base {
                     autoSkip: true,
                     playerOptions: {
                         defaultSearchPlatform: "ytsearch",
+                        // Último recurso da fila infinita, se a busca feita durante a música não trouxe nada.
+                        onEmptyQueue: { autoPlayFunction: (player) => this.refillAutoplay(player) },
                         // Sem destroyAfterMs: o evento "finish" decide se o bot sai do canal (modo 24/7).
                     },
                     advancedOptions: {
@@ -471,6 +473,8 @@ module.exports = (Base) => class LavalinkNodes extends Base {
                     autoSkip: true,
                     playerOptions: {
                         defaultSearchPlatform: "ytsearch",
+                        // Último recurso da fila infinita, se a busca feita durante a música não trouxe nada.
+                        onEmptyQueue: { autoPlayFunction: (player) => this.refillAutoplay(player) },
                         // Sem destroyAfterMs: o evento "finish" decide se o bot sai do canal (modo 24/7).
                     },
                     advancedOptions: {

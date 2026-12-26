@@ -254,7 +254,7 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
         if (shouldInsertAtTop) {
             await player.queue.add(tracks, 0);
         } else {
-            await player.queue.add(tracks);
+            await player.queue.add(tracks, this.insertionIndex(player));
         }
 
         const shouldWaitForStart = !wasPlaying || Boolean(options.skip);
@@ -432,15 +432,5 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
         if (player) {
             await player.setRepeatMode(this.lavalinkRepeatMode(mode));
         }
-    }
-
-    getAutoplay(guildId) {
-        return this.autoplayState.get(guildId) === true;
-    }
-
-    async toggleAutoplay(guildId) {
-        const nextValue = !this.getAutoplay(guildId);
-        this.autoplayState.set(guildId, nextValue);
-        return nextValue;
     }
 };

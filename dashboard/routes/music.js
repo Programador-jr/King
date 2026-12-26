@@ -197,7 +197,7 @@ module.exports = ({
           }
           case "toggle_autoplay": {
             await queue.toggleAutoplay();
-            message = queue.autoplay ? "Autoplay ativado." : "Autoplay desativado.";
+            message = queue.autoplay ? "Fila infinita ligada." : "Fila infinita desligada.";
             break;
           }
           case "loop_cycle": {

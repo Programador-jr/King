@@ -46,6 +46,7 @@ const {
 } = require("./functions");
 const { clearVotes, requestSkip } = require("./skipVote");
 const { isStay247 } = require("./stay247");
+const { cancelIfStaying, cancelLeave, startLeave } = require("./leaveCountdown");
 const { getSongSearchData, getLyricsWithFallback } = require("./lyricsService");
 const { addSongPlayed } = require("../databases/mongodb");
 const { getDashboardBaseUrl, getDashboardPort } = require("./dashboardConfig");
@@ -152,6 +153,7 @@ module.exports = (client) => {
   };
 
   client.lavalink.on('playSong', async (player, track) => {
+    void cancelIfStaying(client, player.guildId);
     try {
       const guild = client.guilds.cache.get(player.guildId);
       if (!guild) return;
@@ -269,8 +271,10 @@ module.exports = (client) => {
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
             
             const queue = client.lavalink.getQueue(i.guildId);
-            queue.autoplay = !queue.autoplay;
-            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`${queue.autoplay ? `${client.allEmojis.check_mark} **Autoplay ativado**`: `${client.allEmojis.x} **Autoplay desativado**`}`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
+            // Ligar já procura as próximas músicas, o que pode passar dos 3 segundos do Discord.
+            await i.deferReply({ flags: 64 });
+            await queue.toggleAutoplay();
+            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`${queue.autoplay ? `${client.allEmojis.check_mark} **Fila infinita ligada**`: `${client.allEmojis.x} **Fila infinita desligada**`}`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
           if (action == `5`) {
@@ -408,56 +412,28 @@ module.exports = (client) => {
   });
 
   client.lavalink.on('finish', async (player) => {
-    try {
-        clearVotes(player.guildId);
-        const stay = isStay247(client, player.guildId);
-        await sendToChannel(client.channels.cache.get(player.textChannelId), {
-            embeds: [
-                new MessageEmbed()
-                    .setColor(stay ? ee.color : ee.wrongcolor)
-                    .setFooter(ee.footertext, ee.footericon)
-                    .setTitle(stay ? "FILA ENCERRADA" : "SAINDO DO CANAL")
-                    .setDescription(`<:queue:893912259535966238> **Nao ha mais musicas restantes**${stay ? "\nContinuo no canal porque o modo 24/7 está ativo." : ""}`)
-                    .setTimestamp()
-            ] 
-        });
-        if (stay) return;
-        
-        await client.lavalink.stop(player.guildId);
-    } catch (e) {
-        logShort("warn", "Falha ao encerrar fila.", e);
-    }
+    clearVotes(player.guildId);
+    if (startLeave(client, player.guildId, "finished") || !isStay247(client, player.guildId)) return;
+    await sendToChannel(client.channels.cache.get(player.textChannelId), {
+        embeds: [
+            new MessageEmbed()
+                .setColor(ee.color)
+                .setFooter(ee.footertext, ee.footericon)
+                .setTitle("FILA ENCERRADA")
+                .setDescription("<:queue:893912259535966238> **Não há mais músicas na fila**\nContinuo no canal porque o modo 24/7 está ativo.")
+                .setTimestamp()
+        ]
+    });
   });
 
+  client.lavalink.on('stay247', (guildId) => cancelIfStaying(client, guildId));
+
+  client.lavalink.on('queueRefilled', (guildId) => refreshPanel(guildId));
+
+  // O player foi encerrado: por stop, pelo fim da contagem ou por alguém ter tirado o bot do canal.
   client.lavalink.on('empty', async (player) => {
-    if (player?.guildId) await closePanel(player.guildId);
-    try {
-        const guild = client.guilds.cache.get(player?.guildId);
-        const voiceChannelId = player?.voiceChannelId || player?.voice?.channelId;
-        const voiceChannel = voiceChannelId ? guild?.channels.cache.get(voiceChannelId) : null;
-
-        // playerDestroy também acontece ao encerrar uma fila ou executar stop().
-        // Só mostre "canal vazio" quando for possível confirmar que não há humanos.
-        if (!voiceChannel?.members) return;
-        const hasHumanMembers = voiceChannel.members.some((member) => !member.user?.bot);
-        if (hasHumanMembers) return;
-
-        const textChannel = client.channels.cache.get(player?.textChannelId);
-        if (textChannel) {
-            await textChannel.send({
-                embeds: [
-                    new MessageEmbed()
-                        .setColor(ee.wrongcolor)
-                        .setFooter(ee.footertext, ee.footericon)
-                        .setTitle("CANAL VAZIO")
-                        .setDescription("<:queue:893912259535966238> **O canal de voz ficou vazio, saindo do canal...**")
-                        .setTimestamp()
-                ]
-            }).catch((error) => logShort("warn", "Falha ao enviar aviso de canal vazio.", error));
-        }
-    } catch (e) {
-        logShort("warn", "Falha ao tratar canal vazio.", e);
-    }
+    if (!player?.guildId) return;
+    await Promise.all([closePanel(player.guildId), cancelLeave(player.guildId)]);
   });
 
   client.lavalink.on('nodeError', async (node, error) => {

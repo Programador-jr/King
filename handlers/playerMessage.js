@@ -36,7 +36,7 @@ function createMenu(queue) {
   const active = queue.filters?.names || [];
   const option = (value, label, emoji, description) => ({ value, label, emoji, ...(description && { description }) });
   return new StringSelectMenuBuilder().setCustomId(MENU_ID).setPlaceholder("Mais opções").addOptions([
-    option("autoplay", queue.autoplay ? "Desligar autoplay" : "Ligar autoplay", ICONS.autoplay, "Continua com músicas parecidas quando a fila acaba"),
+    option("autoplay", queue.autoplay ? "Desligar fila infinita" : "Ligar fila infinita", ICONS.autoplay, "Sempre com músicas relacionadas, sem repetir"),
     option("rewind", "Voltar 10 segundos", ICONS.previous),
     option("forward", "Avançar 10 segundos", ICONS.skip),
     option("volume-up", "Aumentar volume", ICONS.volume, `Agora em ${queue.volume}%`),
@@ -50,8 +50,8 @@ function createMenu(queue) {
 function createPlayerMessage({ queue, endAt, disc, dashboardUrl }) {
   const [song, ...next] = queue.songs;
   const looping = queue.repeatMode === 2;
-  const details = [`Pedida por ${mention(song.user)}`, describeTime(queue, song, endAt)];
-  const states = [queue.autoplay && "autoplay ligado", looping && "fila em loop", queue.filters?.names?.length && `filtro ${queue.filters.names.join(", ").slice(0, 100)}`].filter(Boolean);
+  const details = [song.auto ? "Escolhida pela fila infinita" : `Pedida por ${mention(song.user)}`, describeTime(queue, song, endAt)];
+  const states = [queue.autoplay && "fila infinita", looping && "fila em loop", queue.filters?.names?.length && `filtro ${queue.filters.names.join(", ").slice(0, 100)}`].filter(Boolean);
 
   const header = new SectionBuilder()
     .addTextDisplayComponents(
@@ -80,7 +80,7 @@ function createPlayerMessage({ queue, endAt, disc, dashboardUrl }) {
   const upcoming = next.slice(0, NEXT_SHOWN).map(({ name }, index) => `${index + 1}. ${cleanTitle(name)}`);
   if (next.length > NEXT_SHOWN) upcoming.push(`-# e mais ${next.length - NEXT_SHOWN}`);
   container
-    .addTextDisplayComponents(text(upcoming.length ? `-# A seguir\n${upcoming.join("\n")}` : "-# A seguir\nNada na fila. Peça outra com `/play`."))
+    .addTextDisplayComponents(text(upcoming.length ? `-# A seguir\n${upcoming.join("\n")}` : "-# A seguir\nNada na fila. Peça outra com `/play` ou ligue a fila infinita em Mais opções."))
     .addActionRowComponents(new ActionRowBuilder().addComponents(createMenu(queue)));
 
   return {
@@ -95,7 +95,7 @@ function createPlayerMessage({ queue, endAt, disc, dashboardUrl }) {
 
 /** Uma linha só, para o histórico de músicas não ocupar o canal. */
 function createFinishedMessage(song) {
-  const line = text(`-# Tocou ${linkTitle(song.name, song.url)}, pedida por ${mention(song.user)}`);
+  const line = text(`-# Tocou ${linkTitle(song.name, song.url)}, ${song.auto ? "da fila infinita" : `pedida por ${mention(song.user)}`}`);
   const customId = `${REPLAY_PREFIX}${song.url || ""}`;
   const canReplay = Boolean(song.url) && customId.length <= MAX_CUSTOM_ID;
   const component = canReplay

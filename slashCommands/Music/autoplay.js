@@ -2,7 +2,7 @@ const { runSlashCommand, buildMentions } = require("../../handlers/slashCommandU
 
 module.exports = {
   name: "autoplay",
-  description: "Alterna o autoplay da fila.",
+  description: "Liga ou desliga a fila infinita, com músicas relacionadas.",
   options: [],
   runSlash: async (client, interaction) => {
     const args = [];

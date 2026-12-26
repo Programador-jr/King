@@ -540,7 +540,7 @@
     byId("player-requester").textContent = song.requester;
     byId("player-artist").textContent = song.artist || "";
     byId("player-artist").hidden = !song.artist;
-    byId("player-status").textContent = `${state.paused ? "Pausada" : "Tocando agora"}${state.autoplay ? ", autoplay ligado" : ""}`;
+    byId("player-status").textContent = `${state.paused ? "Pausada" : "Tocando agora"}${state.autoplay ? ", fila infinita ligada" : ""}`;
     byId("player-disc").classList.toggle("is-paused", Boolean(state.paused));
     byId("queue-total-time").textContent = song.isStream ? "Ao vivo" : formatClock(song.duration);
     byId("queueamount").textContent = state.songs.length === 1 ? "Nenhuma na espera" : state.songs.length === 2 ? "1 música" : `${state.songs.length - 1} músicas`;

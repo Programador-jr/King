@@ -19,6 +19,7 @@ async function leaveIfIdle(client, guildId) {
 async function setStay247(client, guildId, enabled) {
   const wasEnabled = isStay247(client, guildId);
   client.settings.set(guildId, Boolean(enabled), SETTING_KEY);
+  client.lavalink?.emit?.("stay247", guildId);
   if (enabled || !wasEnabled) return { left: false };
   return { left: await leaveIfIdle(client, guildId) };
 }

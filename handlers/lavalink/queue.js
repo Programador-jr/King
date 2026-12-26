@@ -35,6 +35,8 @@ module.exports = (Base) => class LavalinkQueue extends Base {
             user: requester,
             requester,
             isStream: Boolean(info.isStream),
+            /** Escolhida pela fila infinita, e não por alguém. */
+            auto: this.isAutoTrack(track),
             artist: info.author || "",
             views: stats.views ?? 0,
             likes: stats.likes ?? 0,
@@ -165,6 +167,7 @@ module.exports = (Base) => class LavalinkQueue extends Base {
             shuffle: async () => this.shuffle(player.guildId),
             setRepeatMode: async (mode) => this.setRepeatMode(player.guildId, mode),
             toggleAutoplay: async () => this.toggleAutoplay(player.guildId),
+            addRelatedSong: async () => this.addRelatedSong(player),
             jump: async (position) => this.jumpToSong(player, position),
             previous: async () => this.playPrevious(player),
             clear: async () => this.clearQueue(player),
@@ -192,9 +195,6 @@ module.exports = (Base) => class LavalinkQueue extends Base {
             autoplay: {
                 enumerable: true,
                 get: () => this.getAutoplay(player.guildId),
-                set: (value) => {
-                    this.autoplayState.set(player.guildId, Boolean(value));
-                },
             },
             playing: { enumerable: true, get: () => player.playing },
             paused: { enumerable: true, get: () => player.paused },
