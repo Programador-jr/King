@@ -77,7 +77,9 @@ module.exports = (Base) => class LavalinkEvents extends Base {
             if (/^\d{17,20}$/.test(requester?.id) && !requester.bot && requester.id !== this.client.user?.id) {
                 recordProgress(requester.id, { today: { songs: 1 }, stats: { songs: 1 } });
             }
+            this.rememberTrack(player.guildId, track);
             this.emit("playSong", player, track, payload);
+            this.refillAutoplay(player).catch((error) => this.log("warn", `Fila infinita falhou: ${this.shortError(error)}`));
         });
 
         this.manager.on("trackEnd", (player, track, payload) => {
@@ -90,6 +92,7 @@ module.exports = (Base) => class LavalinkEvents extends Base {
 
         this.manager.on("playerDestroy", (player, reason) => {
             this.autoplayState.delete(player.guildId);
+            this.playHistory.delete(player.guildId);
             this.filterState.delete(player.guildId);
             this.emit("empty", player, reason);
         });

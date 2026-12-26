@@ -269,8 +269,10 @@ module.exports = (client) => {
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor junte-se a um canal de voz primeiro!**`, flags: 64 });
             
             const queue = client.lavalink.getQueue(i.guildId);
-            queue.autoplay = !queue.autoplay;
-            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`${queue.autoplay ? `${client.allEmojis.check_mark} **Autoplay ativado**`: `${client.allEmojis.x} **Autoplay desativado**`}`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
+            // Ligar já procura as próximas músicas, o que pode passar dos 3 segundos do Discord.
+            await i.deferReply({ flags: 64 });
+            await queue.toggleAutoplay();
+            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(`${queue.autoplay ? `${client.allEmojis.check_mark} **Fila infinita ligada**`: `${client.allEmojis.x} **Fila infinita desligada**`}`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
           if (action == `5`) {
@@ -428,6 +430,8 @@ module.exports = (client) => {
         logShort("warn", "Falha ao encerrar fila.", e);
     }
   });
+
+  client.lavalink.on('queueRefilled', (guildId) => refreshPanel(guildId));
 
   client.lavalink.on('empty', async (player) => {
     if (player?.guildId) await closePanel(player.guildId);

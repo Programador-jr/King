@@ -11,6 +11,7 @@ const LavalinkBase = [
     require("./lavalink/filters"),
     require("./lavalink/queue"),
     require("./lavalink/playback"),
+    require("./lavalink/autoplay"),
 ].reduce((Base, extend) => extend(Base), EventEmitter);
 
 class LavalinkManagerWrapper extends LavalinkBase {
@@ -20,6 +21,8 @@ class LavalinkManagerWrapper extends LavalinkBase {
         this.manager = null;
         this.rawListener = null;
         this.autoplayState = new Map();
+        this.autoplayRefills = new Map();
+        this.playHistory = new Map();
         this.filterState = new Map();
         this.lastTrackStartAt = new Map();
         this.lastTrackErrorAt = new Map();
