@@ -91,7 +91,7 @@ module.exports = (Base) => class LavalinkAutoplay extends Base {
 
     async runRefill(player) {
         const { guildId } = player;
-        const wanted = () => this.getAutoplay(guildId) && (player.repeatMode || "off") === "off"
+        const wanted = () => this.getAutoplay(guildId) && !this.guessGames.has(guildId) && (player.repeatMode || "off") === "off"
             && this.getPlayer(guildId) === player && this.hasListeners(player);
         if (!wanted() || player.queue.tracks.length >= REFILL_BELOW) return 0;
         const tracks = await this.findRelated(player, READY - player.queue.tracks.length);

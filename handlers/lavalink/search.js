@@ -1,5 +1,9 @@
 /** Busca de faixas nas APIs v3 e v4. */
 const { youtubeRadio, youtubeVideoId } = require("../relatedSongs");
+const { resolveQuery } = require("../musicSearch");
+
+/** Depois de uma falha, a busca do Lavalink fica de lado por este tempo. */
+const SEARCH_PAUSE_MS = 5 * 60 * 1000;
 
 module.exports = (Base) => class LavalinkSearch extends Base {
     normalizeRequester(requester) {
@@ -109,6 +113,26 @@ module.exports = (Base) => class LavalinkSearch extends Base {
         return track ? { ...result, loadType: "track", playlist: null, tracks: [track] } : null;
     }
 
+    /**
+     * Busca de reserva: acha o vídeo pelo próprio bot e carrega pela rádio, que o Lavalink ainda lê.
+     * Serve para quando o YouTube limita a busca do Lavalink. Devolve null se também não achar.
+     */
+    async searchFallback(player, query, requesterUser) {
+        try {
+            const videoId = youtubeVideoId((await this.resolveQuery(query))?.url);
+            if (!videoId) return null;
+            const found = this.pickResult(await player.search({ query: youtubeRadio(videoId) }, requesterUser, false), videoId);
+            return found && { ...found, loadType: "search" };
+        } catch (error) {
+            this.log("warn", `Busca de reserva falhou: ${this.shortError(error)}`);
+            return null;
+        }
+    }
+
+    resolveQuery(query) {
+        return resolveQuery(query);
+    }
+
     async searchTracks(player, query, requester) {
         // Normalize strings and legacy query objects without ever searching for "[object Object]".
         const queryOptions = query && typeof query === "object" && !Array.isArray(query)
@@ -139,6 +163,12 @@ module.exports = (Base) => class LavalinkSearch extends Base {
             }
         }
 
+        const isText = !this.isUrl(cleanQuery);
+        if (isText && Date.now() < this.searchPausedUntil) {
+            const found = await this.searchFallback(player, cleanQuery, requesterUser);
+            if (found) return found;
+        }
+
         const maxRetries = 3;
         let lastError = null;
 
@@ -167,9 +197,17 @@ module.exports = (Base) => class LavalinkSearch extends Base {
                     if (found) return found;
                     if (result?.exception?.message) {
                         this.log("warn", `Busca recusada pelo Lavalink (${attempt.query}): ${this.shortError(result.exception)}`);
+                        if (isText) {
+                            const alreadyTried = Date.now() < this.searchPausedUntil;
+                            this.searchPausedUntil = Date.now() + SEARCH_PAUSE_MS;
+                            const fallback = alreadyTried ? null : await this.searchFallback(player, cleanQuery, requesterUser);
+                            if (fallback) return fallback;
+                            throw new Error("A busca de músicas está fora do ar agora. Tente de novo em alguns minutos.");
+                        }
                     }
                 } catch (error) {
                     const errorMsg = String(error);
+                    if (errorMsg.includes("fora do ar")) throw error;
                     if (errorMsg.includes("no sourceManagers") || errorMsg.includes("has no sourceManagers")) {
                         this.log("warn", `Node atual nao suporta a busca. Tentando outro node...`);
                         lastError = error;

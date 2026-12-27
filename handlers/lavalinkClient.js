@@ -21,6 +21,8 @@ class LavalinkManagerWrapper extends LavalinkBase {
         this.manager = null;
         this.rawListener = null;
         this.autoplayState = new Map();
+        /** Partidas do Adivinhe a música por servidor. Durante uma, a fila fica escondida para não entregar a resposta. */
+        this.guessGames = new Map();
         this.autoplayRefills = new Map();
         this.playHistory = new Map();
         /** Pedidos em andamento por servidor: a contagem para sair do canal espera por eles. */
@@ -35,11 +37,13 @@ class LavalinkManagerWrapper extends LavalinkBase {
         this.voiceRecovery = new Map();
         this.trackStatsCache = new Map();
         this.disabledNodes = new Map();
+        this.searchPausedUntil = 0;
         this.connectionAttemptActive = false;
     }
 
     async play(voiceChannel, ...args) {
         const guildId = voiceChannel?.guildId || voiceChannel?.guild?.id;
+        if (this.guessGames.has(guildId)) throw new Error("Há uma partida de Adivinhe a música em andamento. Peça a música quando ela terminar.");
         this.pendingPlays.set(guildId, (this.pendingPlays.get(guildId) || 0) + 1);
         try {
             return await super.play(voiceChannel, ...args);

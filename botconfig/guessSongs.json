@@ -1,0 +1,37 @@
+{
+  "sertanejo": { "label": "Sertanejo", "songs": [
+    "Evidências | Chitãozinho & Xororó", "Página de Amigos | Chitãozinho & Xororó", "É o Amor | Zezé Di Camargo & Luciano", "Pense em Mim | Leandro & Leonardo", "Não Aprendi a Dizer Adeus | Leandro & Leonardo",
+    "Infiel | Marília Mendonça", "Supera | Marília Mendonça", "Ciumeira | Marília Mendonça", "Todo Mundo Vai Sofrer | Marília Mendonça", "Ai Se Eu Te Pego | Michel Teló",
+    "Apelido Carinhoso | Gusttavo Lima", "Bloqueado | Gusttavo Lima", "Medo Bobo | Maiara & Maraisa", "10% | Maiara & Maraisa", "Largado às Traças | Zé Neto & Cristiano",
+    "Notificação Preferida | Zé Neto & Cristiano", "Meteoro | Luan Santana", "Te Esperando | Luan Santana", "Propaganda | Jorge & Mateus", "Os Anjos Cantam | Jorge & Mateus",
+    "Dormi na Praça | Bruno & Marrone", "Boate Azul | Bruno & Marrone", "Liberdade Provisória | Henrique & Juliano", "Cuida Bem Dela | Henrique & Juliano", "Leão | Marília Mendonça"
+  ] },
+  "rock": { "label": "Rock", "songs": [
+    "Numb | Linkin Park", "In the End | Linkin Park", "Bohemian Rhapsody | Queen", "We Will Rock You | Queen", "Smells Like Teen Spirit | Nirvana",
+    "Sweet Child O' Mine | Guns N' Roses", "Enter Sandman | Metallica", "Back in Black | AC/DC", "Highway to Hell | AC/DC", "Bring Me to Life | Evanescence",
+    "Chop Suey! | System of a Down", "Californication | Red Hot Chili Peppers", "Boulevard of Broken Dreams | Green Day", "Seven Nation Army | The White Stripes", "Creep | Radiohead",
+    "Só os Loucos Sabem | Charlie Brown Jr.", "Zóio de Lula | Charlie Brown Jr.", "Tempo Perdido | Legião Urbana", "Pais e Filhos | Legião Urbana", "Anna Júlia | Los Hermanos",
+    "Primeiros Erros | Capital Inicial", "Epitáfio | Titãs", "Mulher de Fases | Raimundos", "Equalize | Pitty", "Exagerado | Cazuza"
+  ] },
+  "pop": { "label": "Pop", "songs": [
+    "Blinding Lights | The Weeknd", "Shape of You | Ed Sheeran", "Billie Jean | Michael Jackson", "Beat It | Michael Jackson", "Rolling in the Deep | Adele",
+    "Someone Like You | Adele", "Bad Romance | Lady Gaga", "Poker Face | Lady Gaga", "Firework | Katy Perry", "Umbrella | Rihanna",
+    "Halo | Beyoncé", "Uptown Funk | Bruno Mars", "Just the Way You Are | Bruno Mars", "Levitating | Dua Lipa", "As It Was | Harry Styles",
+    "Bad Guy | Billie Eilish", "Flowers | Miley Cyrus", "Espresso | Sabrina Carpenter", "Shake It Off | Taylor Swift", "Baby | Justin Bieber",
+    "Counting Stars | OneRepublic", "Viva la Vida | Coldplay", "Toxic | Britney Spears", "Despacito | Luis Fonsi", "Dance Monkey | Tones and I"
+  ] },
+  "brasil": { "label": "Brasil", "songs": [
+    "Envolver | Anitta", "Show das Poderosas | Anitta", "Vai Malandra | Anitta", "Amor de Que | Pabllo Vittar", "Jenifer | Gabriel Diniz",
+    "Cheia de Manias | Raça Negra", "Deixa Acontecer | Grupo Revelação", "Verdade | Zeca Pagodinho", "Garota de Ipanema | Tom Jobim", "Mas que Nada | Jorge Ben Jor",
+    "País Tropical | Jorge Ben Jor", "Não Quero Dinheiro | Tim Maia", "Descobridor dos Sete Mares | Tim Maia", "Whisky a Go Go | Roupa Nova", "Velha Infância | Tribalistas",
+    "Já Sei Namorar | Tribalistas", "Trem-Bala | Ana Vilela", "Oração | A Banda Mais Bonita da Cidade", "Aquarela | Toquinho", "Eva | Banda Eva",
+    "Festa | Ivete Sangalo", "Sorte Grande | Ivete Sangalo", "Negro Drama | Racionais MC's", "Lepo Lepo | Psirico", "Xote das Meninas | Luiz Gonzaga"
+  ] },
+  "classicos": { "label": "Clássicos", "songs": [
+    "Take On Me | a-ha", "Livin' on a Prayer | Bon Jovi", "Africa | Toto", "Every Breath You Take | The Police", "Girls Just Want to Have Fun | Cyndi Lauper",
+    "Dancing Queen | ABBA", "Stayin' Alive | Bee Gees", "I Will Survive | Gloria Gaynor", "Hotel California | Eagles", "Eye of the Tiger | Survivor",
+    "The Final Countdown | Europe", "Wake Me Up Before You Go-Go | Wham!", "Careless Whisper | George Michael", "Total Eclipse of the Heart | Bonnie Tyler", "Sweet Dreams | Eurythmics",
+    "I Want It That Way | Backstreet Boys", "Wannabe | Spice Girls", "What Is Love | Haddaway", "Barbie Girl | Aqua", "My Heart Will Go On | Celine Dion",
+    "Never Gonna Give You Up | Rick Astley", "Like a Prayer | Madonna", "Purple Rain | Prince", "Imagine | John Lennon", "Hey Jude | The Beatles"
+  ] }
+}

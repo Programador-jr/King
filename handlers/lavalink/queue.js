@@ -239,7 +239,7 @@ module.exports = (Base) => class LavalinkQueue extends Base {
 
     getQueue(guildId) {
         const player = this.getPlayer(guildId);
-        if (!player) return null;
+        if (!player || this.guessGames.has(guildId)) return null;
         return this.createQueueWrapper(player);
     }
 
