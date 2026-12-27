@@ -33,9 +33,19 @@ module.exports.customplaylistembed = customplaylistembed;
 module.exports.lyricsEmbed = lyricsEmbed;
 module.exports.check_if_dj = check_if_dj;
 
+/** Única pessoa no canal de voz com o bot: não há mais ninguém para se importar com a troca. */
+function isOnlyListener(member) {
+    const channel = member.voice?.channel;
+    const botChannelId = (member.guild.members?.me || member.guild.me)?.voice?.channelId;
+    if (!channel?.members || !botChannelId || channel.id !== botChannelId) return false;
+    const listeners = [...channel.members.values()].filter(({ user }) => !user?.bot);
+    return listeners.length === 1 && listeners[0].id === member.id;
+}
+
 function check_if_dj(client, member, song) {
     //if no message added return
     if(!client) return false;
+    if (isOnlyListener(member)) return false;
     //get the adminroles
     var roleid = client.settings.get(member.guild.id, `djroles`)
     //if no dj roles return false, so that it continues
