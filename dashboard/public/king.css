@@ -182,9 +182,6 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--k-text) !important
 .k-page code { padding: 4px 8px; border-radius: 8px; background: var(--k-2); color: var(--k-text); font-size: 0.94rem; overflow-wrap: anywhere; }
 .k-codes { display: flex; flex-wrap: wrap; gap: 8px; }
 .k-filter { margin: 16px -16px 40px; }
-.k-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.k-chips button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--k-1); color: var(--k-text); }
-.k-chips button:is(:hover, :focus-visible) { background: var(--k-2); }
 .k-note { margin-top: 16px !important; }
 .k-stats small { color: var(--k-muted); }
 

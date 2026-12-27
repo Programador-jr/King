@@ -1,0 +1,60 @@
+/* Mensagem com a aparência do Discord. As cores são as do aplicativo, não as do King. */
+.dc-message { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 16px; padding: 16px; border-radius: 12px; background: #1a1a1e; color: #dfe0e2; font-size: 1rem; line-height: 1.4; }
+.dc-message :is(p, dl, dd, dt, strong, small) { margin: 0 !important; padding: 0; color: inherit; line-height: 1.4; text-align: left; letter-spacing: 0; }
+#hm .dc-message p { max-width: none; font-size: 1rem; }
+.dc-message b { font-weight: 600; }
+.dc-message a { color: #6ba6f5; }
+#hm .dc-used { display: flex; grid-column: 2; align-items: center; gap: 4px; color: #9b9ca3; font-size: 0.88rem; }
+.dc-used img { width: 16px; height: 16px; border-radius: 50%; }
+.dc-used b { color: #dfe0e2; }
+.dc-used span, .dc-mention { padding: 0 4px; border-radius: 4px; background: #2c2f52; color: #b4bcff; }
+.dc-avatar { grid-column: 1; width: 40px; height: 40px; border-radius: 50%; }
+.dc-body { min-width: 0; }
+.dc-name { display: flex; align-items: center; gap: 8px; }
+.dc-name span { padding: 0 4px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 0.7rem; font-weight: 600; }
+.dc-emoji { display: inline-block; width: 22px; height: 22px; object-fit: contain; vertical-align: -5px; }
+
+.dc-embed { max-width: 520px; margin-top: 8px; padding: 12px 16px 16px; border: 1px solid #323339; border-left: 4px solid var(--embed); border-radius: 4px; background: #242429; font-size: 0.94rem; }
+.dc-embed.is-container { border-radius: 8px; }
+.dc-message .dc-embed > * + * { margin-top: 8px !important; }
+.dc-embed p { font-size: 0.94rem !important; overflow-wrap: anywhere; }
+.dc-embed small { display: block; color: #9b9ca3; font-size: 0.82rem; }
+.dc-thumb { float: right; margin: 0 0 8px 16px !important; }
+.dc-thumb img { width: 64px; height: 64px; object-fit: contain; }
+.dc-author, .dc-footer { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; }
+.dc-author img { width: 24px; height: 24px; border-radius: 50%; }
+.dc-footer { clear: both; color: #9b9ca3; font-size: 0.8rem; font-weight: 400; }
+.dc-footer img { width: 20px; height: 20px; border-radius: 50%; }
+.dc-title { display: block; font-weight: 600; }
+.dc-title p { font-size: 1rem !important; }
+.dc-heading { display: block; font-size: 1.12rem; font-weight: 600; }
+.dc-embed dl { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.dc-embed dl > div { flex: 1 0 100%; }
+.dc-embed dl > .is-inline { flex: 1 0 26%; }
+.dc-embed dt { font-weight: 600; }
+.dc-embed dd .dc-emoji { width: 24px; height: 24px; }
+
+.dc-section { display: flex; justify-content: space-between; gap: 16px; }
+.dc-section > div:first-child { min-width: 0; }
+.dc-text + .dc-text { margin-top: 8px; }
+.dc-embed hr { height: 1px; border: 0; background: #3a3b42; opacity: 1; }
+/* O mesmo disco que o King monta com a capa (handlers/songDisc.js). */
+.dc-disc { position: relative; flex: none; width: 85px; height: 85px; border-radius: 50%; background: repeating-radial-gradient(#0b0b0d 0 2.4px, #26262b 2.4px 4.8px); }
+.dc-disc::after { content: ""; position: absolute; inset: 22px; border-radius: 50%; background: url("https://i.ytimg.com/vi/LrM_Y39Gmhk/hqdefault.jpg") center / auto 134%; }
+
+.dc-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.dc-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 56px; min-height: 32px; padding: 4px 12px; border-radius: 8px; background: #3a3b42; color: #fff; font-size: 0.88rem; font-weight: 500; }
+.dc-button .dc-emoji { width: 20px; height: 20px; }
+.dc-button.is-primary { background: #5865f2; }
+.dc-button.is-success { background: #00863a; }
+.dc-button.is-danger { background: #d22d39; }
+.dc-button i { font-size: 0.75rem; }
+.dc-select { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid #3a3b42; border-radius: 8px; background: #1e1e23; color: #9b9ca3; font-size: 0.94rem; }
+
+@media (max-width: 480px) {
+  .dc-message { grid-template-columns: minmax(0, 1fr); }
+  .dc-avatar { display: none; }
+  #hm .dc-used { grid-column: 1; }
+  .dc-row .dc-button:not(:has(+ .dc-button), .dc-button + .dc-button) { flex: none; }
+  .dc-button { min-width: 0; }
+}

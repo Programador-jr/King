@@ -4,13 +4,13 @@
   const { daily, music, quiz, questsPerDay } = economy;
   const docUrl = (slug) => (docSlugs.includes(slug) ? `/docs/${slug}` : '/docs');
 
-  // Demonstração da abertura: uma conversa curta para cada coisa que o King faz
+  // As mensagens são as respostas reais dos comandos, salvas por scripts/capture-home-demos.js.
   const demos = [
-    { id: 'jogos', icon: 'dice', label: 'Jogos', channel: 'cassino', who: 'Lia', command: '/cassino blackjack aposta: 200', title: 'Você venceu', text: 'Suas cartas somaram 20, e as do King, 17.', fields: [['Aposta', '200'], ['Ganhou', '400']], actions: ['Jogar de novo'], href: docUrl('economia'), more: 'Ver os jogos' },
-    { id: 'moedas', icon: 'coins', label: 'Moedas', channel: 'geral', who: 'Caio', command: '/daily', title: 'Recompensa do dia', text: `Dia 7 seguido. Volte amanhã para a sequência continuar.`, fields: [['Recebeu', format(daily.reward + daily.streakBonus * 6)], ['Missões', `0 de ${questsPerDay}`]], actions: ['Ver missões', 'Abrir a loja'], href: '/perfil/loja', more: 'Ver a loja' },
-    { id: 'musica', icon: 'music', label: 'Música', channel: 'música', who: 'Ana', command: '/play noite no castelo', title: 'Noite no Castelo', text: 'Trilha da Corte. A seguir: Marcha dos Cavaleiros e mais 6.', wave: true, actions: ['Pausar', 'Pular', 'Letra'], href: '/player', more: 'Abrir o player' },
-    { id: 'moderacao', icon: 'gavel', label: 'Moderação', channel: 'equipe', who: 'Rafa', command: '/moderacao warn usuario: @Nico motivo: spam no chat', title: 'Caso 42, aviso', text: 'Nico foi avisado por mensagem privada e pode recorrer.', fields: [['Avisos', '2'], ['Motivo', 'Spam']], actions: ['Ver histórico'], href: docUrl('moderacao'), more: 'Ver a moderação' },
-    { id: 'tickets', icon: 'ticket-alt', label: 'Tickets', channel: 'ajuda', who: 'Bia', command: 'Tocou em Suporte', title: 'Ticket 128 aberto', text: 'Um canal só seu com a equipe. Conte o que aconteceu.', fields: [['Assunto', 'Suporte'], ['Atende', 'Equipe']], actions: ['Fechar ticket'], href: docUrl('tickets'), more: 'Ver os tickets' },
+    { id: 'jogos', icon: 'dice', label: 'Jogos', channel: 'cassino', who: 'lia', avatar: 1, command: '/cassino blackjack', href: docUrl('economia'), more: 'Ver os jogos' },
+    { id: 'moedas', icon: 'coins', label: 'Moedas', channel: 'geral', who: 'caio', avatar: 2, command: '/daily', href: '/perfil/loja', more: 'Ver a loja' },
+    { id: 'musica', icon: 'music', label: 'Música', channel: 'música', who: 'ana', avatar: 0, command: '/play', href: '/player', more: 'Abrir o player' },
+    { id: 'moderacao', icon: 'gavel', label: 'Moderação', channel: 'equipe', who: 'rafa', avatar: 3, command: '/moderacao warn', href: docUrl('moderacao'), more: 'Ver a moderação' },
+    { id: 'tickets', icon: 'ticket-alt', label: 'Tickets', channel: 'ajuda', href: docUrl('tickets'), more: 'Ver os tickets' },
   ];
   const earnings = [
     ['gift', 'Recompensa diária', `De ${format(daily.reward)} a ${format(daily.reward + daily.maxStreakBonus)}, conforme a sequência`],
@@ -50,6 +50,7 @@
     <link rel="stylesheet" href="<%= asset('/king.css') %>">
     <link rel="stylesheet" href="<%= asset('/profile.css') %>">
     <link rel="stylesheet" href="<%= asset('/home.css') %>">
+    <link rel="stylesheet" href="<%= asset('/discord-message.css') %>">
   </head>
   <body>
     <%- include('header'); -%>
@@ -74,17 +75,12 @@
           <% demos.forEach((demo, index) => { %>
             <div class="hm-talk" role="tabpanel" id="hm-<%= demo.id %>" aria-labelledby="hm-tab-<%= demo.id %>"<% if (index) { %> hidden<% } %>>
               <p class="hm-channel"># <%= demo.channel %></p>
-              <div class="hm-line"><span class="hm-face" aria-hidden="true"><%= demo.who[0] %></span><div><b><%= demo.who %></b><p><%= demo.command %></p></div></div>
-              <div class="hm-line"><img class="hm-face" src="<%= bot.avatar %>" alt=""><div><b><%= bot.username %></b>
-                <div class="hm-reply">
-                  <strong><%= demo.title %></strong>
-                  <p><%= demo.text %></p>
-                  <% if (demo.wave) { %><div class="hm-wave" aria-hidden="true"><% for (let bar = 0; bar < 48; bar += 1) { %><i style="height: <%= barHeight(bar) %>%"<% if (bar < 18) { %> class="is-on"<% } %>></i><% } %></div><% } %>
-                  <% if (demo.fields) { %><dl><% demo.fields.forEach(([name, value]) => { %><div><dt><%= name %></dt><dd><%= value %></dd></div><% }) %></dl><% } %>
-                </div>
-                <div class="hm-buttons" aria-hidden="true"><% demo.actions.forEach((action) => { %><span><%= action %></span><% }) %></div>
-              </div></div>
-              <a class="hm-more" href="<%= demo.href %>"><%= demo.more %><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+              <div class="dc-message">
+                <% if (demo.command) { %><p class="dc-used"><img src="https://cdn.discordapp.com/embed/avatars/<%= demo.avatar %>.png" alt=""><b><%= demo.who %></b> usou <span><%= demo.command %></span></p><% } %>
+                <img class="dc-avatar" src="<%= bot.avatar %>" alt="">
+                <div class="dc-body"><p class="dc-name"><b><%= bot.username %></b><span>APP</span></p><%- demoMessages[demo.id] %></div>
+              </div>
+              <div class="hm-foot"><a class="hm-more" href="<%= demo.href %>"><%= demo.more %><i class="fas fa-chevron-right" aria-hidden="true"></i></a><small>Resposta real do King, com dados de exemplo</small></div>
             </div>
           <% }) %>
         </div>

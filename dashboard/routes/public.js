@@ -11,6 +11,8 @@ const { createStatusProvider, formatUptime } = require("../status");
 const { BADGE_ICONS, badgeImage } = require("../../handlers/badges");
 const { getAvatarSpot } = require("../../handlers/banners");
 const { getBotData } = require("../viewData");
+const { renderMessage } = require("../discordMessage");
+const homeDemos = require("../homeDemos.json");
 
 /** O que dá para experimentar no cartão da página inicial. */
 const HOME_FRAMES = [["guardiao-do-king", "Guardião do King"], ["reino-do-dragao", "Reino do Dragão"], ["reino-em-chamas", "Reino em Chamas"], ["ametista", "Ametista"], ["cripta", "Cripta"]].map(([file, name]) => {
@@ -18,6 +20,9 @@ const HOME_FRAMES = [["guardiao-do-king", "Guardião do King"], ["reino-do-draga
   return { image, name, spot: getAvatarSpot(image) };
 });
 const HOME_BADGES = ["crown", "helm", "dragon", "lion", "wolf", "swords", "castle", "griffin"].map((icon) => ({ icon, name: BADGE_ICONS[icon] }));
+
+const DEMO_NAMES = { "100000000000000005": "ana" };
+const demoMessages = Object.fromEntries(Object.entries(homeDemos).map(([id, message]) => [id, renderMessage(message, DEMO_NAMES)]));
 
 /** Paginas abertas a qualquer visitante: inicio, documentacao, status, termos e comandos. */
 module.exports = ({ client, websiteInfo, resolveCallbackForRequest }) => {
@@ -34,6 +39,7 @@ module.exports = ({ client, websiteInfo, resolveCallbackForRequest }) => {
           bot: getBotData(client),
           topggVoteUrl: `https://top.gg/bot/${client.user.id}/vote`,
           BotFilters: BotFilters,
+          demoMessages,
           economy,
           frames: HOME_FRAMES,
           badges: HOME_BADGES,
