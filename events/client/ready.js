@@ -6,6 +6,7 @@ const UsageEvent = require("../../databases/usageEvent");
 const { startStatusRecorder } = require("../../dashboard/status");
 const { syncBadgeEmojis } = require("../../handlers/badges");
 const { syncPlayerIcons } = require("../../handlers/playerIcons");
+const { startTopggListing } = require("../../handlers/topggListing");
 const { startMusicRewards } = require("../../handlers/musicRewards");
 
 const METRICS_INTERVAL_MS = 5 * 60 * 1000;
@@ -55,6 +56,7 @@ module.exports = client => {
     startMusicRewards(client);
     syncBadgeEmojis(client);
     syncPlayerIcons(client);
+    startTopggListing(client);
   } catch (e){
     console.log(String(e.stack).grey.italic.dim.bgRed)
   }
