@@ -107,7 +107,7 @@ function createPlaylistStore(Model = require("../databases/playlists")) {
   const list = (owner) => Model.aggregate([
     { $match: { ownerType: owner.type, ownerId: owner.id } },
     { $sort: { nameKey: 1 } },
-    { $project: { name: 1, total: { $size: "$tracks" } } },
+    { $project: { name: 1, total: { $size: "$tracks" }, cover: { $arrayElemAt: ["$tracks.artworkUrl", 0] } } },
   ]);
 
   return { addTracks, create, findFirst, get, list, remove, removeTrack };

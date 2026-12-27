@@ -7,12 +7,13 @@
   const bottomLinks = [
     { href: "/", icon: "fa-home", label: "Início" },
     { href: "/commands", icon: "fa-terminal", label: "Comandos" },
-    { href: "/queuedashboard", icon: "fa-music", label: "Fila", active: isActive("/queuedashboard") || isActive("/queue") },
+    { href: "/player", icon: "fa-music", label: "Player" },
     { href: "/perfil", icon: "fa-user", label: "Perfil", active: currentPath === "/perfil" },
   ];
   const exploreGroups = [
     { title: "Sua conta", links: [
       { href: "/dashboard", icon: "fa-server", label: "Servidores" },
+      { href: "/queuedashboard", icon: "fa-stream", label: "Filas" },
       { href: "/perfil/loja", icon: "fa-store", label: "Loja" },
       { href: "/perfil/ranking", icon: "fa-trophy", label: "Ranking" },
       { href: "/perfil/presentear", icon: "fa-gift", label: "Presentear" },
@@ -74,9 +75,9 @@
         </li>
         <% } %>
         <li>
-          <a href="/queuedashboard" class="nav-link <%= isActive('/queuedashboard') || isActive('/queue') ? 'active-link' : '' %>">
+          <a href="/player" class="nav-link <%= isActive('/player') || isActive('/queuedashboard') || isActive('/queue') ? 'active-link' : '' %>">
             <i class="fas fa-music"></i>
-            <span>Fila</span>
+            <span>Player</span>
           </a>
         </li>
         <li>

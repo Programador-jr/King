@@ -210,6 +210,19 @@ test("o webhook do Top.gg recompensa votos assinados e nao derruba o processo de
   assert.equal((await fetch(`${baseUrl}/privacidade`)).status, 200);
 });
 
+test("o King Player exige login, e a API responde em JSON", async () => {
+  const visitor = await fetch(`${baseUrl}/player`, { redirect: "manual" });
+  assert.equal(visitor.status, 302);
+  assert.equal((await fetch(`${baseUrl}/api/player/search?q=numb`)).status, 401);
+  const { cookie } = await login();
+  const page = await fetch(`${baseUrl}/player`, { headers: { cookie } });
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /data-theme-id="rock"/);
+  assert.deepEqual(await (await fetch(`${baseUrl}/api/player/voice`, { headers: { cookie } })).json(), { ok: true, voice: null });
+  const withoutToken = await fetch(`${baseUrl}/api/player/play`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" });
+  assert.equal(withoutToken.status, 403);
+});
+
 test("alteracoes em excesso recebem 429", async () => {
   const responses = [];
   for (let index = 0; index < 61; index += 1) responses.push((await post("/dev/action", {})).status);

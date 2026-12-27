@@ -12,6 +12,18 @@ const trackLine = (track, index) => {
   return `**${index + 1}.** ${track.uri ? `[${title}](${track.uri})` : title}`;
 };
 
+/** Canal de voz da pessoa, se o King puder tocar nele. */
+function requireVoiceChannel(member) {
+  const channel = member.voice?.channel;
+  if (!channel) throw new PlaylistError("Entre em um canal de voz primeiro.");
+  const me = member.guild.members.me;
+  if (me?.voice?.channel && me.voice.channel.id !== channel.id) throw new PlaylistError("Já estou tocando em outro canal de voz.");
+  const permissions = channel.permissionsFor(me);
+  if (!permissions?.has(["Connect", "Speak"])) throw new PlaylistError("Não tenho permissão para entrar ou falar nesse canal.");
+  if (channel.full && me?.voice?.channelId !== channel.id) throw new PlaylistError("Seu canal de voz está cheio.");
+  return channel;
+}
+
 /** Playlists do servidor só mudam por DJ ou por quem gerencia o servidor. */
 function canEditGuildPlaylists(client, member) {
   if (member.permissions.has("MANAGE_GUILD") || member.permissions.has("ADMINISTRATOR")) return true;
@@ -61,14 +73,7 @@ const actions = {
     const playlist = await store.findFirst(owners, name);
     if (!playlist.tracks.length) throw new PlaylistError(`A playlist "${playlist.name}" está vazia.`);
 
-    const channel = member.voice?.channel;
-    if (!channel) throw new PlaylistError("Entre em um canal de voz primeiro.");
-    const me = member.guild.members.me;
-    if (me?.voice?.channel && me.voice.channel.id !== channel.id) throw new PlaylistError("Já estou tocando em outro canal de voz.");
-    const permissions = channel.permissionsFor(me);
-    if (!permissions?.has(["Connect", "Speak"])) throw new PlaylistError("Não tenho permissão para entrar ou falar nesse canal.");
-    if (channel.full && me?.voice?.channelId !== channel.id) throw new PlaylistError("Seu canal de voz está cheio.");
-
+    const channel = requireVoiceChannel(member);
     const { startedPlayback } = await client.lavalink.playSavedTracks(channel, playlist.tracks, { member, textChannel });
     return {
       title: `${startedPlayback ? "Tocando" : "Na fila"}: playlist "${playlist.name}"`,
@@ -123,4 +128,4 @@ async function runPlaylistAction(action, context) {
 }
 
 const ACTIONS = Object.keys(actions);
-module.exports = { ACTIONS, canEditGuildPlaylists, runPlaylistAction };
+module.exports = { ACTIONS, canEditGuildPlaylists, requireVoiceChannel, runPlaylistAction };

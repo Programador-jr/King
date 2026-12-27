@@ -18,7 +18,7 @@ const { checkApiAuth, createAccessControl } = require("./accessControl");
 const { createOAuthCallback } = require("./oauthCallback");
 const createAssetUrl = require("./assetVersion");
 
-const ROUTES = ["auth", "public", "dev", "guilds", "music", "tickets", "ticketPanels", "automod", "shop", "profile", "topgg"];
+const ROUTES = ["auth", "public", "dev", "guilds", "music", "player", "tickets", "ticketPanels", "automod", "shop", "profile", "topgg"];
 
 /**
  *  STARTING THE WEBSITE
