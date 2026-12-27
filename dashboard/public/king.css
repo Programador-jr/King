@@ -357,9 +357,15 @@ html:has(dialog.k-sheet[open]) { overflow: hidden; }
 /* Janelas do Bootstrap seguem o mesmo movimento até as páginas delas serem refeitas. */
 
 /* ---------- Avisos ---------- */
-.k-toasts { position: fixed; bottom: calc(var(--k-nav) + 16px); left: calc(var(--k-rail) + 16px); top: auto; right: auto; z-index: 3000; display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); margin: 0; padding: 0; border: 0; overflow: visible; background: none; }
-.k-toast { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 8px 8px 16px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-2); color: var(--k-text); animation: k-toast-in var(--k-in) both; }
-.k-toast.is-leaving { animation: k-toast-out var(--k-out) both; }
+.k-toasts { --k-dir: -1; position: fixed; bottom: calc(var(--k-nav) + 16px); left: calc(var(--k-rail) + 16px); top: auto; right: auto; z-index: 3000; width: min(420px, calc(100% - 32px)); margin: 0; padding: 0; border: 0; overflow: visible; background: none; }
+.k-toasts.is-stacked { cursor: pointer; }
+/* Os avisos se empilham a partir da borda da tela: para cima no computador, para baixo no celular. */
+.k-toast { position: absolute; bottom: 0; left: 0; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 8px 8px 16px; overflow: hidden; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-2); color: var(--k-text); transform: translateY(calc(var(--k-dir) * var(--y, 0px))) scale(var(--s, 1)); transform-origin: top; transition: transform var(--k-in), opacity var(--k-in), height var(--k-in); }
+.k-toast > * { transition: opacity 200ms ease; }
+.k-toast.is-behind > * { opacity: 0; }
+.k-toast:is(.is-entering, .is-leaving) { opacity: 0 !important; transform: translateY(calc(var(--k-dir) * (var(--y, 0px) - 24px))); }
+.k-toast.is-leaving { transition: transform var(--k-out), opacity var(--k-out); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .k-toast, .k-toast > * { transition: none; } }
 .k-toast > i { flex: none; color: var(--k-accent); }
 .k-toast.is-success > i { color: var(--ok); }
 .k-toast.is-error > i { color: var(--danger); }
@@ -370,13 +376,11 @@ html:has(dialog.k-sheet[open]) { overflow: hidden; }
 .k-toast b + span { font-size: 0.94rem; }
 .k-toast button { display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--k-muted); }
 .k-toast button:hover { background: var(--k-line); color: var(--k-text); }
-@keyframes k-toast-in { from { opacity: 0; transform: translateY(var(--k-from, 24px)); } }
-@keyframes k-toast-out { to { opacity: 0; transform: translateY(var(--k-from, 24px)); } }
 
 /* No celular os pop-ups e a navegação ficam embaixo, então o aviso desce do topo. */
 @media (max-width: 1023px) {
-  .k-toasts { top: calc(env(safe-area-inset-top, 0px) + 16px); bottom: auto; left: 16px; }
-  .k-toast { --k-from: -24px; }
+  .k-toasts { --k-dir: 1; top: calc(env(safe-area-inset-top, 0px) + 16px); bottom: auto; left: 16px; }
+  .k-toast { top: 0; bottom: auto; transform-origin: bottom; }
 }
 
 /* ---------- Rodapé ---------- */
