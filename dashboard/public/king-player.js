@@ -1,4 +1,4 @@
-/** King Player: navega, busca e controla o King no canal de voz em que a pessoa está. */
+/** King Player: navega, busca e toca no próprio navegador ou no canal de voz em que a pessoa está. */
 (() => {
   const root = document.getElementById("kp");
   const byId = (id) => document.getElementById(id);
@@ -9,7 +9,13 @@
   const LOOPS = ["desligado", "música", "fila"];
 
   let voice;
-  let state = { active: false, songs: [] };
+  const IDLE = { active: false, songs: [] };
+  const OUTPUT_KEY = "king-player-saida";
+  let state = IDLE;
+  /** Últimos avisos do King no canal de voz, guardados enquanto a página toca no navegador. */
+  let remote = { state: IDLE, clock: { positionMs: 0, at: performance.now() } };
+  /** "web" toca no navegador, "voice" no canal de voz. */
+  let output = "web";
   let clock = { positionMs: 0, at: performance.now() };
   let source = null;
   let retryTimer = null;
@@ -94,6 +100,45 @@
     }
   };
 
+  /* ---------- Onde tocar ---------- */
+
+  const web = window.createWebPlayer({
+    container: byId("kp-video"), request, notify,
+    onChange: (next) => { if (output === "web") applyState(next); },
+  });
+  const isWeb = () => output === "web";
+  const readOutput = () => { try { return localStorage.getItem(OUTPUT_KEY); } catch { return null; } };
+  const saveOutput = (value) => { try { localStorage.setItem(OUTPUT_KEY, value); } catch { /* navegação privada */ } };
+  /** O canal de voz vale quando a pessoa está nele, a menos que ela tenha escolhido o navegador ou já esteja ouvindo aqui. */
+  const pickOutput = () => {
+    if (!voice || readOutput() === "web") return "web";
+    return web.isActive() && isWeb() ? "web" : "voice";
+  };
+  const renderOutput = () => {
+    root.classList.toggle("is-web", isWeb());
+    root.querySelectorAll("[data-output]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.output === output)));
+    const where = isWeb()
+      ? "A música toca aqui, sem precisar de um canal de voz."
+      : `O King toca em ${voice.channelName}, de ${voice.guildName}`;
+    root.querySelectorAll(".kp-voice").forEach((node) => { node.textContent = where; });
+  };
+  const setOutput = (next) => {
+    output = next;
+    renderOutput();
+    if (isWeb()) return applyState(web.getState());
+    web.pause();
+    stopPreview();
+    state = remote.state;
+    clock = remote.clock;
+    return render();
+  };
+  const chooseOutput = (next) => {
+    if (next === output) return undefined;
+    if (next === "voice" && !voice) return notify("Entre em um canal de voz de um servidor com o King. O canal aparece aqui em alguns segundos.", "info");
+    saveOutput(next);
+    return setOutput(next);
+  };
+
   /* ---------- Tocar ---------- */
 
   const readRecent = () => {
@@ -105,6 +150,7 @@
   };
   /* Prévia de 30 segundos no próprio navegador, para quem não está em um canal de voz ou quer conferir a música. */
   const preview = new Audio();
+  preview.addEventListener("play", () => { if (isWeb()) web.pause(); });
   let previewId = null;
   const renderPreview = () => root.querySelectorAll("[data-preview]").forEach((button) => {
     const isOn = button.dataset.preview === previewId;
@@ -128,9 +174,12 @@
 
   /** Quem não pode trocar a música atual coloca na fila. */
   const playTrack = (track, button, now = !song() || canControl()) => withBusy(button, async () => {
-    if (voice === null && track.hasPreview) {
-      if (previewId !== track.id) notify("Prévia de 30 segundos. Entre em um canal de voz para ouvir inteira.", "info");
-      return void togglePreview(track);
+    if (isWeb()) {
+      stopPreview();
+      const isQueued = Boolean(song()) && !now;
+      web.play([track], now);
+      addRecent({ id: track.id, title: track.title, artist: track.artist, cover: track.cover, duration: track.duration, hasPreview: Boolean(track.hasPreview) });
+      return void (isQueued && notify(`Na fila: ${track.title}`, "success"));
     }
     const { message } = await request("/api/player/play", { id: track.id, now });
     stopPreview();
@@ -140,6 +189,17 @@
   });
   /** Playlist salva no King, ou playlist, álbum e artista do Deezer. */
   const playList = (list, button, now = !song() || canControl()) => withBusy(button, async () => {
+    if (isWeb()) {
+      const { collection, playlist } = await request(list.kind
+        ? `/api/player/collection/${list.kind}/${list.id}`
+        : `/api/player/playlist?${new URLSearchParams({ scope: list.scope, name: list.name })}`);
+      const { tracks } = collection || playlist;
+      if (!tracks.length) throw new Error("Esta playlist está vazia.");
+      stopPreview();
+      const isQueued = Boolean(song()) && !now;
+      web.play(tracks, now);
+      return void (isQueued && notify(`Na fila: ${count(tracks.length)}`, "success"));
+    }
     const source = list.kind ? { collection: { kind: list.kind, id: list.id } } : { playlist: { scope: list.scope, name: list.name } };
     const { message } = await request("/api/player/play", { ...source, now });
     stopPreview();
@@ -535,10 +595,10 @@
     drawWave(current.key);
     lyrics = null;
     if (currentView === "lyrics") loadLyrics();
-    const data = await request(`/api/queue/${voice.guildId}/color`).catch(() => null);
+    const data = await request(isWeb() ? `/api/player/color?${new URLSearchParams({ cover: current.cover || "" })}` : `/api/queue/${voice.guildId}/color`).catch(() => null);
     // A resposta pode chegar depois de outra troca de música.
     if (shownKey !== current.key) return;
-    tint = data?.key === current.key ? data.color : null;
+    tint = data && (isWeb() || data.key === current.key) ? data.color : null;
     paint();
   };
 
@@ -557,7 +617,8 @@
     box.replaceChildren(element("p", "", "Procurando a letra"));
     if (!song()) return box.replaceChildren(element("p", "", "Nada tocando agora."));
     try {
-      const data = await request(`/api/queue/${voice.guildId}/lyrics`);
+      const { name, artist, duration } = song();
+      const data = await request(isWeb() ? `/api/player/lyrics?${new URLSearchParams({ title: name, artist, duration })}` : `/api/queue/${voice.guildId}/lyrics`);
       if (token !== lyricsToken) return;
       const synced = Boolean(data.lines?.length);
       lyrics.lines = synced ? data.lines : [];
@@ -613,7 +674,8 @@
     for (const [id, src] of Object.entries(covers)) if (byId(id).getAttribute("src") !== src) byId(id).src = src;
     for (const id of ["kp-bar-title", "kp-now-title"]) byId(id).textContent = current.name;
     for (const id of ["kp-bar-artist", "kp-now-artist"]) byId(id).textContent = current.artist || `Pedida por ${current.requester}`;
-    byId("kp-queue-link").href = `/queue/${voice.guildId}`;
+    byId("kp-queue-link").hidden = isWeb();
+    if (!isWeb()) byId("kp-queue-link").href = `/queue/${voice.guildId}`;
     byId("kp-note").hidden = canControl();
     byId("kp-note").textContent = canControl() ? "" : state.access?.message || "";
 
@@ -632,7 +694,7 @@
     update("loop_cycle", { label: `Loop: ${LOOPS[state.repeatMode] || LOOPS[0]}`, on: state.repeatMode > 0 });
     update("toggle_autoplay", { label: `Fila infinita ${state.autoplay ? "ligada" : "desligada"}`, on: Boolean(state.autoplay) });
 
-    byId("kp-queue-title").textContent = `Fila em ${voice.guildName}`;
+    byId("kp-queue-title").textContent = isWeb() ? "A seguir" : `Fila em ${voice.guildName}`;
     for (const input of seeks) {
       input.max = String(current.duration || 1);
       input.disabled = !canControl() || current.isStream || !current.duration;
@@ -641,6 +703,7 @@
     if (lyrics?.lines.length) for (const row of lyrics.rows || []) row.disabled = seek.disabled;
     for (const volume of volumes) {
       volume.disabled = !canControl();
+      volume.max = isWeb() ? "100" : "150";
       if (!changingVolume) { volume.value = String(state.volume); fill(volume); }
     }
 
@@ -671,6 +734,7 @@
     render();
   };
   const control = (action, button, extra = {}) => withBusy(button, async () => {
+    if (isWeb()) return void web.control(action, extra);
     const before = state;
     const expected = EXPECTED[action]?.();
     if (expected) setExpected({ ...state, ...expected });
@@ -705,8 +769,17 @@
     disconnect();
     if (!voice || document.hidden) return;
     source = new EventSource(`/api/queue/${voice.guildId}/events`);
-    source.addEventListener("state", (event) => applyState(JSON.parse(event.data)));
-    source.addEventListener("clock", (event) => { clock = { positionMs: JSON.parse(event.data).position, at: performance.now() }; });
+    const receive = (next, positionMs) => {
+      remote = { state: next, clock: { positionMs: Number(positionMs) || 0, at: performance.now() } };
+      if (isWeb()) return;
+      ({ state, clock } = remote);
+    };
+    source.addEventListener("state", (event) => {
+      const next = JSON.parse(event.data);
+      receive(next, next.position);
+      if (!isWeb()) render();
+    });
+    source.addEventListener("clock", (event) => receive(remote.state, JSON.parse(event.data).position));
     source.addEventListener("error", () => { if (source?.readyState === EventSource.CLOSED) retryTimer = setTimeout(connect, 5000); });
   };
   /** Reconectar ao trocar de canal também atualiza o que a pessoa pode controlar. */
@@ -715,12 +788,10 @@
     try { ({ voice: next } = await request("/api/player/voice")); } catch { return; }
     if (voice !== undefined && JSON.stringify(next) === JSON.stringify(voice)) return;
     voice = next;
-    const place = voice
-      ? `O King toca em ${voice.channelName}, de ${voice.guildName}`
-      : "Entre em um canal de voz de um servidor com o King e escolha uma música.";
-    root.querySelectorAll(".kp-voice").forEach((node) => { node.textContent = place; });
-    if (voice) connect();
-    else { disconnect(); applyState({ active: false, songs: [] }); }
+    disconnect();
+    remote = { state: IDLE, clock: { positionMs: 0, at: performance.now() } };
+    setOutput(pickOutput());
+    connect();
     loadPlaylists();
   }
 
@@ -729,6 +800,8 @@
   root.addEventListener("click", (event) => {
     const view = event.target.closest("[data-view]");
     if (view) return showView(view.dataset.view);
+    const where = event.target.closest("[data-output]");
+    if (where) return chooseOutput(where.dataset.output);
     const chosen = event.target.closest("[data-source]");
     if (chosen) {
       searchSource = chosen.dataset.source;
@@ -853,7 +926,11 @@
     return checkVoice();
   });
   setInterval(() => { if (!document.hidden) checkVoice(); }, VOICE_CHECK_MS);
-  setInterval(renderClock, 500);
+  setInterval(() => {
+    // O relógio do YouTube é a medida certa: ele para sozinho quando a internet falha.
+    if (isWeb() && song()) clock = { positionMs: web.position() * 1000, at: performance.now() };
+    renderClock();
+  }, 500);
   // O quiz abre o player com a música já buscada.
   const asked = new URLSearchParams(window.location.search).get("q")?.trim();
   showView(asked ? "search" : currentView);

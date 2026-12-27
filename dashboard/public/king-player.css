@@ -25,7 +25,7 @@
 @media (min-width: 1024px) {
   #kp:not([data-screen="now"], [data-screen="lyrics"]), #kp.is-empty[data-screen="now"] { display: grid; grid-template-columns: var(--kp-side) minmax(0, 1fr); align-items: start; }
   #kp:not([data-screen="now"], [data-screen="lyrics"]) .kp-side, #kp.is-empty[data-screen="now"] .kp-side { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--kp-bar); border-right: 1px solid var(--k-line); }
-  #kp:not([data-screen="now"], [data-screen="lyrics"]) .k-tabs:not(.kp-sources), #kp.is-empty[data-screen="now"] .kp-side .k-tabs { flex: none; flex-direction: column; padding: 24px 8px 16px; border-bottom: 1px solid var(--k-line); }
+  #kp:not([data-screen="now"], [data-screen="lyrics"]) .kp-side .k-tabs, #kp.is-empty[data-screen="now"] .kp-side .k-tabs { flex: none; flex-direction: column; padding: 24px 8px 16px; border-bottom: 1px solid var(--k-line); }
   #kp:not([data-screen="now"], [data-screen="lyrics"]) .kp-side .k-tabs button, #kp.is-empty[data-screen="now"] .kp-side .k-tabs button { justify-content: flex-start; gap: 16px; }
   #kp .kp-side .k-tabs i { width: 20px; text-align: center; }
   #kp .kp-side .k-tabs [data-view="playlists"] { display: none; }
@@ -168,6 +168,36 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp[data-screen="now"]:not(.is-empty) { grid-template-rows: auto 1fr; }
   .kp-art { position: sticky; top: 0; grid-row: 1 / 3; height: 100dvh; }
   #kp[data-screen="now"]:not(.is-empty) .kp-side { grid-area: 1 / 2; }
+}
+
+/* ---------- Tocando no navegador ---------- */
+/* O vídeo oficial do YouTube nunca some enquanto toca: no lugar da capa em Tocando, e junto da barra nas outras telas.
+   Ele muda só de posição, porque trocar de lugar na página recomeçaria a música. */
+#kp .kp-output { margin: 16px 0 0; padding: 0; }
+#kp .kp-now-song .kp-output { margin: 0; }
+.kp-video { display: none; }
+#kp.is-web:not(.is-empty) .kp-video { position: fixed; bottom: calc(var(--k-nav) + var(--kp-bar) + 16px); left: calc(var(--k-rail) + 16px); z-index: 850; display: grid; place-items: center; width: calc(var(--kp-side) - 32px); height: 200px; overflow: hidden; border-radius: 12px; background: #000; }
+.kp-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+#kp.is-web:not(.is-empty) .kp-art img { visibility: hidden; }
+#kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { bottom: auto; border-radius: 0; background: var(--k-1); }
+#kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { height: auto; aspect-ratio: 16 / 9; }
+@media (min-width: 1024px) {
+  #kp.is-web:not(.is-empty) .kp-library { margin-bottom: 232px; }
+  #kp.is-web:not(.is-empty)[data-screen="lyrics"] .kp-main { padding-left: calc(var(--kp-side) + 24px); }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; }
+}
+@media (max-width: 1023px) {
+  #kp { position: relative; }
+  #kp.is-web:not(.is-empty):not([data-screen="now"]) { --kp-bar: 216px; }
+  #kp.is-web:not(.is-empty) .kp-video { bottom: calc(var(--k-nav) + 8px); left: 16px; z-index: 910; width: 200px; }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { position: absolute; top: 64px; left: 0; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  #kp.is-web:not(.is-empty) .kp-art { aspect-ratio: 16 / 9; }
+  #kp.is-web .kp-bar { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; padding: 0 16px 0 232px; }
+  #kp.is-web .kp-bar-song img { display: none; }
+  #kp.is-web .kp-bar-song b { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  #kp.is-web .kp-bar-controls { justify-content: flex-start; }
+  #kp.is-web[data-screen="lyrics"] .kp-bar { grid-template-columns: minmax(0, 1fr); }
+  #kp.is-web .kp-close-lyrics { justify-self: start; }
 }
 
 /* ---------- Letra ---------- */

@@ -6,7 +6,7 @@ const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { getSongSearchData, getLyricsWithFallback } = require("../../handlers/lyricsService");
 const { getCoverColor } = require("../../handlers/coverColor");
-const { requestSkip } = require("../../handlers/skipVote");
+const { announceVote, requestSkip } = require("../../handlers/skipVote");
 const { getBotData, getQueueBotData } = require("../viewData");
 const { MESSAGES, canRunAction, fetchMember, getAccessLevel } = require("../playerAccess");
 const { createPlayerHub, songKey } = require("../playerStream");
@@ -185,6 +185,10 @@ module.exports = ({
             }
             if (vote.status === "voted" || vote.status === "repeated") {
               const text = vote.status === "voted" ? "Voto registrado" : "Você já votou";
+              if (vote.status === "voted") {
+                const channel = client.channels?.cache?.get(client.lavalink?.getPlayer?.(guildId)?.textChannelId);
+                void announceVote({ channel, member, ...vote });
+              }
               return res.json({ ok: true, message: `${text}: ${vote.votes}/${vote.needed}.`, hasQueue: true });
             }
             await queue.skip();

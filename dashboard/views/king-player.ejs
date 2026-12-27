@@ -32,11 +32,17 @@
 
       <div class="kp-art" aria-hidden="true"><img id="kp-now-cover" src="<%= bot.avatar512 %>" alt=""></div>
 
+      <div class="kp-video" id="kp-video"></div>
+
       <main class="kp-main" id="kp-main" tabindex="-1">
         <section class="kp-view kp-now" data-panel="now"<% if (startView !== "now") { %> hidden<% } %>>
           <div class="kp-now-empty" id="kp-now-empty"<% if (startView === "now") { %> hidden<% } %>>
             <h1>Nada tocando</h1>
-            <p>Escolha uma música e o King entra no canal de voz em que você está.</p>
+            <p class="kp-voice"></p>
+            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
+              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
+              <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
+            </div>
             <button type="button" class="k-btn is-main" data-view="search">Buscar uma música</button>
           </div>
           <div class="kp-now-song" id="kp-now-song" hidden>
@@ -65,6 +71,10 @@
               <button type="button" class="k-btn" id="kp-now-save"><i class="fas fa-folder-plus" aria-hidden="true"></i>Salvar</button>
               <label class="kp-volume"><i class="fas fa-volume-up" aria-hidden="true"></i><input type="range" class="kp-range kp-volume-input" id="kp-volume" min="0" max="150" value="50" step="1" aria-label="Volume"></label>
             </div>
+            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
+              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
+              <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
+            </div>
             <p id="kp-note" hidden></p>
 
             <div>
@@ -80,7 +90,11 @@
         </section>
 
         <section class="kp-view" data-panel="home"<% if (startView !== "home") { %> hidden<% } %>>
-          <div><h1>O que vai tocar hoje?</h1><p class="kp-voice" role="status">Procurando seu canal de voz</p></div>
+          <div><h1>O que vai tocar hoje?</h1><p class="kp-voice" role="status">Procurando seu canal de voz</p>
+            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
+              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
+              <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
+            </div></div>
           <div id="kp-home" aria-live="polite"></div>
           <div id="kp-recent" hidden>
             <h2>Tocadas por você</h2>
@@ -90,7 +104,11 @@
         </section>
 
         <section class="kp-view" data-panel="search" hidden>
-          <div><h1>Buscar</h1><p class="kp-voice"></p></div>
+          <div><h1>Buscar</h1><p class="kp-voice"></p>
+            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
+              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
+              <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
+            </div></div>
           <div>
             <form class="kp-search" id="kp-search" role="search">
               <div class="kp-field">
@@ -169,6 +187,7 @@
       </div>
     </dialog>
 
+    <script src="<%= asset('/web-player.js') %>" defer></script>
     <script src="<%= asset('/king-player.js') %>" defer></script>
   </body>
 </html>

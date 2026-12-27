@@ -3,8 +3,14 @@ const { createPlaylistStore, serializeTrack, PlaylistError } = require("../handl
 const { requireVoiceChannel } = require("../handlers/playlistActions");
 const { createDeezerCatalog } = require("../handlers/deezerCatalog");
 const { isCorrectTrack } = require("../handlers/guessSong");
+const { needsPanelChannel, pickPanelChannel } = require("../handlers/panelChannel");
+const { describe, pickRelated, youtubeRadio } = require("../handlers/relatedSongs");
 const { getAccessLevel } = require("./playerAccess");
 
+const VIDEO_ID = /^[\w-]{11}$/;
+const MAX_VIDEOS = 3;
+const MAX_RELATED = 15;
+const RELATED_CACHE_MS = 60 * 60 * 1000;
 const SEARCH_CACHE_MS = 10 * 60 * 1000;
 const MAX_RESULTS = 20;
 const MAX_CACHED_SEARCHES = 300;
@@ -40,6 +46,8 @@ function remember(cache, key, value, limit) {
 function createWebPlayer({ client, store = createPlaylistStore(), catalog = createDeezerCatalog(), now = Date.now, wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms).unref?.(); }) }) {
   const searches = new Map();
   const tracks = new Map();
+  /** Outras gravações da mesma música, para quando a primeira não puder tocar no site. */
+  const alternatives = new Map();
   /** Última playlist do Deezer que está entrando na fila de cada servidor. */
   const fills = new Map();
   let recentSearches = [];
@@ -115,12 +123,13 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     if (!song) throw new PlaylistError("Não encontrei esta música no Deezer.");
     const distance = (track) => Math.abs((track.info?.duration || 0) / 1000 - song.duration);
     const found = [...await load(`${song.title} ${song.artist}`)].sort((a, b) => distance(a) - distance(b));
-    const track = found.find((item) => isCorrectTrack(item, { title: song.shortTitle, artist: song.artist }))
-      || found.find((item) => distance(item) <= SAME_LENGTH_SECONDS);
-    const saved = serializeTrack(track);
+    const correct = found.filter((item) => isCorrectTrack(item, { title: song.shortTitle, artist: song.artist }));
+    const matches = correct.length ? correct : found.filter((item) => distance(item) <= SAME_LENGTH_SECONDS);
+    const saved = serializeTrack(matches[0]);
     if (!saved?.identifier) throw new PlaylistError(`Não encontrei "${song.title}" para tocar.`);
     const named = { ...saved, title: song.title, author: song.artist, artworkUrl: song.cover?.replace("/250x250-", "/500x500-") || saved.artworkUrl };
     remember(tracks, key, named, MAX_CACHED_TRACKS);
+    remember(alternatives, key, matches.map(({ info }) => info.identifier).filter((id) => VIDEO_ID.test(id)).slice(0, MAX_VIDEOS), MAX_CACHED_TRACKS);
     return named;
   };
 
@@ -133,6 +142,24 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     if (/^[\w-]{11}$/.test(key)) keep((await load(`https://www.youtube.com/watch?v=${key}`)).slice(0, 1));
     if (!tracks.has(key)) throw new PlaylistError("Não encontrei esta música. Busque de novo.");
     return tracks.get(key);
+  };
+
+  /** Vídeos do YouTube em que a música toca, para o player oficial dele no navegador. */
+  const getVideos = async (id) => {
+    const track = await getTrack(id);
+    const videos = alternatives.get(id) || [track.identifier].filter((video) => track.sourceName === "youtube" && VIDEO_ID.test(video));
+    if (!videos.length) throw new PlaylistError("Esta música só toca no canal de voz.");
+    return videos;
+  };
+
+  /** Próximas da fila infinita, a partir de um vídeo. */
+  const getRelated = (videoId) => {
+    if (!VIDEO_ID.test(String(videoId))) return Promise.resolve([]);
+    return cached(`relacionadas:${videoId}`, RELATED_CACHE_MS, async () => {
+      const radio = await load(youtubeRadio(videoId));
+      const seed = radio.find(({ info }) => info?.identifier === videoId);
+      return keep(pickRelated(radio, { heard: seed ? [describe(seed)] : [], count: MAX_RELATED }));
+    });
   };
 
   const getCollection = async ({ kind, id }) => {
@@ -188,18 +215,20 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     if (isPlaying && playNow && getAccessLevel({ client, userId, member, queue }) !== "full") {
       throw new PlaylistError("Só DJs podem trocar a música agora. Coloque na fila.");
     }
+    const panel = needsPanelChannel({ client, guild, voiceChannel: channel, player: client.lavalink.getPlayer(guild.id) })
+      ? pickPanelChannel({ client, guild, voiceChannel: channel }) : null;
     await client.lavalink.playSavedTracks(channel, saved, {
       member,
       skip: isPlaying && playNow,
-      // Sem uma conversa em andamento, o painel da música vai para o chat do próprio canal de voz.
-      ...(!client.lavalink.getPlayer(guild.id) && { textChannel: channel }),
+      ...(panel && { textChannel: panel, isAutomaticChannel: true }),
     });
+    const place = panel && panel !== channel ? ` Painel e votação em #${panel.name}.` : "";
     if (opened) {
       fillQueue(guild.id, opened.rest, opened.first, member).catch((error) => console.warn("[King Player] A playlist parou de entrar na fila:", error?.message || error));
-      return `${isPlaying && !playNow ? "Na fila" : "Tocando"}: ${opened.title}. As próximas entram aos poucos.`;
+      return `${isPlaying && !playNow ? "Na fila" : "Tocando"}: ${opened.title}. As próximas entram aos poucos.${place}`;
     }
     const what = saved.length === 1 ? saved[0].title : `${saved.length} músicas`;
-    return isPlaying && !playNow ? `Na fila: ${what}` : `Tocando: ${what}`;
+    return `${isPlaying && !playNow ? "Na fila" : "Tocando"}: ${what}${place && `.${place}`}`;
   };
 
   const describeVoice = (userId) => {
@@ -251,7 +280,7 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     return url;
   };
 
-  return { describeVoice, editPlaylist, getCollection, getHome: catalog.getHome, getPlaylist, getPreviewUrl, listPlaylists, play, search, searchCatalog, suggest };
+  return { describeVoice, editPlaylist, getCollection, getHome: catalog.getHome, getPlaylist, getPreviewUrl, getRelated, getVideos, listPlaylists, play, search, searchCatalog, suggest };
 }
 
 module.exports = { createWebPlayer, MAX_SEARCHES_PER_MINUTE };

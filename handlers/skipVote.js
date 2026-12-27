@@ -4,6 +4,7 @@
  * Quem é DJ, administrador, pediu a música ou está sozinho com o bot pula direto. Os demais votam, e a
  * música é pulada quando a maioria dos ouvintes do canal concorda.
  */
+const ee = require("../botconfig/embed.json");
 const { check_if_dj } = require("./functions");
 
 const sessions = new Map();
@@ -68,4 +69,17 @@ function requestSkip({ client, member, queue }) {
   return { status: result.repeated ? "repeated" : "voted", ...result };
 }
 
-module.exports = { clearVotes, getListenerIds, registerVote, requestSkip, votesNeeded };
+const ANNOUNCE_MS = 20 * 1000;
+
+/** Avisa no canal do painel que há uma votação, venha o voto do Discord ou do site. */
+async function announceVote({ channel, member, votes, needed }) {
+  const sent = await channel?.send?.({ embeds: [{
+    color: Number.parseInt(ee.color.slice(1), 16),
+    title: `Votação para pular: ${votes}/${needed}`,
+    description: "Quem estiver ouvindo pode votar no botão de pular ou com o comando skip.",
+    footer: { text: `Voto de: ${member.user.tag || member.user.username}`, icon_url: member.user.displayAvatarURL?.({ dynamic: true }) },
+  }] }).catch(() => null);
+  if (sent?.delete) setTimeout(() => sent.delete().catch(() => {}), ANNOUNCE_MS).unref?.();
+}
+
+module.exports = { announceVote, clearVotes, getListenerIds, registerVote, requestSkip, votesNeeded };
