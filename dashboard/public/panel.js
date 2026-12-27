@@ -45,6 +45,19 @@
     }));
   });
 
+  /* ---------- Categorias que trocam a lista ao lado (página de comandos) ---------- */
+  all("[data-picker]").forEach((picker) => {
+    const picks = all("[data-pick]", picker);
+    picks.forEach((pick) => pick.addEventListener("click", () => {
+      picks.forEach((other) => {
+        other.setAttribute("aria-pressed", String(other === pick));
+        document.getElementById(other.dataset.pick).hidden = other !== pick;
+      });
+      // No celular a lista fica embaixo das categorias, fora da tela.
+      if (matchMedia("(max-width: 760px)").matches) document.getElementById(pick.dataset.pick).parentElement.scrollIntoView({ behavior: "smooth" });
+    }));
+  });
+
   /* ---------- Campos que só aparecem quando outro está ligado: "campo", "campo=valor" ou "campo=valor|outro" ---------- */
   const dependents = all("[data-show-when]");
   const applyDependents = () => dependents.forEach((node) => {

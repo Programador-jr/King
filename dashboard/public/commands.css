@@ -1,0 +1,43 @@
+/* Comandos: categorias à esquerda e cada comando em um bloco que abre. */
+.cmd-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.cmd-page .cmd-part { width: 100%; max-width: 1240px; margin: 0 auto; padding: 40px; border-radius: 16px; background: var(--k-1); }
+.cmd-part header :is(h1, h2, p) { text-align: center; }
+.cmd-part header :is(h1, h2) { font-size: clamp(1.75rem, 3.5vw, 2.5rem); line-height: 1.1; letter-spacing: -0.04em; }
+.cmd-part header i { margin-right: 16px; color: var(--k-accent); font-size: 0.85em; }
+.cmd-part header p { max-width: 60ch; margin: 16px auto 40px; }
+.cmd-grid { display: grid; grid-template-columns: 256px minmax(0, 1fr); align-items: start; gap: 16px; }
+.cmd-groups, .cmd-lists ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.cmd-groups button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--k-2); color: var(--k-muted); font-weight: 600; text-align: left; }
+.cmd-groups button:is(:hover, :focus-visible) { background: var(--k-line); color: var(--k-text); }
+.cmd-groups button[aria-pressed="true"] { background: var(--k-accent); color: var(--k-on-accent); }
+.cmd-groups i { width: 20px; text-align: center; }
+
+.cmd-item { position: relative; border-radius: 12px; background: var(--k-2); }
+.cmd-item summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 152px 0 16px; border-radius: 12px; list-style: none; cursor: pointer; }
+.cmd-item summary::-webkit-details-marker { display: none; }
+.cmd-item summary:is(:hover, :focus-visible) { background: var(--k-line); }
+.cmd-item summary > i { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--k-accent); color: var(--k-on-accent); font-size: 0.7rem; }
+.cmd-item summary b { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cmd-item summary::after { content: "\f078"; position: absolute; top: 20px; right: 20px; color: var(--k-muted); font: 900 0.9rem "Font Awesome 5 Free"; }
+.cmd-item details[open] summary::after { rotate: 180deg; }
+.cmd-copy { position: absolute; top: 4px; right: 48px; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--k-muted); }
+.cmd-copy:is(:hover, :focus-visible) { background: var(--k-1); color: var(--k-text); }
+
+.cmd-item dl { display: grid; gap: 8px; padding: 8px 16px 16px; }
+.cmd-item dl > div { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; padding: 12px 16px; border-radius: 12px; background: var(--k-1); }
+.cmd-item dl i { grid-row: span 2; align-self: center; color: var(--k-accent); font-size: 1.1rem; text-align: center; }
+.cmd-item dt { color: var(--k-muted); font-size: 0.94rem; font-weight: 400; }
+.cmd-item dd { white-space: pre-line; overflow-wrap: anywhere; }
+
+@media (max-width: 1023px) {
+  .cmd-page { gap: 16px; }
+  .cmd-page .cmd-part { padding: 24px 16px; }
+  .cmd-part header p { margin-bottom: 24px; }
+}
+@media (max-width: 760px) {
+  .cmd-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .cmd-lists { scroll-margin-top: 16px; }
+  .cmd-item summary { padding-right: 104px; }
+  .cmd-copy { width: 48px; justify-content: center; }
+  .cmd-copy span { display: none; }
+}

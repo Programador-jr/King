@@ -6,61 +6,78 @@
   const groups = new Map();
   commands.forEach((command) => {
     const id = plain(command.category);
-    if (!groups.has(id)) groups.set(id, { id, label: LABELS[id] || command.category, commands: [] });
-    groups.get(id).commands.push(command);
+    if (!groups.has(id)) groups.set(id, { id, label: LABELS[id] || command.category, icon: 'folder', items: [] });
+    const details = typeof command.helpDetails === 'function' ? command.helpDetails() : command.helpDetails;
+    groups.get(id).items.push({
+      name: command.name, icon: 'code', copy: prefix + command.name,
+      rows: [
+        ['info-circle', 'Descrição', command.description || 'Sem descrição.'],
+        ['code-branch', 'Outros nomes', command.aliases?.join(', ') || 'Nenhum'],
+        ['terminal', 'Uso', prefix + (command.usage || command.name), 'code'],
+        ...(details ? [['file-alt', 'Detalhes', String(details).trim()]] : []),
+      ],
+    });
   });
-  const ORDER = ['musica', 'fila', 'filtro', 'economia', 'cassino', 'jogos', 'moderacao', 'ticket', 'utilidade', 'diversao', 'info', 'configuracoes'];
-  const place = ({ id }) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
-  const sections = [...groups.values()].sort((a, b) => place(a) - place(b));
-  const filters = Object.keys(BotFilters).filter((filter) => !filter.startsWith('custom') && filter !== 'clear');
+  const filters = Object.keys(BotFilters).map((filter) => ({
+    name: filter, icon: 'sliders-h', copy: `${prefix}${filter === 'custombassboost' || filter === 'customspeed' ? filter : `addfilter ${filter}`}`,
+    rows: [
+      ...(filter.startsWith('custom') ? [['cogs', 'Tipo', 'Personalizado, com um comando próprio para ajustar o valor']] : []),
+      ['play-circle', 'Ação', `Aplica o efeito ${filter} no áudio`],
+      ['code', 'Argumento do FFmpeg', BotFilters[filter], 'code'],
+    ],
+  }));
+  const mixes = SPOTIFY_MIXES.map((mix) => {
+    const youtube = YT_MIXES.find(({ key }) => key === mix.key)?.url;
+    return {
+      name: mix.label, icon: 'music', copy: `${prefix}mix ${mix.aliases[0]}`,
+      rows: [
+        ['terminal', 'Comando', `${prefix}mix ${mix.aliases[0]}`, 'code'],
+        ['code-branch', 'Outros nomes', mix.aliases.slice(1).join(', ') || 'Nenhum'],
+        ['spotify', 'Spotify', mix.url, 'link'],
+        ...(youtube && youtube !== 'N/A' ? [['youtube', 'YouTube', youtube, 'link']] : []),
+      ],
+    };
+  });
+  const parts = [
+    { id: 'comandos', icon: 'terminal', title: 'Meus comandos', text: `Funcionam com / ou com o prefixo do servidor, que começa como ${prefix}`, groups: [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')) },
+    { id: 'filtros', icon: 'sliders-h', title: 'Filtros e mixes', text: 'Os filtros mudam o som em até 2 segundos. Os mixes são playlists prontas por estilo.', groups: [{ id: 'todos-filtros', label: 'Todos os filtros', icon: 'sliders-h', items: filters }, { id: 'todos-mixes', label: 'Todos os mixes', icon: 'music', items: mixes }] },
+  ];
 %>
 <!DOCTYPE html>
 <html lang="pt-BR">
-  <head><%- include('head', { title: 'Comandos' }) %></head>
+  <head><%- include('head', { title: 'Comandos', styles: ['/commands.css'] }) %></head>
   <body>
     <%- include('header') %>
-    <main class="k-page" data-filter-list>
-      <header class="k-head"><div><h1>Comandos</h1><p>Funcionam com / ou com o prefixo do servidor, que começa como <%= prefix %></p></div></header>
-      <input class="k-input" type="search" data-filter-text placeholder="Buscar comando" aria-label="Buscar comando" autocomplete="off">
-      <div class="k-tabs k-filter" role="group" aria-label="Tipos de comando">
-        <% [{ id: '', label: 'Todos' }, ...sections, { id: 'efeitos', label: 'Efeitos de áudio' }, { id: 'mixes', label: 'Mixes' }].forEach(({ id, label }) => { %><button type="button" data-filter="<%= id %>" aria-pressed="<%= !id %>"><%= label %></button><% }) %>
-      </div>
-      <div class="k-stack">
-        <% sections.forEach((section) => { %>
-          <section data-filter-section>
-            <h2><%= section.label %></h2>
-            <ul class="k-rows">
-              <% section.commands.forEach((command) => { const usage = `${prefix}${command.usage || command.name}`; const aliases = command.aliases || []; %>
-                <li data-group="<%= section.id %>" data-search="<%= [command.name, ...aliases, command.description].join(' ') %>">
-                  <div class="k-text"><code><%= usage %></code><small><%= command.description || 'Sem descrição.' %></small><% if (aliases.length) { %><small>Também: <%= aliases.join(', ') %></small><% } %></div>
-                  <button type="button" class="k-btn" data-copy="<%= prefix %><%= command.name %>" aria-label="Copiar <%= command.name %>"><i class="fas fa-copy" aria-hidden="true"></i>Copiar</button>
-                </li>
+    <main class="k-page cmd-page">
+      <% parts.forEach((part, partIndex) => { const tag = partIndex ? 'h2' : 'h1'; %>
+        <section class="cmd-part" id="<%= part.id %>">
+          <header><<%= tag %>><i class="fas fa-<%= part.icon %>" aria-hidden="true"></i><%= part.title %></<%= tag %>><p><%= part.text %></p></header>
+          <div class="cmd-grid" data-picker>
+            <div class="cmd-groups" role="group" aria-label="Categorias">
+              <% part.groups.forEach((group, index) => { %><button type="button" data-pick="grupo-<%= group.id %>" aria-pressed="<%= !index %>"><i class="fas fa-<%= group.icon %>" aria-hidden="true"></i><%= group.label %></button><% }) %>
+            </div>
+            <div class="cmd-lists">
+              <% part.groups.forEach((group, index) => { %>
+                <ul id="grupo-<%= group.id %>" aria-label="<%= group.label %>"<% if (index) { %> hidden<% } %>>
+                  <% group.items.forEach((item) => { %>
+                    <li class="cmd-item">
+                      <details name="grupo-<%= group.id %>">
+                        <summary><i class="fas fa-<%= item.icon %>" aria-hidden="true"></i><b><%= item.name %></b></summary>
+                        <dl>
+                          <% item.rows.forEach(([icon, label, value, kind]) => { %>
+                            <div><i class="<%= kind === 'link' ? 'fab' : 'fas' %> fa-<%= icon %>" aria-hidden="true"></i><dt><%= label %></dt><dd><% if (kind === 'code') { %><code><%= value %></code><% } else if (kind === 'link') { %><a href="<%= value %>" target="_blank" rel="noopener noreferrer">Abrir a playlist</a><% } else { %><%= value %><% } %></dd></div>
+                          <% }) %>
+                        </dl>
+                      </details>
+                      <button type="button" class="cmd-copy" data-copy="<%= item.copy %>" aria-label="Copiar <%= item.copy %>" title="Copiar <%= item.copy %>"><i class="fas fa-copy" aria-hidden="true"></i><span>Copiar</span></button>
+                    </li>
+                  <% }) %>
+                </ul>
               <% }) %>
-            </ul>
-          </section>
-        <% }) %>
-        <section data-filter-section>
-          <h2>Efeitos de áudio</h2>
-          <p>Toque em um para copiar o comando. O efeito entra em até 2 segundos.</p>
-          <div class="k-chips"><% filters.forEach((filter) => { %><button type="button" data-group="efeitos" data-search="<%= filter %> efeito filtro" data-copy="<%= prefix %>addfilter <%= filter %>"><%= filter %></button><% }) %></div>
+            </div>
+          </div>
         </section>
-        <section data-filter-section>
-          <h2>Mixes</h2>
-          <p>Playlists prontas por estilo.</p>
-          <ul class="k-rows">
-            <% SPOTIFY_MIXES.forEach((mix) => { const youtube = YT_MIXES.find(({ key }) => key === mix.key)?.url; %>
-              <li class="k-wrap" data-group="mixes" data-search="<%= [mix.label, ...mix.aliases, 'mix playlist'].join(' ') %>">
-                <div class="k-text"><b><%= mix.label %></b><small><code><%= prefix %>mix <%= mix.aliases[0] %></code></small></div>
-                <div class="k-actions">
-                  <a class="k-btn" href="<%= mix.url %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-spotify" aria-hidden="true"></i>Spotify</a>
-                  <% if (youtube && youtube !== 'N/A') { %><a class="k-btn" href="<%= youtube %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-youtube" aria-hidden="true"></i>YouTube</a><% } %>
-                </div>
-              </li>
-            <% }) %>
-          </ul>
-        </section>
-      </div>
-      <p data-filter-empty role="status" hidden>Nenhum comando encontrado. Tente outra palavra.</p>
+      <% }) %>
     </main>
     <%- include('footer') %>
     <script src="<%= asset('/panel.js') %>" defer></script>
