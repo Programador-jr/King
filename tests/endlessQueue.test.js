@@ -135,3 +135,40 @@ test("link de um vídeo que o Lavalink recusa toca pela rádio, só a música pe
   assert.equal(result.loadType, "track");
   assert.deepEqual(result.tracks, [wanted]);
 });
+
+function searchSetup({ working = false, resolved = { url: "https://www.youtube.com/watch?v=Q7cQU86CDB0" } } = {}) {
+  const lavalink = new LavalinkManagerWrapper({ user: { id: "99" } });
+  lavalink.ensureWorkingNode = async () => ({ options: {} });
+  lavalink.log = () => {};
+  lavalink.resolveQuery = async () => resolved;
+  const wanted = track("Numb", "Linkin Park", 3 * MIN, { identifier: "Q7cQU86CDB0" });
+  const queries = [];
+  const player = {
+    search: async ({ query, source }) => {
+      queries.push(source || "radio");
+      if (query.includes("list=RD")) return { loadType: "playlist", tracks: [track("Outra", "X"), wanted] };
+      return working ? { loadType: "search", tracks: [wanted] } : { loadType: "error", tracks: [], exception: { message: "Read timed out" } };
+    },
+  };
+  return { lavalink, player, queries, wanted };
+}
+
+test("com a busca do Lavalink fora, a música toca pela busca de reserva, e a próxima já vai direto nela", async () => {
+  const { lavalink, player, queries, wanted } = searchSetup();
+  assert.deepEqual((await lavalink.searchTracks(player, "numb", person)).tracks, [wanted]);
+  assert.deepEqual(queries, ["ytmsearch", "radio"]);
+  await lavalink.searchTracks(player, "numb", person);
+  assert.deepEqual(queries.slice(2), ["radio"]);
+});
+
+test("sem nenhuma busca, avisa sem insistir", async () => {
+  const { lavalink, player, queries } = searchSetup({ resolved: null });
+  await assert.rejects(lavalink.searchTracks(player, "numb", person), /fora do ar/);
+  assert.deepEqual(queries, ["ytmsearch"]);
+});
+
+test("com a busca normal, a reserva não é usada", async () => {
+  const { lavalink, player, queries } = searchSetup({ working: true });
+  await lavalink.searchTracks(player, "numb", person);
+  assert.deepEqual(queries, ["ytmsearch"]);
+});

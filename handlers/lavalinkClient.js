@@ -37,6 +37,7 @@ class LavalinkManagerWrapper extends LavalinkBase {
         this.voiceRecovery = new Map();
         this.trackStatsCache = new Map();
         this.disabledNodes = new Map();
+        this.searchPausedUntil = 0;
         this.connectionAttemptActive = false;
     }
 
