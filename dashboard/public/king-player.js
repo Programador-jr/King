@@ -14,6 +14,7 @@
   let source = null;
   let retryTimer = null;
   let playlists = [];
+  let searchSource = "deezer";
   let currentView = root.dataset.screen;
   let backView = "home";
   let openList = null;
@@ -22,6 +23,9 @@
   let loadToken = 0;
 
   const seek = byId("kp-seek");
+  const seeks = [...root.querySelectorAll(".kp-seek-input")];
+  const volumes = [...root.querySelectorAll(".kp-volume-input")];
+  const setText = (selector, text) => root.querySelectorAll(selector).forEach((node) => { node.textContent = text; });
   const song = () => (state.active ? state.songs[0] : null);
   const access = () => state.access?.level;
   const canControl = () => access() === "full";
@@ -99,37 +103,95 @@
     try { localStorage.setItem(RECENT_KEY, JSON.stringify([track, ...readRecent().filter(({ id }) => id !== track.id)].slice(0, MAX_RECENT))); } catch { /* sem espaço ou navegação privada */ }
     renderRecent();
   };
+  /* Prévia de 30 segundos no próprio navegador, para quem não está em um canal de voz ou quer conferir a música. */
+  const preview = new Audio();
+  let previewId = null;
+  const renderPreview = () => root.querySelectorAll("[data-preview]").forEach((button) => {
+    const isOn = button.dataset.preview === previewId;
+    button.classList.toggle("is-on", isOn);
+    button.setAttribute("aria-pressed", String(isOn));
+    button.firstElementChild.className = `fas ${isOn ? "fa-stop" : "fa-headphones"}`;
+  });
+  const stopPreview = () => { preview.pause(); previewId = null; renderPreview(); };
+  const togglePreview = (track) => {
+    if (previewId === track.id) return stopPreview();
+    previewId = track.id;
+    renderPreview();
+    preview.src = `/api/player/preview/${encodeURIComponent(track.id)}`;
+    return preview.play().catch((error) => {
+      if (error.name === "AbortError") return;
+      stopPreview();
+      notify("Esta prévia não está disponível agora.", "error");
+    });
+  };
+  preview.addEventListener("ended", stopPreview);
+
   /** Quem não pode trocar a música atual coloca na fila. */
   const playTrack = (track, button, now = !song() || canControl()) => withBusy(button, async () => {
+    if (voice === null && track.hasPreview) {
+      if (previewId !== track.id) notify("Prévia de 30 segundos. Entre em um canal de voz para ouvir inteira.", "info");
+      return void togglePreview(track);
+    }
     const { message } = await request("/api/player/play", { id: track.id, now });
-    addRecent({ id: track.id, title: track.title, artist: track.artist, cover: track.cover, duration: track.duration });
+    stopPreview();
+    addRecent({ id: track.id, title: track.title, artist: track.artist, cover: track.cover, duration: track.duration, hasPreview: Boolean(track.hasPreview) });
     notify(message, "success");
     checkVoice();
   });
-  const playList = (list, button, now) => withBusy(button, async () => {
-    const { message } = await request("/api/player/play", { playlist: { scope: list.scope, name: list.name }, now });
+  /** Playlist salva no King, ou playlist, álbum e artista do Deezer. */
+  const playList = (list, button, now = !song() || canControl()) => withBusy(button, async () => {
+    const source = list.kind ? { collection: { kind: list.kind, id: list.id } } : { playlist: { scope: list.scope, name: list.name } };
+    const { message } = await request("/api/player/play", { ...source, now });
+    stopPreview();
     notify(message, "success");
     checkVoice();
   });
 
-  const createTrack = (track, { onRemove } = {}) => {
-    const row = element("div", `kp-track${song()?.key === track.id ? " is-current" : ""}`);
-    row.dataset.id = track.id;
+  /** As faixas do Deezer tocam com o código do YouTube, mas com o mesmo nome e artista. */
+  const isCurrent = ({ id, title, artist }) => {
+    const current = song();
+    return Boolean(current) && (current.key === id || (current.name === title && current.artist === artist));
+  };
+  const shownTracks = new WeakMap();
+  const createTrack = (track, { onRemove, number } = {}) => {
+    const row = element("div", `kp-track${isCurrent(track) ? " is-current" : ""}`);
+    shownTracks.set(row, track);
     const main = element("button", "kp-track-main");
     main.type = "button";
     main.setAttribute("aria-label", `Tocar ${track.title}${track.artist ? `, de ${track.artist}` : ""}`);
     const text = element("span", "kp-track-text");
     text.append(element("b", "", track.title), element("small", "", track.artist));
+    if (number) main.append(element("span", "kp-number", String(number)));
     main.append(image(track.cover), text, element("time", "", track.isStream ? "Ao vivo" : formatTime(track.duration)));
     main.addEventListener("click", () => playTrack(track, main));
-    row.append(main, iconButton("fa-plus", `Colocar ${track.title} na fila`, (event) => playTrack(track, event.currentTarget, false)));
-    row.append(onRemove
-      ? iconButton("fa-trash", `Remover ${track.title} da playlist`, (event) => onRemove(event.currentTarget))
-      : iconButton("fa-folder-plus", `Salvar ${track.title} em uma playlist`, () => openSaveSheet(track)));
+    row.append(main);
+
+    const actions = [
+      { name: "fa-plus", label: "Colocar na fila", run: (button) => playTrack(track, button, false) },
+      onRemove
+        ? { name: "fa-trash", label: "Remover da playlist", run: onRemove }
+        : { name: "fa-folder-plus", label: "Salvar em uma playlist", run: () => openSaveSheet(track) },
+    ];
+    if (track.hasPreview) {
+      const button = iconButton("fa-headphones", `Ouvir a prévia de ${track.title}`, () => togglePreview(track));
+      button.dataset.preview = track.id;
+      button.classList.add("is-wide");
+      row.append(button);
+      actions.unshift({ name: "fa-headphones", label: "Ouvir a prévia de 30 segundos", run: () => togglePreview(track) });
+    }
+    for (const { name, label, run } of actions.slice(-2)) {
+      const button = iconButton(name, `${label}: ${track.title}`, (event) => run(event.currentTarget));
+      button.classList.add("is-wide");
+      row.append(button);
+    }
+    const more = iconButton("fa-ellipsis-v", `Opções de ${track.title}`, () => openTrackSheet(track, actions));
+    more.classList.add("is-narrow");
+    row.append(more);
     return row;
   };
   const showTracks = (container, tracks, empty, options) => {
-    container.replaceChildren(...(tracks.length ? tracks.map((track) => createTrack(track, options?.(track))) : [element("p", "kp-empty", empty)]));
+    container.replaceChildren(...(tracks.length ? tracks.map((track, index) => createTrack(track, options?.(track, index))) : [element("p", "kp-empty", empty)]));
+    renderPreview();
   };
   const showLoading = (container) => container.replaceChildren(...Array.from({ length: 6 }, () => element("div", "kp-skeleton")));
 
@@ -169,7 +231,9 @@
   };
   /** A barra só aparece onde a música atual não está na tela inteira. */
   const renderBar = () => { byId("kp-bar").hidden = !song() || currentView === "now"; };
-  const openTracks = ({ title, meta = "", actions = [] }) => {
+  const openTracks = ({ title, meta = "", cover = null, isRound = false, actions = [] }) => {
+    byId("kp-list-cover").src = cover || root.dataset.fallbackCover;
+    byId("kp-list-cover").classList.toggle("is-round", isRound);
     byId("kp-list-title").textContent = title;
     byId("kp-list-meta").textContent = meta;
     byId("kp-list-actions").replaceChildren(...actions);
@@ -184,15 +248,83 @@
     return button;
   };
 
-  const openTheme = (button) => {
-    const title = button.textContent.trim();
-    openTracks({ title, meta: "Uma mistura que muda ao longo do dia" });
-    return loadInto(byId("kp-list-tracks"), () => request(`/api/player/mix/${button.dataset.themeId}`), ({ tracks }) => showTracks(byId("kp-list-tracks"), tracks, "Não encontrei músicas agora."));
+  /** Playlist, álbum ou artista do Deezer. */
+  const openCollection = (item) => {
+    openTracks({ title: item.title, meta: item.subtitle, cover: item.cover, isRound: item.kind === "artist" });
+    return loadInto(byId("kp-list-tracks"), () => request(`/api/player/collection/${item.kind}/${item.id}`), ({ collection }) => {
+      byId("kp-list-meta").textContent = [collection.subtitle, count(collection.tracks.length)].filter(Boolean).join(", ");
+      byId("kp-list-actions").replaceChildren(
+        textButton("k-btn is-main", "fa-play", "Tocar", (event) => playList(item, event.currentTarget)),
+        textButton("k-btn", "fa-plus", "Pôr na fila", (event) => playList(item, event.currentTarget, false)),
+      );
+      showTracks(byId("kp-list-tracks"), collection.tracks, "", (_track, index) => ({ number: index + 1 }));
+    });
+  };
+
+  /** A capa abre a lista e o botão sobre ela já toca. */
+  const createItem = (item, { isCompact = false } = {}) => {
+    const cell = element("div", `kp-item${isCompact ? " is-compact" : ""}${item.kind === "artist" ? " is-artist" : ""}`);
+    const open = element("button", "kp-item-open");
+    open.type = "button";
+    const text = element("span", "kp-item-text");
+    text.append(element("b", "", item.title));
+    if (item.subtitle && !isCompact) text.append(element("small", "", item.subtitle));
+    open.append(item.cover ? image(item.cover) : icon("fa-music"), text);
+    open.addEventListener("click", () => (item.kind ? openCollection(item) : openPlaylist(item)));
+    cell.append(open);
+    if (!isCompact) {
+      const play = iconButton("fa-play", `Tocar ${item.title}`, (event) => playList(item, event.currentTarget));
+      play.classList.add("kp-item-play");
+      cell.append(play);
+    }
+    return cell;
+  };
+  const createShelf = (title, items, { className = "", isCompact = false } = {}) => {
+    const shelf = element("div", "kp-shelf");
+    const grid = element("div", `kp-grid ${isCompact ? "is-compact" : className}`);
+    grid.append(...items.map((item) => createItem(item, { isCompact })));
+    shelf.append(element("h2", "", title), grid);
+    return shelf;
+  };
+  const createChart = ({ id, tracks }) => {
+    const chart = { kind: "playlist", id, title: "Top 100 Brasil", cover: tracks[0]?.cover, subtitle: "A parada do Deezer" };
+    const box = element("div", "kp-chart");
+    const lead = element("div", "kp-chart-lead");
+    const text = element("div");
+    text.append(element("h2", "", chart.title), element("p", "", `Em primeiro: ${tracks[0].title}, de ${tracks[0].artist}`));
+    const actions = element("div", "kp-list-actions");
+    actions.append(
+      textButton("k-btn is-main", "fa-play", "Tocar", (event) => playList(chart, event.currentTarget)),
+      textButton("k-btn", "fa-list-ol", "Ver a parada", () => openCollection(chart)),
+    );
+    text.append(actions);
+    lead.append(image(tracks[0].cover?.replace("/250x250-", "/500x500-")), text);
+    const list = element("div", "kp-tracks kp-chart-tracks");
+    showTracks(list, tracks, "", (_track, index) => ({ number: index + 1 }));
+    box.append(lead, list);
+    return box;
+  };
+  const loadHome = async () => {
+    const box = byId("kp-home");
+    showLoading(box);
+    try {
+      const { home } = await request("/api/player/home");
+      const [first, ...others] = home.shelves;
+      box.replaceChildren(
+        createChart(home.chart),
+        ...(first ? [createShelf(first.title, first.items)] : []),
+        ...(home.artists.length ? [createShelf("Artistas do momento", home.artists, { className: "is-artists" })] : []),
+        ...others.map(({ title, items }, index) => createShelf(title, items, { isCompact: index === 0 })),
+      );
+      renderPreview();
+    } catch {
+      box.replaceChildren(element("p", "kp-empty", "O Deezer não respondeu agora. A busca continua funcionando."), textButton("k-btn", "fa-redo", "Tentar de novo", loadHome));
+    }
   };
 
   const openPlaylist = (list) => {
     const container = byId("kp-list-tracks");
-    openTracks({ title: list.name, meta: list.scope === "servidor" ? "Playlist do servidor" : "" });
+    openTracks({ title: list.name, meta: list.scope === "servidor" ? "Playlist do servidor" : "", cover: list.cover });
     openList = list;
     return loadInto(container, () => request(`/api/player/playlist?${new URLSearchParams({ scope: list.scope, name: list.name })}`), ({ playlist }) => {
       const isMine = playlist.scope === "usuario";
@@ -214,20 +346,20 @@
     });
   };
 
-  const createCard = (list) => {
-    const card = element("button", "kp-card");
-    card.type = "button";
-    const cover = element("span", "kp-card-cover");
-    cover.append(list.cover ? image(list.cover) : icon("fa-music"));
-    card.append(cover, element("b", "", list.name), element("small", "", `${count(list.total)}${list.scope === "servidor" ? ", do servidor" : ""}`));
-    card.addEventListener("click", () => openPlaylist(list));
-    return card;
-  };
   const renderPlaylists = () => {
-    const mine = playlists.filter(({ scope }) => scope === "usuario");
-    byId("kp-cards").replaceChildren(...(playlists.length ? playlists.map(createCard) : [element("p", "kp-empty", "Você ainda não tem playlists.")]));
-    byId("kp-home-lists").hidden = !mine.length;
-    byId("kp-home-cards").replaceChildren(...mine.slice(0, 6).map(createCard));
+    const items = playlists.map((list) => ({ ...list, title: list.name, subtitle: `${count(list.total)}${list.scope === "servidor" ? ", do servidor" : ""}` }));
+    const empty = () => element("p", "kp-empty", "Você ainda não tem playlists. Crie uma e salve músicas nela.");
+    byId("kp-cards").replaceChildren(...(items.length ? items.map((item) => createItem(item)) : [empty()]));
+    byId("kp-cards").classList.toggle("is-empty", !items.length);
+    byId("kp-library").replaceChildren(...(items.length ? items.map((item) => {
+      const button = element("button", "kp-library-item");
+      button.type = "button";
+      const text = element("span", "kp-track-text");
+      text.append(element("b", "", item.title), element("small", "", item.subtitle));
+      button.append(image(item.cover), text);
+      button.addEventListener("click", () => openPlaylist(item));
+      return button;
+    }) : [empty()]));
   };
   const loadPlaylists = async () => {
     try {
@@ -254,11 +386,23 @@
     byId("kp-sheet-name").value = "";
     byId("kp-sheet-name").hidden = !needsName;
     byId("kp-sheet-name").required = needsName;
-    byId("kp-sheet-submit").textContent = submitLabel;
+    byId("kp-sheet-submit").textContent = submitLabel || "";
+    byId("kp-sheet-submit").hidden = !submitLabel;
     byId("kp-sheet-submit").className = `k-btn ${isDanger ? "is-danger" : "is-main"}`;
     sheetSubmit = onSubmit;
     sheet.showModal();
   };
+  /** No celular as ações da música ficam em uma folha, para o nome dela caber na linha. */
+  function openTrackSheet(track, actions) {
+    openSheet({
+      title: track.title, text: track.artist, needsName: false,
+      options: actions.map(({ name, label, run }) => {
+        const button = textButton("k-btn", name, label, () => { sheet.close(); run(null); });
+        button.classList.add("is-action");
+        return button;
+      }),
+    });
+  }
   const createPlaylist = async (name) => {
     const { message } = await request("/api/player/playlists", { action: "create", name });
     return message;
@@ -311,11 +455,12 @@
   const renderClock = () => {
     if (!song()) return;
     if (!seeking) seek.value = String(Math.floor(position()));
+    for (const input of seeks) { input.value = seek.value; fill(input); }
     const ratio = Number(seek.value) / (Number(seek.max) || 1);
     const played = Math.round(ratio * bars.length);
     bars.forEach((bar, index) => bar.classList.toggle("is-on", index < played));
     byId("kp-bar").style.setProperty("--played", `${ratio * 100}%`);
-    byId("kp-time").textContent = formatTime(seek.value);
+    setText(".kp-time", formatTime(seek.value));
     renderLine();
   };
 
@@ -416,7 +561,7 @@
     root.classList.toggle("is-empty", !current);
     byId("kp-now-song").hidden = !current;
     byId("kp-now-empty").hidden = Boolean(current);
-    root.querySelectorAll(".kp-track[data-id]").forEach((row) => row.classList.toggle("is-current", row.dataset.id === current?.key));
+    root.querySelectorAll(".kp-track").forEach((row) => { if (shownTracks.has(row)) row.classList.toggle("is-current", isCurrent(shownTracks.get(row))); });
     if (!current) {
       shownKey = null;
       tint = null;
@@ -427,7 +572,8 @@
     if (current.key !== shownKey) changeSong(current);
 
     const cover = current.cover || root.dataset.fallbackCover;
-    for (const id of ["kp-bar-cover", "kp-now-cover"]) if (byId(id).getAttribute("src") !== cover) byId(id).src = cover;
+    const covers = { "kp-bar-cover": cover, "kp-now-cover": cover.replace(/(dzcdn\.net\/.*)\/500x500-/, "$1/1000x1000-") };
+    for (const [id, src] of Object.entries(covers)) if (byId(id).getAttribute("src") !== src) byId(id).src = src;
     for (const id of ["kp-bar-title", "kp-now-title"]) byId(id).textContent = current.name;
     for (const id of ["kp-bar-artist", "kp-now-artist"]) byId(id).textContent = current.artist || `Pedida por ${current.requester}`;
     byId("kp-queue-link").href = `/queue/${voice.guildId}`;
@@ -450,13 +596,16 @@
     update("toggle_autoplay", { label: `Fila infinita ${state.autoplay ? "ligada" : "desligada"}`, on: Boolean(state.autoplay) });
 
     byId("kp-queue-title").textContent = `Fila em ${voice.guildName}`;
-    seek.max = String(current.duration || 1);
-    seek.disabled = !canControl() || current.isStream || !current.duration;
-    byId("kp-total").textContent = current.isStream ? "Ao vivo" : formatTime(current.duration);
+    for (const input of seeks) {
+      input.max = String(current.duration || 1);
+      input.disabled = !canControl() || current.isStream || !current.duration;
+    }
+    setText(".kp-total", current.isStream ? "Ao vivo" : formatTime(current.duration));
     if (lyrics?.lines.length) for (const row of lyrics.rows || []) row.disabled = seek.disabled;
-    const volume = byId("kp-volume");
-    volume.disabled = !canControl();
-    if (!changingVolume) { volume.value = String(state.volume); fill(volume); }
+    for (const volume of volumes) {
+      volume.disabled = !canControl();
+      if (!changingVolume) { volume.value = String(state.volume); fill(volume); }
+    }
 
     const next = state.songs.slice(1, NEXT_SHOWN + 1);
     byId("kp-next").replaceChildren(...(next.length ? next.map((item, index) => {
@@ -524,8 +673,12 @@
   root.addEventListener("click", (event) => {
     const view = event.target.closest("[data-view]");
     if (view) return showView(view.dataset.view);
-    const theme = event.target.closest("[data-theme-id]");
-    if (theme) return openTheme(theme);
+    const chosen = event.target.closest("[data-source]");
+    if (chosen) {
+      searchSource = chosen.dataset.source;
+      root.querySelectorAll("[data-source]").forEach((button) => button.setAttribute("aria-pressed", String(button === chosen)));
+      return byId("kp-query").value.trim() ? searchForm.requestSubmit() : byId("kp-query").focus();
+    }
     if (event.target.closest("[data-new-playlist]")) return openNewSheet();
     const button = event.target.closest("[data-control]");
     return button ? control(button.dataset.control, button) : undefined;
@@ -540,20 +693,32 @@
     const query = byId("kp-query").value.trim();
     if (!query) return;
     byId("kp-query").blur();
-    loadInto(byId("kp-results"), () => request(`/api/player/search?${new URLSearchParams({ q: query })}`), ({ tracks }) => showTracks(byId("kp-results"), tracks, "Não encontrei nada com esse nome."));
+    const results = byId("kp-results");
+    loadInto(results, () => request(`/api/player/search?${new URLSearchParams({ q: query, source: searchSource })}`), ({ tracks, artists, albums }) => {
+      const list = element("div", "kp-tracks");
+      showTracks(list, tracks, "Não encontrei nada com esse nome.");
+      const songs = element("div", "kp-shelf");
+      songs.append(element("h2", "", "Músicas"), list);
+      results.replaceChildren(
+        ...(artists.length ? [createShelf("Artistas", artists, { className: "is-artists" })] : []),
+        songs,
+        ...(albums.length ? [createShelf("Álbuns", albums)] : []),
+      );
+      renderPreview();
+    });
   });
 
-  seek.addEventListener("input", () => { seeking = true; renderClock(); });
-  seek.addEventListener("change", () => {
-    seeking = false;
-    seekTo(Number(seek.value));
-  });
-  const volume = byId("kp-volume");
-  volume.addEventListener("input", () => { changingVolume = true; fill(volume); });
-  volume.addEventListener("change", async () => {
-    await control("set_volume", null, { volume: Number(volume.value) });
-    changingVolume = false;
-  });
+  for (const input of seeks) {
+    input.addEventListener("input", () => { seeking = true; seek.value = input.value; renderClock(); });
+    input.addEventListener("change", () => { seeking = false; seekTo(Number(input.value)); });
+  }
+  for (const input of volumes) {
+    input.addEventListener("input", () => { changingVolume = true; for (const volume of volumes) { volume.value = input.value; fill(volume); } });
+    input.addEventListener("change", async () => {
+      await control("set_volume", null, { volume: Number(input.value) });
+      changingVolume = false;
+    });
+  }
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return disconnect();
@@ -570,5 +735,6 @@
     searchForm.requestSubmit();
   }
   renderRecent();
+  loadHome();
   checkVoice();
 })();

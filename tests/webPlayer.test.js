@@ -5,7 +5,7 @@ const { serializeTrack } = require("../handlers/playlistStore");
 
 const track = (id, title = `Música ${id}`, extra = {}) => ({ encoded: `e-${id}`, info: { identifier: id, title, author: `Artista ${id}`, duration: 200000, artworkUrl: "https://capa/1", sourceName: "youtube", ...extra } });
 
-function setup({ queue = null, inVoice = true, djRoles = [], results = [track("aaaaaaaaaaa"), track("bbbbbbbbbbb")] } = {}) {
+function setup({ queue = null, inVoice = true, djRoles = [], lavalinkPlayer = null, onWait = () => {}, results = [track("aaaaaaaaaaa"), track("bbbbbbbbbbb")] } = {}) {
   const searches = [];
   const played = [];
   const member = { id: "5", user: { bot: false }, voice: { channelId: "v" }, roles: { cache: new Map() }, permissions: { has: () => false } };
@@ -17,9 +17,10 @@ function setup({ queue = null, inVoice = true, djRoles = [], results = [track("a
   const client = {
     user: { id: "99" }, guilds: { cache: new Map([["10", guild]]) }, settings: { get: () => djRoles },
     lavalink: {
-      getQueue: () => queue, getPlayer: () => (queue ? {} : null),
+      getQueue: () => queue, getPlayer: () => lavalinkPlayer || (queue ? {} : null),
+      addSavedTracks: async (player, saved) => { player.queue.tracks.push(...saved); },
       searchWithoutPlayer: async (query) => { searches.push(query); return { tracks: query.includes("list=RD") ? [...results, track("ccccccccccc", "Rock Mix 2024")] : results }; },
-      playSavedTracks: async (voice, saved, options) => { played.push({ ids: saved.map(({ identifier }) => identifier), skip: options.skip, text: options.textChannel?.id }); },
+      playSavedTracks: async (voice, saved, options) => { if (lavalinkPlayer) [lavalinkPlayer.queue.current] = saved; played.push({ ids: saved.map(({ identifier }) => identifier), ...(saved[0].title.startsWith("Boate") && { titles: saved.map(({ title }) => title) }), skip: options.skip, text: options.textChannel?.id }); },
     },
   };
   const lists = new Map([["user:5:Minha", { name: "Minha", tracks: [{ _id: "t1", ...serializeTrack(track("aaaaaaaaaaa")) }] }]]);
@@ -29,9 +30,17 @@ function setup({ queue = null, inVoice = true, djRoles = [], results = [track("a
     removeTrack: async (owner, name, position) => { lists.get(`${owner.type}:${owner.id}:${name}`).tracks.splice(position - 1, 1); },
     list: async (owner) => [{ name: `de ${owner.type}`, total: 1, cover: "https://capa/1" }],
   };
+  const song = (id, title, artist, duration) => ({ id: `deezer:${id}`, title, shortTitle: title.replace(/ \(.*/, ""), artist, cover: "https://deezer/capa", duration });
+  const list = [song(2, "um", "Grupo", 200), song(3, "dois", "Grupo", 200), song(4, "tres", "Grupo", 200)];
+  const catalog = {
+    getTrack: async (id) => [song(1, "Boate Azul (Ao Vivo)", "Bruno & Marrone", 346), ...list].find((item) => item.id === id),
+    getCollection: async (_kind, id) => (id === "9" ? { title: "Pagode", tracks: list } : null),
+    search: async (query) => { if (query === "falha") throw new Error("fora do ar"); return { tracks: query === "nada" ? [] : list, artists: [], albums: [] }; },
+  };
+  const waits = [];
   let time = 0;
-  const player = createWebPlayer({ client, store, now: () => time, random: () => 0 });
-  return { advance: (ms) => { time += ms; }, lists, played, player, searches };
+  const player = createWebPlayer({ client, store, catalog, now: () => time, wait: async (ms) => { waits.push(ms); onWait(waits.length); } });
+  return { advance: (ms) => { time += ms; }, lists, played, player, searches, waits };
 }
 const playing = { songs: [{ id: "x", user: { id: "outra" } }], voiceChannel: { id: "v" } };
 
@@ -55,10 +64,41 @@ test("há um limite de buscas do site inteiro por minuto", async () => {
   await player.search("mais uma");
 });
 
-test("a mistura de um estilo junta relacionadas e deixa coletâneas de fora", async () => {
-  const { player } = setup();
-  assert.deepEqual((await player.getMix("rock")).map(({ id }) => id), ["aaaaaaaaaaa", "bbbbbbbbbbb"]);
-  await assert.rejects(player.getMix("constructor"), /não existe/);
+test("a busca usa o Deezer e cai para o YouTube quando ele falha, não acha ou recebe um link", async () => {
+  const { player, searches } = setup();
+  assert.equal((await player.searchCatalog("pagode")).source, "deezer");
+  assert.equal(searches.length, 0);
+  for (const query of ["falha", "nada", "https://youtu.be/aaaaaaaaaaa"]) assert.equal((await player.searchCatalog(query)).source, "youtube");
+  assert.equal(searches.length, 3);
+});
+
+test("a faixa do Deezer toca a gravação certa do YouTube, com o nome e a capa do Deezer", async () => {
+  const results = [track("errada00000", "Boate Azul", { author: "Outra pessoa" }), track("longa000000", "Boate Azul", { author: "Bruno e Marrone", duration: 900000 }), track("certa000000", "Bruno e Marrone - Boate Azul (Ao Vivo)", { duration: 346000 })];
+  const { player, played } = setup({ results });
+  await player.play("5", { id: "deezer:1" });
+  assert.deepEqual(played[0].ids, ["certa000000"]);
+  assert.deepEqual(played[0].titles, ["Boate Azul (Ao Vivo)"]);
+  await assert.rejects(setup().player.play("5", { id: "deezer:1" }), /Não encontrei "Boate Azul/);
+});
+
+test("a playlist do Deezer toca a primeira e completa a fila aos poucos", async () => {
+  const lavalinkPlayer = { queue: { current: null, tracks: [] } };
+  const { player, waits } = setup({ lavalinkPlayer, results: ["um", "dois", "tres"].map((name) => track(name.padEnd(11, "0"), name, { author: "Grupo" })) });
+  assert.match(await player.play("5", { collection: { kind: "playlist", id: "9" } }), /^Tocando: Pagode\./);
+  await new Promise(setImmediate);
+  assert.equal(waits.length, 2);
+  assert.deepEqual(lavalinkPlayer.queue.tracks.map(({ encoded }) => encoded), ["e-dois0000000", "e-tres0000000"]);
+});
+
+test("a playlist do Deezer para de entrar quando a fila é limpa ou o King sai", async () => {
+  const names = ["um", "dois", "tres"];
+  const results = names.map((name) => track(name.padEnd(11, "0"), name, { author: "Grupo" }));
+  const lavalinkPlayer = { queue: { current: null, tracks: [] } };
+  const cleared = setup({ lavalinkPlayer, results, onWait: (count) => { if (count === 2) lavalinkPlayer.queue.tracks = []; } });
+  await cleared.player.play("5", { collection: { kind: "playlist", id: "9" } });
+  await new Promise(setImmediate);
+  assert.deepEqual(lavalinkPlayer.queue.tracks, []);
+  await assert.rejects(cleared.player.play("5", { collection: { kind: "playlist", id: "404" } }), /lista do Deezer/);
 });
 
 test("sem canal de voz não toca, e parado começa pelo chat do canal", async () => {
