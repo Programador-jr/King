@@ -138,9 +138,11 @@ test("sem acerto mostra a resposta, e as rodadas não repetem música", async (t
 });
 
 test("música errada na busca é pulada, e sem nenhuma a partida avisa", async (t) => {
-  const context = setup(t, { search: async () => ({ tracks: [{ info: { title: "Nada a ver", author: "x", duration: 200000 } }] }) });
+  let searches = 0;
+  const context = setup(t, { search: async () => { searches += 1; return { tracks: [{ info: { title: "Nada a ver", author: "x", duration: 200000 } }] }; } });
   await context.start().done;
   assert.equal(context.played.length, 0);
+  assert.equal(searches, 4);
   assert.match(context.text()[0], /A partida não começou/);
 });
 

@@ -22,6 +22,8 @@ const START_TIMEOUT_MS = 12000;
 /** Músicas recentes de cada servidor não voltam na partida seguinte. */
 const MAX_RECENT = 40;
 const MAX_GUESS_LENGTH = 100;
+/** Se a busca estiver fora do ar, insistir na lista inteira só pioraria um bloqueio. */
+const MAX_FAILURES = 4;
 
 const { reward, hintReward, maxPaidPerDay } = economy.guess;
 const recentSongs = new Map();
@@ -111,9 +113,9 @@ class GuessGame {
     return this.textChannel.send({ embeds: [this.embed(title, description)], components, allowedMentions: { parse: [] } });
   }
 
-  /** Toca o trecho da próxima música que carregar. As que falharem são puladas sem gastar a rodada. */
+  /** Toca o trecho da próxima música que carregar. As que falharem são puladas sem gastar a rodada, até MAX_FAILURES seguidas. */
   async playNext(songs) {
-    while (songs.length && !this.stopped) {
+    for (let failures = 0; failures < MAX_FAILURES && songs.length && !this.stopped; failures += 1) {
       const song = songs.shift();
       try {
         const found = await this.lavalink.searchTracks(this.player, { query: `${song.title} ${song.artist}`, source: "ytmsearch" }, this.client.user);
