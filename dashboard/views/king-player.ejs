@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
+    <link rel="stylesheet" href="<%= asset('/style.css') %>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
+    <link rel="stylesheet" href="<%= asset('/index.css') %>">
+    <title>King Player | <%= websiteInfo.name %></title>
+    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king-player.css') %>">
+  </head>
+  <body>
+    <%- include('header') %>
+
+    <div id="kp" class="kp" data-fallback-cover="<%= bot.avatar512 %>">
+      <nav class="kp-side" aria-label="King Player">
+        <button type="button" class="kp-link" data-view="home"><i class="fas fa-home" aria-hidden="true"></i>Início</button>
+        <button type="button" class="kp-link" data-view="search"><i class="fas fa-search" aria-hidden="true"></i>Buscar</button>
+        <button type="button" class="kp-link" data-view="playlists"><i class="fas fa-list-ul" aria-hidden="true"></i>Playlists</button>
+        <div class="kp-side-lists" id="kp-side-lists"></div>
+      </nav>
+
+      <main class="kp-main" id="kp-main" tabindex="-1">
+        <p class="kp-voice" id="kp-voice" role="status"><i class="fas fa-headphones" aria-hidden="true"></i><span>Procurando seu canal de voz</span></p>
+
+        <section class="kp-view" data-panel="home">
+          <h1>O que vai tocar hoje?</h1>
+          <button type="button" class="kp-fake-search" data-view="search"><i class="fas fa-search" aria-hidden="true"></i>Buscar música, artista ou link</button>
+          <h2>Estilos</h2>
+          <div class="kp-tiles">
+            <% themes.forEach((theme) => { %>
+              <button type="button" class="kp-tile" data-theme-id="<%= theme.id %>"><span><%= theme.label %></span></button>
+            <% }) %>
+          </div>
+          <div id="kp-home-lists" hidden>
+            <h2>Suas playlists</h2>
+            <div class="kp-cards" id="kp-home-cards"></div>
+          </div>
+          <div id="kp-recent" hidden>
+            <h2>Tocadas por você</h2>
+            <div class="kp-tracks" id="kp-recent-tracks"></div>
+          </div>
+        </section>
+
+        <section class="kp-view" data-panel="search" hidden>
+          <h1 class="visually-hidden">Buscar</h1>
+          <form class="kp-search" id="kp-search" role="search">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="search" id="kp-query" name="q" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Música, artista ou link" aria-label="Buscar música, artista ou link">
+            <button type="submit" class="kp-primary">Buscar</button>
+          </form>
+          <div class="kp-tracks" id="kp-results" aria-live="polite"><p class="kp-empty">Escreva o nome de uma música ou cole um link.</p></div>
+        </section>
+
+        <section class="kp-view" data-panel="playlists" hidden>
+          <div class="kp-view-head">
+            <h1>Playlists</h1>
+            <button type="button" class="kp-primary" data-new-playlist><i class="fas fa-plus" aria-hidden="true"></i>Nova playlist</button>
+          </div>
+          <div class="kp-cards" id="kp-cards"></div>
+        </section>
+
+        <section class="kp-view" data-panel="tracks" hidden>
+          <button type="button" class="kp-back" id="kp-back"><i class="fas fa-arrow-left" aria-hidden="true"></i>Voltar</button>
+          <div class="kp-view-head">
+            <div><h1 id="kp-list-title"></h1><p id="kp-list-meta"></p></div>
+            <div class="kp-list-actions" id="kp-list-actions"></div>
+          </div>
+          <div class="kp-tracks" id="kp-list-tracks"></div>
+        </section>
+      </main>
+
+      <aside class="kp-now" id="kp-now" aria-label="Tocando agora">
+        <button type="button" class="kp-icon kp-now-close" id="kp-now-close" aria-label="Fechar"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+        <div class="kp-now-empty" id="kp-now-empty">
+          <span class="kp-disc is-paused"><img src="<%= bot.avatar512 %>" alt=""></span>
+          <p>Nada tocando. Escolha uma música para começar.</p>
+        </div>
+        <div id="kp-now-song" hidden>
+          <span class="kp-disc" id="kp-disc"><img id="kp-now-cover" src="<%= bot.avatar512 %>" alt=""></span>
+          <h2 id="kp-now-title"></h2>
+          <p id="kp-now-artist"></p>
+          <div class="kp-now-main">
+            <div class="kp-seek">
+              <span data-time>0:00</span>
+              <input type="range" class="kp-range" data-seek min="0" max="1" value="0" step="1" aria-label="Posição da música">
+              <span data-total>0:00</span>
+            </div>
+            <div class="kp-bar-buttons">
+              <button type="button" class="kp-icon" data-control="previous" aria-label="Música anterior" title="Música anterior"><i class="fas fa-step-backward" aria-hidden="true"></i></button>
+              <button type="button" class="kp-icon kp-play" data-control="toggle_pause" aria-label="Pausar" title="Pausar"><i class="fas fa-pause" aria-hidden="true"></i></button>
+              <button type="button" class="kp-icon" data-control="skip" aria-label="Próxima música" title="Próxima música"><i class="fas fa-step-forward" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div class="kp-now-tools">
+            <button type="button" class="kp-icon" data-control="shuffle" aria-label="Embaralhar" title="Embaralhar"><i class="fas fa-random" aria-hidden="true"></i></button>
+            <button type="button" class="kp-icon" data-control="loop_cycle" aria-label="Loop" title="Loop"><i class="fas fa-redo" aria-hidden="true"></i></button>
+            <button type="button" class="kp-icon" data-control="toggle_autoplay" aria-label="Fila infinita" title="Fila infinita"><i class="fas fa-infinity" aria-hidden="true"></i></button>
+            <button type="button" class="kp-icon" id="kp-now-save" aria-label="Salvar em uma playlist" title="Salvar em uma playlist"><i class="fas fa-folder-plus" aria-hidden="true"></i></button>
+            <a class="kp-icon" id="kp-queue-link" href="/queuedashboard" aria-label="Abrir a fila completa e a letra" title="Fila completa e letra"><i class="fas fa-align-left" aria-hidden="true"></i></a>
+          </div>
+          <p class="kp-note" id="kp-note" hidden></p>
+          <h3>A seguir</h3>
+          <div class="kp-next" id="kp-next"></div>
+        </div>
+      </aside>
+
+      <div class="kp-bar" id="kp-bar" hidden>
+        <button type="button" class="kp-bar-song" id="kp-bar-song" aria-label="Abrir a música atual">
+          <img id="kp-bar-cover" src="<%= bot.avatar512 %>" alt="">
+          <span><b id="kp-bar-title"></b><small id="kp-bar-artist"></small></span>
+        </button>
+        <div class="kp-bar-center">
+          <div class="kp-bar-buttons">
+            <button type="button" class="kp-icon" data-control="previous" aria-label="Música anterior" title="Música anterior"><i class="fas fa-step-backward" aria-hidden="true"></i></button>
+            <button type="button" class="kp-icon kp-play" data-control="toggle_pause" aria-label="Pausar" title="Pausar"><i class="fas fa-pause" aria-hidden="true"></i></button>
+            <button type="button" class="kp-icon" data-control="skip" aria-label="Próxima música" title="Próxima música"><i class="fas fa-step-forward" aria-hidden="true"></i></button>
+          </div>
+          <div class="kp-seek">
+            <span data-time>0:00</span>
+            <input type="range" class="kp-range" data-seek min="0" max="1" value="0" step="1" aria-label="Posição da música">
+            <span data-total>0:00</span>
+          </div>
+        </div>
+        <label class="kp-volume"><i class="fas fa-volume-up" aria-hidden="true"></i><input type="range" class="kp-range" id="kp-volume" min="0" max="150" value="50" step="1" aria-label="Volume"></label>
+      </div>
+    </div>
+
+    <dialog class="kp-sheet" id="kp-sheet" aria-labelledby="kp-sheet-title">
+      <div class="kp-sheet-body">
+        <h2 id="kp-sheet-title"></h2>
+        <p id="kp-sheet-text"></p>
+        <div class="kp-sheet-options" id="kp-sheet-options"></div>
+        <form id="kp-sheet-form">
+          <input type="text" id="kp-sheet-name" maxlength="40" autocomplete="off" placeholder="Nome da nova playlist" aria-label="Nome da nova playlist">
+          <button type="submit" class="kp-primary" id="kp-sheet-submit">Criar</button>
+        </form>
+        <button type="button" class="kp-sheet-cancel" id="kp-sheet-cancel">Cancelar</button>
+      </div>
+    </dialog>
+
+    <script src="<%= asset('/king-player.js') %>" defer></script>
+  </body>
+</html>
