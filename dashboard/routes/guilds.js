@@ -5,6 +5,7 @@ const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { getBotData } = require("../viewData");
+const { getHourlyUsage } = require("../usageStats");
 const { setStay247 } = require("../../handlers/stay247");
 const { WELCOME_DEFAULTS, normalizeWelcome } = require("../../handlers/welcome");
 
@@ -49,9 +50,9 @@ module.exports = ({
     // Dashboard endpoint.
     router.get("/dashboard", checkAuth, async (req,res) => {
       if(!req.isAuthenticated() || !req.user)
-      return res.redirect("/?error=" + encodeURIComponent("Login First!"));
+      return res.redirect("/?error=" + encodeURIComponent("Entre com o Discord primeiro."));
       if(!req.user.guilds)
-      return res.redirect("/?error=" + encodeURIComponent("Unable to get your Guilds!"));
+      return res.redirect("/?error=" + encodeURIComponent("O Discord não enviou seus servidores. Entre de novo."));
         res.render("dashboard", {
           req: req,
           user: req.isAuthenticated() ? req.user : null,
@@ -74,7 +75,7 @@ module.exports = ({
     router.get("/dashboard/:guildID", checkAuth, async (req, res) => {
       // We validate the request, check if guild exists, member is in guild and if member has minimum permissions, if not, we redirect it back.
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Can't get Guild Information Data"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Não encontrei esse servidor. O King ainda está nele?"));
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try {
@@ -83,9 +84,9 @@ module.exports = ({
           console.error(`Couldn't fetch ${req.user.id} in ${guild.name}: ${err}`);
         }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Unable to fetch you, sorry!"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Você não está nesse servidor."));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("You are not allowed to do that!"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você precisa da permissão Gerenciar servidor."));
       }
       client.settings.ensure(guild.id, {
         prefix: BotConfig.prefix,
@@ -119,6 +120,7 @@ module.exports = ({
       // We render template using the absolute path of the template and the merged default data with the additional data provided.
       res.render("settings", {
           auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
+          activity: await getHourlyUsage({ guildId: guild.id }).catch(() => Array(24).fill(0)),
           welcomeDefaults: WELCOME_DEFAULTS,
           req: req,
           user: req.isAuthenticated() ? req.user : null,
@@ -142,7 +144,7 @@ module.exports = ({
     router.post("/dashboard/:guildID", checkAuth, async (req, res) => {
       // We validate the request, check if guild exists, member is in guild and if member has minimum permissions, if not, we redirect it back.
       const guild = client.guilds.cache.get(req.params.guildID);
-      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Can't get Guild Information Data!"));
+      if (!guild) return res.redirect("/dashboard?error=" + encodeURIComponent("Não encontrei esse servidor. O King ainda está nele?"));
       let member = guild.members.cache.get(req.user.id);
       if (!member) {
         try {
@@ -151,9 +153,9 @@ module.exports = ({
           console.error(`Couldn't fetch ${req.user.id} in ${guild.name}: ${err}`);
         }
       }
-      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Can't Information Data about you!"));
+      if (!member) return res.redirect("/dashboard?error=" + encodeURIComponent("Você não está nesse servidor."));
       if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-        return res.redirect("/dashboard?error=" + encodeURIComponent("You are not allowed to do that!"));
+        return res.redirect("/dashboard?error=" + encodeURIComponent("Você precisa da permissão Gerenciar servidor."));
       }
 
       // Verificação de segurança para req.body
@@ -164,11 +166,10 @@ module.exports = ({
 
       if(req.body.prefix) client.settings.set(guild.id, String(req.body.prefix).split(" ")[0], "prefix")
       if(req.body.defaultvolume) client.settings.set(guild.id, Number(req.body.defaultvolume), "defaultvolume")
-      // Corrigir lógica do autoplay - só salvar se vier no formulário
-      if(req.body.defaultautoplay !== undefined) {
-        const autoplayValue = req.body.defaultautoplay === 'on' || req.body.defaultautoplay === 'true';
-        client.settings.set(guild.id, autoplayValue, "defaultautoplay");
-      }
+      // Caixa desmarcada não é enviada pelo formulário, então ausência significa desligado.
+      const isOn = (value) => value === "on" || value === "true";
+      const autoplay = isOn(req.body.defaultautoplay);
+      client.settings.set(guild.id, autoplay, "defaultautoplay");
 
       //mix default (spotify or youtube)
       if (req.body.mixDefault) {
@@ -186,6 +187,9 @@ module.exports = ({
       client.settings.set(guild.id, safeFilters, "defaultfilters");
 
       const activeQueue = client.distube.getQueue(guild.id);
+      if (activeQueue && Boolean(activeQueue.autoplay) !== autoplay && typeof activeQueue.toggleAutoplay === "function") {
+        await Promise.resolve(activeQueue.toggleAutoplay()).catch((error) => console.error("[dashboard] Falha ao mudar a fila infinita:", error?.message || error));
+      }
       if (activeQueue?.filters && typeof activeQueue.filters.set === "function") {
         if (safeFilters.length) {
           await activeQueue.filters.set(safeFilters).catch(() => {});
@@ -194,8 +198,7 @@ module.exports = ({
         }
       }
 
-      // Caixa desmarcada não é enviada pelo formulário, então ausência significa desligado.
-      const stay247 = req.body.stay247 === "on" || req.body.stay247 === "true";
+      const stay247 = isOn(req.body.stay247);
       await setStay247(client, guild.id, stay247).catch((error) => {
         console.error("[dashboard] Falha ao sair do canal ao desligar o modo 24/7:", error?.message || error);
       });
@@ -212,7 +215,7 @@ module.exports = ({
       const safeModerationRoles = normalizeSettingsArray(req.body.moderationRoles);
       client.settings.set(guild.id, safeModerationRoles, "moderationRoles");
 
-      const moderationLogEnabled = req.body.moderationLogEnabled === "on" || req.body.moderationLogEnabled === "true";
+      const moderationLogEnabled = isOn(req.body.moderationLogEnabled);
       const moderationLogType = req.body.moderationLogType === "webhook" ? "webhook" : "channel";
       client.settings.set(guild.id, moderationLogEnabled, "moderationLogEnabled");
       client.settings.set(guild.id, moderationLogType, "moderationLogType");
@@ -246,7 +249,6 @@ module.exports = ({
       } else if (!moderationLogWebhook) {
         client.settings.set(guild.id, null, "moderationLogWebhook");
       }
-      const isOn = (value) => value === "on" || value === "true";
       client.settings.set(guild.id, isOn(req.body.appealsEnabled), "appealsEnabled");
       client.settings.set(guild.id, isOn(req.body.welcomeEnabled), "welcomeEnabled");
       const welcomeChannelId = String(req.body.welcomeChannelId || "").trim();
@@ -287,82 +289,7 @@ module.exports = ({
           }
         }
       }
-      // We render template using the absolute path of the template and the merged default data with the additional data provided.
-      res.render("settings", {
-          auditEntries: await getAuditEntries({ guildId: guild.id }, 20),
-          welcomeDefaults: WELCOME_DEFAULTS,
-          req: req,
-          user: req.isAuthenticated() ? req.user : null,
-          guild: client.guilds.cache.get(req.params.guildID),
-          bot: getBotData(client),
-
-          Permissions: PermissionFlagsBits,
-          websiteInfo: websiteInfo,
-          callback: resolveCallbackForRequest(req),
-          categories: client.categories,
-          commands: client.commands,
-          BotConfig: BotConfig,
-          BotFilters: BotFilters,
-          SPOTIFY_MIXES: SPOTIFY_MIXES,
-          YT_MIXES: YT_MIXES,
-          BotEmojis: BotEmojis,
-        }
-      );
-    });
-
-    // Endpoint AJAX para atualização do autoplay
-    router.post("/dashboard/:guildID/settings/autoplay", checkAuth, async (req, res) => {
-      try {
-        const guild = client.guilds.cache.get(req.params.guildID);
-        if (!guild) {
-          return res.json({ success: false, message: "Servidor não encontrado" });
-        }
-
-        let member = guild.members.cache.get(req.user.id);
-        if (!member) {
-          try {
-            member = await guild.members.fetch(req.user.id);
-          } catch {
-            member = null;
-          }
-        }
-        if (!member || !member.permissions.has(PermissionFlagsBits.ManageGuild)) {
-          return res.json({ success: false, message: "Você não tem permissão para isso" });
-        }
-
-        const { defaultautoplay } = req.body;
-
-        // Validar o valor
-        if (typeof defaultautoplay !== 'boolean') {
-          return res.json({ success: false, message: "Valor inválido" });
-        }
-
-        // Salvar no banco de dados
-        client.settings.set(guild.id, defaultautoplay, "defaultautoplay");
-
-        // Aplicar a fila ativa se existir
-        const activeQueue = client.distube.getQueue(guild.id);
-        if (activeQueue && typeof activeQueue.toggleAutoplay === 'function') {
-          try {
-            if (activeQueue.autoplay !== defaultautoplay) {
-              await activeQueue.toggleAutoplay();
-            }
-          } catch (error) {
-            console.error('Erro ao atualizar autoplay na fila:', error);
-          }
-        }
-
-        res.json({
-          success: true,
-          message: `Reprodução automática ${defaultautoplay ? 'ativada' : 'desativada'} com sucesso.`
-        });
-      } catch (error) {
-        console.error('Erro no endpoint de autoplay:', error);
-        res.json({
-          success: false,
-          message: 'Erro ao salvar configuração.'
-        });
-      }
+      return res.redirect(`/dashboard/${guild.id}?success=${encodeURIComponent("Alterações salvas.")}`);
     });
 
     return router;

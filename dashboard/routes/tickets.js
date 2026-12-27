@@ -244,10 +244,10 @@ module.exports = ({
           client.settings.set(guild.id, closeData, "ticketCloseEmbed");
         }
 
-        res.redirect(`/dashboard/${guild.id}/tickets/embed?success=` + encodeURIComponent("Embed salva com sucesso!") + `&returnTo=${encodeURIComponent(returnTo)}`);
+        res.redirect(`/dashboard/${guild.id}/tickets/embed?success=` + encodeURIComponent("Mensagens salvas.") + `&returnTo=${encodeURIComponent(returnTo)}`);
       } catch (err) {
         console.error("[Embed] Erro ao salvar embed:", err);
-        res.redirect(`/dashboard/${guild.id}/tickets/embed?error=` + encodeURIComponent("Erro ao salvar embed") + `&returnTo=${encodeURIComponent(returnTo)}`);
+        res.redirect(`/dashboard/${guild.id}/tickets/embed?error=` + encodeURIComponent("Não foi possível salvar as mensagens.") + `&returnTo=${encodeURIComponent(returnTo)}`);
       }
     });
 
@@ -342,7 +342,7 @@ module.exports = ({
         return res.json({ ok: true, message: "Ticket reaberto com sucesso" });
       } catch (err) {
         console.error(err);
-        return res.status(500).json({ ok: false, message: "Erro ao reopen ticket" });
+        return res.status(500).json({ ok: false, message: "Erro ao reabrir ticket" });
       }
     });
 

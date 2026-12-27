@@ -3,9 +3,9 @@ const { isDeveloper } = require("../handlers/devUtils");
 
 const hasManageGuildPermission = (permissionsValue) => {
   try {
-    const perms = BigInt(permissionsValue || 0);
-    const MANAGE_GUILD = 0x20n;
-    return (perms & MANAGE_GUILD) === MANAGE_GUILD;
+    // O Discord não inclui as permissões implícitas, então um administrador pode vir sem Gerenciar servidor.
+    const CAN_MANAGE = 0x28n; // Administrador ou Gerenciar servidor
+    return (BigInt(permissionsValue || 0) & CAN_MANAGE) !== 0n;
   } catch {
     return false;
   }

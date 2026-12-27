@@ -1,511 +1,70 @@
+<%
+  const value = (key, fallback) => settings?.[key] ?? fallback;
+  const roles = [...guild.roles.cache.values()].filter(({ name }) => name !== '@everyone').sort((a, b) => b.position - a.position).map(({ id, name }) => [id, `@${name}`]);
+  const channels = [...guild.channels.cache.values()].filter((channel) => channel.isTextBased()).map(({ id, name }) => [id, `#${name}`]);
+  const penalties = [['none', 'Nada'], ['warn', 'Aviso'], ['mute', 'Silenciar'], ['kick', 'Expulsar'], ['ban', 'Banir']];
+  const rule = (name, title, text) => ({ name, title, text, checked: value(name, false) });
+%>
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="<%= asset('/index.css') %>">
-  <title>AutoMod | <%= guild.name %></title>
-  <style>
-    .settings-card {
-      background: var(--card-bg);
-      border: 1px solid var(--theme-border);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 20px;
-    }
+  <head><%- include('head', { title: `Moderação automática de ${guild.name}` }) %></head>
+  <body>
+    <%- include('header') %>
+    <div class="k-server">
+      <%- include('server-nav', { section: 'automatica' }) %>
+      <main class="k-page">
+        <header class="k-head"><div><h1>Moderação automática</h1><p>Regras que agem quando a equipe está longe. Valem para todos, até para a administração.</p></div></header>
+        <form method="POST" action="/dashboard/<%= guild.id %>/automod" class="settings-form k-stack" data-dirty-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <%- include('form/switch', rule('automodEnabled', 'Ligar a moderação automática', 'Desligada, nenhuma regra abaixo age')) %>
 
-    .settings-card h4 {
-      margin-bottom: 20px;
-      color: var(--text-main);
-      border-bottom: 1px solid var(--theme-border);
-      padding-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+          <section>
+            <h2>Regras</h2>
+            <%- include('form/switch', rule('automodAntiSpamEnabled', 'Spam', 'Apaga mensagens enviadas em sequência')) %>
+            <div class="k-grid k-detail" data-show-when="automodAntiSpamEnabled">
+              <%- include('form/input', { name: 'automodAntiSpamMaxMessages', label: 'Máximo de mensagens', type: 'number', value: value('automodAntiSpamMaxMessages', 5), attrs: { min: 2, max: 20 } }) %>
+              <%- include('form/input', { name: 'automodAntiSpamMaxSeconds', label: 'Em quantos segundos', type: 'number', value: value('automodAntiSpamMaxSeconds', 3), attrs: { min: 1, max: 60 } }) %>
+            </div>
+            <%- include('form/switch', rule('automodAntiLinksEnabled', 'Links', 'Apaga links para outros sites')) %>
+            <%- include('form/switch', rule('automodAntiInviteEnabled', 'Convites', 'Apaga convites de outros servidores')) %>
+            <%- include('form/switch', rule('automodAntiWordsEnabled', 'Palavras bloqueadas', 'Apaga a mensagem e avisa a pessoa')) %>
+            <div class="k-grid k-detail" data-show-when="automodAntiWordsEnabled">
+              <%- include('form/input', { name: 'automodAntiWordsList', label: 'Palavras, separadas por vírgula', type: 'area', value: [].concat(value('automodAntiWordsList', [])).join(', '), attrs: { rows: 4 } }) %>
+              <%- include('form/input', { name: 'automodAntiWordsWarnMessage', label: 'Aviso para a pessoa', type: 'area', value: value('automodAntiWordsWarnMessage', '') || 'Você usou palavras proibidas neste servidor.', attrs: { rows: 4 } }) %>
+            </div>
+            <%- include('form/switch', rule('automodAntiNewAccountsEnabled', 'Contas novas', 'Expulsa quem entra com uma conta criada há pouco')) %>
+            <div class="k-grid k-detail" data-show-when="automodAntiNewAccountsEnabled">
+              <%- include('form/input', { name: 'automodAntiNewAccountsMinDays', label: 'Idade mínima da conta, em dias', type: 'number', value: value('automodAntiNewAccountsMinDays', 1), attrs: { min: 0, max: 365 } }) %>
+            </div>
+          </section>
 
-    .toggle-switch {
-      position: relative;
-      display: inline-block;
-      width: 50px;
-      height: 26px;
-    }
+          <section>
+            <h2>Punições em sequência</h2>
+            <div class="k-grid is-thirds">
+              <% [['automodPenalty1', 'Primeira infração', 'none'], ['automodPenalty2', 'Segunda', 'mute'], ['automodPenalty3', 'Terceira', 'kick']].forEach(([name, label, fallback]) => { %>
+                <%- include('form/select', { name, label, options: penalties, value: value(name, fallback) || fallback }) %>
+              <% }) %>
+              <%- include('form/select', { name: 'automodMuteRole', label: 'Cargo de silenciado', options: [['', 'Nenhum'], ...roles], value: value('automodMuteRole', '') }) %>
+              <%- include('form/select', { name: 'automodBypassRoles', label: 'Cargos ignorados', options: roles, value: value('automodBypassRoles', []), multiple: true, text: 'Nenhuma regra vale para eles.' }) %>
+            </div>
+          </section>
 
-    .toggle-switch input { opacity: 0; width: 0; height: 0; }
-
-    .toggle-slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: var(--panel-bg);
-      border: 1px solid var(--theme-border);
-      transition: 0.3s;
-      border-radius: 16px;
-    }
-
-    .toggle-slider:before {
-      position: absolute;
-      content: "";
-      height: 20px;
-      width: 20px;
-      left: 2px;
-      bottom: 2px;
-      background-color: var(--text-muted);
-      transition: 0.3s;
-      border-radius: 50%;
-    }
-
-    .toggle-switch input:checked + .toggle-slider {
-      background-color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .toggle-switch input:checked + .toggle-slider:before {
-      transform: translateX(24px);
-      background-color: white;
-    }
-
-    .rule-card {
-      background: var(--panel-bg);
-      border: 1px solid var(--theme-border);
-      border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 12px;
-      transition: all 0.3s;
-    }
-
-    .rule-card.enabled {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-
-    .rule-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .rule-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .rule-title i { color: var(--accent-text); }
-    .rule-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
-
-    .info-box {
-      background: rgba(88, 101, 242, 0.1);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 16px;
-    }
-  </style>
-    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
-    <link rel="stylesheet" href="<%= asset('/king.css') %>">
-  </head>
-<body>
-  <%- include('header'); -%>
-
-  <section class="dashboard-page settings-page">
-    <div class="section-header">
-      <h1><i class="fas fa-shield-alt"></i> Auto-Moderação</h1>
-      <p class="section-description">Configure regras automáticas de moderação para seu servidor.</p>
+          <section>
+            <h2>Registro</h2>
+            <div class="k-grid">
+              <%- include('form/select', { name: 'automodLogType', label: 'Enviar por', options: [['channel', 'Canal'], ['webhook', 'Webhook']], value: value('automodLogType', 'channel') }) %>
+              <div data-show-when="automodLogType=channel"><%- include('form/select', { name: 'automodLogChannelId', label: 'Canal de registro', options: [['', 'Não registrar'], ...channels], value: value('automodLogChannelId', '') }) %></div>
+              <div data-show-when="automodLogType=webhook"><%- include('form/input', { name: 'automodLogWebhook', label: 'Endereço do webhook', value: value('automodLogWebhook', ''), attrs: { placeholder: 'https://discord.com/api/webhooks/', autocomplete: 'off' } }) %></div>
+              <%- include('form/input', { name: 'automodLogMessage', label: 'Mensagem do registro', value: value('automodLogMessage', '') || '{user} | {type} | {reason}', text: 'Use {user} para a pessoa, {type} para a regra, {reason} para o motivo, {guild} para o servidor e {channel} para o canal.' }) %>
+              <div class="k-field"><b>Prévia do registro</b><p id="log-preview" data-guild="<%= guild.name %>"></p></div>
+            </div>
+          </section>
+          <%- include('form/save') %>
+        </form>
+      </main>
     </div>
-      <nav class="panel-page-nav" aria-label="Se&#231;&#245;es do painel">
-        <a href="/dashboard/<%= guild.id %>"><i class="fas fa-sliders-h" aria-hidden="true"></i> Geral</a>
-        <a href="/dashboard/<%= guild.id %>/automod" aria-current="page"><i class="fas fa-shield-alt" aria-hidden="true"></i> Modera&#231;&#227;o</a>
-        <a href="/dashboard/<%= guild.id %>/tickets"><i class="fas fa-ticket-alt" aria-hidden="true"></i> Tickets</a>
-        <a href="/queue/<%= guild.id %>"><i class="fas fa-music" aria-hidden="true"></i> M&#250;sica</a>
-      </nav>
-
-    <form method="POST" action="/dashboard/<%= guild.id %>/automod" class="settings-form">
-      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-      <div class="row">
-        <div class="col-lg-8">
-          <div class="info-box">
-            <i class="fas fa-info-circle"></i>
-            <strong>Info:</strong> As regras se aplicam a todos os membros, inclusive admins e dono do servidor.
-          </div>
-
-          <div class="settings-card">
-            <h4><i class="fas fa-cog"></i> Configurações Gerais</h4>
-            
-            <div class="d-flex align-items-center justify-content-between mb-4">
-              <div>
-                <label style="font-weight: 600;" for="automodEnabled">Ativar Auto-Moderação</label>
-                <small class="text-muted d-block">Ativa todas as regras de moderação</small>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="automodEnabled" name="automodEnabled" value="on" <%= settings && settings.automodEnabled ? 'checked' : '' %>>
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-
-            <div class="mb-4">
-              <label class="form-label" for="automodBypassRoles">
-                <i class="fas fa-shield-alt"></i> Cargos Ignorados
-              </label>
-              <small class="text-muted d-block mb-2">Membros com esses cargos não serão afetados por nenhuma regra de moderação</small>
-              <select name="automodBypassRoles" id="automodBypassRoles" class="form-select" multiple size="4">
-                <% guild.roles.cache.filter(r => r.name !== '@everyone').sort((a, b) => b.position - a.position).forEach(role => { %>
-                  <option value="<%= role.id %>" 
-                    <%= settings && settings.automodBypassRoles && settings.automodBypassRoles.includes(role.id) ? 'selected' : '' %>>
-                    <%= role.name %>
-                  </option>
-                <% }); %>
-              </select>
-              <small class="text-muted">Segure Ctrl/Cmd para selecionar múltiplos cargos</small>
-            </div>
-
-            <div class="mb-3">
-              <span class="form-label d-inline-block" id="automodLogTypeLabel">Tipo de Log</span>
-              <div class="d-flex gap-3" role="radiogroup" aria-labelledby="automodLogTypeLabel">
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" id="automodLogTypeChannel" name="automodLogType" value="channel" 
-                    <%= !settings || settings.automodLogType === 'channel' ? 'checked' : '' %>>
-                  <label class="form-check-label" for="automodLogTypeChannel">Canal de Texto</label>
-                </div>
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" id="automodLogTypeWebhook" name="automodLogType" value="webhook" 
-                    <%= settings && settings.automodLogType === 'webhook' ? 'checked' : '' %>>
-                  <label class="form-check-label" for="automodLogTypeWebhook">Webhook</label>
-                </div>
-              </div>
-            </div>
-
-            <div class="mb-3" id="logChannelSection">
-              <label class="form-label" for="automodLogChannelId">Canal de Logs</label>
-              <select name="automodLogChannelId" id="automodLogChannelId" class="form-select">
-                <option value="">Selecione um canal...</option>
-                <% guild.channels.cache.filter(c => c.isTextBased()).forEach(channel => { %>
-                  <option value="<%= channel.id %>" <%= settings && settings.automodLogChannelId === channel.id ? 'selected' : '' %>>
-                    #<%= channel.name %>
-                  </option>
-                <% }); %>
-              </select>
-            </div>
-
-            <div class="mb-3" id="logWebhookSection" style="<%= settings && settings.automodLogType === 'webhook' ? '' : 'display:none;' %>">
-              <label class="form-label" for="automodLogWebhook">URL do Webhook</label>
-              <input type="text" name="automodLogWebhook" id="automodLogWebhook" class="form-control" 
-                value="<%= settings && settings.automodLogWebhook ? settings.automodLogWebhook : '' %>"
-                placeholder="https://discord.com/api/webhooks/...">
-            </div>
-
-            <hr class="my-4">
-
-            <div class="mb-3">
-              <label class="form-label" for="logMessageInput">Mensagem do Log</label>
-              <div class="d-flex gap-2">
-                <input type="text" name="automodLogMessage" readonly class="form-control" 
-                  id="logMessageInput" 
-                  value="<%= settings && settings.automodLogMessage ? settings.automodLogMessage : '{user} | {type} | {reason}' %>">
-                <button type="button" class="btn btn-outline-secondary" onclick="openLogMessageModal()" title="Editar mensagem">
-                  <i class="fas fa-edit"></i>
-                </button>
-              </div>
-              <small class="text-muted">
-                Use o botão <i class="fas fa-edit"></i> para editar com preview em tempo real.
-              </small>
-            </div>
-
-            <hr class="my-4">
-
-            <h5><i class="fas fa-exclamation-triangle"></i> Sistema de Penalidades</h5>
-            <p class="text-muted small mb-3">Configurações válidas para todas as regras de moderação.</p>
-
-            <div class="col-md-6">
-              <label class="form-label" for="automodMuteRole">Role de Mute</label>
-              <select name="automodMuteRole" id="automodMuteRole" class="form-select">
-                <option value="">Nenhuma</option>
-                <% guild.roles.cache.filter(r => r.name !== '@everyone').sort((a, b) => b.position - a.position).forEach(role => { %>
-                  <option value="<%= role.id %>" <%= settings && settings.automodMuteRole === role.id ? 'selected' : '' %>>
-                    <%= role.name %>
-                  </option>
-                <% }); %>
-              </select>
-            </div>
-
-            <div class="row mt-3">
-              <div class="col-md-4">
-                <label class="form-label" for="automodPenalty1">1ª Infração</label>
-                <select name="automodPenalty1" id="automodPenalty1" class="form-select">
-                  <option value="none" <%= !settings || settings.automodPenalty1 === 'none' ? 'selected' : '' %>>Nenhuma</option>
-                  <option value="warn" <%= settings && settings.automodPenalty1 === 'warn' ? 'selected' : '' %>>Apenas aviso</option>
-                  <option value="mute" <%= settings && settings.automodPenalty1 === 'mute' ? 'selected' : '' %>>Mute</option>
-                  <option value="kick" <%= settings && settings.automodPenalty1 === 'kick' ? 'selected' : '' %>>Kick</option>
-                  <option value="ban" <%= settings && settings.automodPenalty1 === 'ban' ? 'selected' : '' %>>Ban</option>
-                </select>
-              </div>
-              <div class="col-md-4">
-                <label class="form-label" for="automodPenalty2">2ª Infração</label>
-                <select name="automodPenalty2" id="automodPenalty2" class="form-select">
-                  <option value="none" <%= !settings || settings.automodPenalty2 === 'none' ? 'selected' : '' %>>Nenhuma</option>
-                  <option value="warn" <%= settings && settings.automodPenalty2 === 'warn' ? 'selected' : '' %>>Apenas aviso</option>
-                  <option value="mute" <%= settings && settings.automodPenalty2 === 'mute' ? 'selected' : '' %>>Mute</option>
-                  <option value="kick" <%= settings && settings.automodPenalty2 === 'kick' ? 'selected' : '' %>>Kick</option>
-                  <option value="ban" <%= settings && settings.automodPenalty2 === 'ban' ? 'selected' : '' %>>Ban</option>
-                </select>
-              </div>
-              <div class="col-md-4">
-                <label class="form-label" for="automodPenalty3">3ª Infração (máxima)</label>
-                <select name="automodPenalty3" id="automodPenalty3" class="form-select">
-                  <option value="none" <%= !settings || settings.automodPenalty3 === 'none' ? 'selected' : '' %>>Nenhuma</option>
-                  <option value="warn" <%= settings && settings.automodPenalty3 === 'warn' ? 'selected' : '' %>>Apenas aviso</option>
-                  <option value="mute" <%= settings && settings.automodPenalty3 === 'mute' ? 'selected' : '' %>>Mute</option>
-                  <option value="kick" <%= settings && settings.automodPenalty3 === 'kick' ? 'selected' : '' %>>Kick</option>
-                  <option value="ban" <%= settings && settings.automodPenalty3 === 'ban' ? 'selected' : '' %>>Ban</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="settings-card">
-            <h4><i class="fas fa-bolt"></i> Regras de Moderação</h4>
-
-            <div class="rule-card <%= settings && settings.automodAntiSpamEnabled ? 'enabled' : '' %>">
-              <div class="rule-header">
-                <div class="rule-title">
-                  <i class="fas fa-comment-dots"></i>
-                  Anti-Spam
-                </div>
-                <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiSpamEnabled" aria-label="Ativar Anti-Spam" value="on" <%= settings && settings.automodAntiSpamEnabled ? 'checked' : '' %>>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="rule-desc">Bloqueia spam de mensagens repetidas</div>
-              <div class="row">
-                <div class="col-md-6">
-                  <label class="form-label" for="automodAntiSpamMaxMessages">Máximo de mensagens</label>
-                  <input type="number" name="automodAntiSpamMaxMessages" id="automodAntiSpamMaxMessages" class="form-control" 
-                    value="<%= settings ? settings.automodAntiSpamMaxMessages : 5 %>" min="2" max="20">
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label" for="automodAntiSpamMaxSeconds">Em segundos</label>
-                  <input type="number" name="automodAntiSpamMaxSeconds" id="automodAntiSpamMaxSeconds" class="form-control" 
-                    value="<%= settings ? settings.automodAntiSpamMaxSeconds : 3 %>" min="1" max="60">
-                </div>
-              </div>
-            </div>
-
-            <div class="rule-card <%= settings && settings.automodAntiLinksEnabled ? 'enabled' : '' %>">
-              <div class="rule-header">
-                <div class="rule-title">
-                  <i class="fas fa-link"></i>
-                  Anti-Links
-                </div>
-                <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiLinksEnabled" aria-label="Ativar Anti-Links" value="on" <%= settings && settings.automodAntiLinksEnabled ? 'checked' : '' %>>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="rule-desc">Bloqueia envio de links externos</div>
-            </div>
-
-            <div class="rule-card <%= settings && settings.automodAntiInviteEnabled ? 'enabled' : '' %>">
-              <div class="rule-header">
-                <div class="rule-title">
-                  <i class="fas fa-user-friends"></i>
-                  Anti-Invite
-                </div>
-                <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiInviteEnabled" aria-label="Ativar Anti-Invite" value="on" <%= settings && settings.automodAntiInviteEnabled ? 'checked' : '' %>>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="rule-desc">Bloqueia convites de outros servidores</div>
-            </div>
-
-            <div class="rule-card <%= settings && settings.automodAntiWordsEnabled ? 'enabled' : '' %>">
-              <div class="rule-header">
-                <div class="rule-title">
-                  <i class="fas fa-comment-slash"></i>
-                  Anti-Palavras
-                </div>
-                <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiWordsEnabled" aria-label="Ativar Anti-Palavras" value="on" <%= settings && settings.automodAntiWordsEnabled ? 'checked' : '' %>>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="rule-desc">Bloqueia palavras específicas com sistema de infrações progressivas</div>
-              
-              <div class="mt-3">
-                <label class="form-label" for="automodAntiWordsWarnMessage">Mensagem de aviso</label>
-                <input type="text" name="automodAntiWordsWarnMessage" id="automodAntiWordsWarnMessage" class="form-control" 
-                  value="<%= settings && settings.automodAntiWordsWarnMessage ? settings.automodAntiWordsWarnMessage : 'Você usou palavras proibidas neste servidor.' %>"
-                  placeholder="Mensagem exibida ao usuário">
-              </div>
-
-              <div class="mt-3">
-                <label class="form-label" for="automodAntiWordsList">Palavras bloqueadas (separadas por vírgula)</label>
-                <textarea name="automodAntiWordsList" id="automodAntiWordsList" class="form-control" rows="3" 
-                  placeholder="palavra1, palavra2, palavra3"><%= settings && settings.automodAntiWordsList && Array.isArray(settings.automodAntiWordsList) ? settings.automodAntiWordsList.join(', ') : '' %></textarea>
-                <small class="text-muted">Digite as palavras separadas por vírgula. Ex: palavra1, palavra2, palavra3</small>
-              </div>
-            </div>
-
-            <div class="rule-card <%= settings && settings.automodAntiNewAccountsEnabled ? 'enabled' : '' %>">
-              <div class="rule-header">
-                <div class="rule-title">
-                  <i class="fas fa-user-clock"></i>
-                  Anti-Contas Novas
-                </div>
-                <label class="toggle-switch">
-                  <input type="checkbox" name="automodAntiNewAccountsEnabled" aria-label="Ativar Anti-Contas Novas" value="on" <%= settings && settings.automodAntiNewAccountsEnabled ? 'checked' : '' %>>
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="rule-desc">Kicka membros com contas muito novas</div>
-              <div class="col-md-6">
-                <label class="form-label" for="automodAntiNewAccountsMinDays">Idade mínima (dias)</label>
-                <input type="number" name="automodAntiNewAccountsMinDays" id="automodAntiNewAccountsMinDays" class="form-control" 
-                  value="<%= settings ? settings.automodAntiNewAccountsMinDays : 1 %>" min="0" max="365">
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-lg-4">
-          <div class="settings-card">
-            <h4><i class="fas fa-info-circle"></i> Resumo</h4>
-            <ul class="list-unstyled small">
-              <li class="mb-2">
-                <i class="fas fa-<%= settings && settings.automodAntiSpamEnabled ? 'check-circle text-success' : 'times-circle text-danger' %>"></i>
-                Anti-Spam
-              </li>
-              <li class="mb-2">
-                <i class="fas fa-<%= settings && settings.automodAntiLinksEnabled ? 'check-circle text-success' : 'times-circle text-danger' %>"></i>
-                Anti-Links
-              </li>
-              <li class="mb-2">
-                <i class="fas fa-<%= settings && settings.automodAntiInviteEnabled ? 'check-circle text-success' : 'times-circle text-danger' %>"></i>
-                Anti-Invite
-              </li>
-              <li class="mb-2">
-                <i class="fas fa-<%= settings && settings.automodAntiWordsEnabled ? 'check-circle text-success' : 'times-circle text-danger' %>"></i>
-                Anti-Palavras
-              </li>
-              <li class="mb-2">
-                <i class="fas fa-<%= settings && settings.automodAntiNewAccountsEnabled ? 'check-circle text-success' : 'times-circle text-danger' %>"></i>
-                Anti-Contas Novas
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="btn-bar">
-        <a href="/dashboard/<%= guild.id %>" class="btn btn-outline-secondary">
-          <i class="fas fa-arrow-left"></i> Voltar
-        </a>
-        <button type="submit" class="btn btn-primary">
-          <i class="fas fa-save"></i> Salvar Configurações
-        </button>
-      </div>
-    </form>
-  </section>
-
-  <div class="modal fade" id="logMessageModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Mensagem de Log</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <label class="form-label fw-bold" for="logMessageEditor">Mensagem:</label>
-          <textarea id="logMessageEditor" class="form-control" rows="3" 
-            placeholder="{user} | {type} | {reason}"></textarea>
-          
-          <div class="mt-3">
-            <span class="form-label fw-bold d-inline-block">Preview (dados reais):</span>
-            <div id="logMessagePreview" class="p-3 rounded" style="background: #2f3136; color: #dcddde; font-family: monospace; min-height: 50px;"></div>
-          </div>
-          
-          <div class="mt-3 p-3 rounded" style="background: rgba(88, 101, 242, 0.1); border: 1px solid var(--accent);">
-            <small class="text-muted">
-              <strong>Variáveis disponíveis:</strong><br>
-              <code>{user}</code> → <%= guild.name %>#0001<br>
-              <code>{type}</code> → Anti-Palavras<br>
-              <code>{reason}</code> → Você usou palavras proibidas<br>
-              <code>{guild}</code> → <%= guild.name %><br>
-              <code>{channel}</code> → #geral
-            </small>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn btn-primary" onclick="saveLogMessage()">
-            <i class="fas fa-save"></i> Salvar
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <%- include('footer'); -%>
-  <script src="<%= asset('/settings-multiselect.js') %>"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js"></script>
-  <script>
-    document.querySelectorAll('input[name="automodLogType"]').forEach(radio => {
-      radio.addEventListener('change', function() {
-        document.getElementById('logChannelSection').style.display = this.value === 'channel' ? 'block' : 'none';
-        document.getElementById('logWebhookSection').style.display = this.value === 'webhook' ? 'block' : 'none';
-      });
-    });
-
-    document.querySelectorAll('.rule-card input[type="checkbox"]').forEach(checkbox => {
-      checkbox.addEventListener('change', function() {
-        const card = this.closest('.rule-card');
-        if (card) {
-          card.classList.toggle('enabled', this.checked);
-        }
-      });
-    });
-
-    const previewData = {
-      user: '<%= guild.name %>#1234',
-      type: 'Anti-Palavras',
-      reason: 'Você usou palavras proibidas',
-      guild: '<%= guild.name %>',
-      channel: '#geral'
-    };
-
-    function openLogMessageModal() {
-      const currentValue = document.getElementById('logMessageInput').value;
-      document.getElementById('logMessageEditor').value = currentValue;
-      updateLogPreview(currentValue);
-      new bootstrap.Modal(document.getElementById('logMessageModal')).show();
-    }
-
-    function updateLogPreview(template) {
-      let preview = template
-        .replace(/{user}/g, previewData.user)
-        .replace(/{type}/g, previewData.type)
-        .replace(/{reason}/g, previewData.reason)
-        .replace(/{guild}/g, previewData.guild)
-        .replace(/{channel}/g, previewData.channel);
-      document.getElementById('logMessagePreview').textContent = preview || 'Preview aparecerá aqui...';
-    }
-
-    function saveLogMessage() {
-      const value = document.getElementById('logMessageEditor').value;
-      document.getElementById('logMessageInput').value = value;
-      bootstrap.Modal.getInstance(document.getElementById('logMessageModal')).hide();
-    }
-
-    document.getElementById('logMessageEditor').addEventListener('input', function(e) {
-      updateLogPreview(e.target.value);
-    });
-  </script>
-</body>
+    <%- include('footer') %>
+    <script src="<%= asset('/settings-multiselect.js') %>" defer></script>
+    <script src="<%= asset('/panel.js') %>" defer></script>
+  </body>
 </html>

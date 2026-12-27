@@ -71,3 +71,13 @@ test("as estatísticas separam a equipe das outras pessoas e somam cassino e jog
   });
   assert.deepEqual(games, { total: 5, devs: 1, others: 1, top: [{ name: "slots", others: 3, devs: 1 }, { name: "ppt", others: 1, devs: 0 }] });
 });
+
+test("o uso por hora preenche as horas vazias e guarda o registro mais novo na última", async (t) => {
+  const { getHourlyUsage } = require("../dashboard/usageStats");
+  let pipeline;
+  t.mock.method(UsageEvent, "aggregate", async (stages) => { pipeline = stages; return [{ _id: 0, count: 2 }, { _id: 23, count: 3 }, { _id: 24, count: 1 }]; });
+  const hours = await getHourlyUsage({ guildId: "g" });
+  assert.equal(hours.length, 24);
+  assert.deepEqual([hours[0], hours[1], hours[23]], [2, 0, 4]);
+  assert.equal(pipeline[0].$match.guildId, "g");
+});

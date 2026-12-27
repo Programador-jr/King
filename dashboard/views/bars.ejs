@@ -1,0 +1,6 @@
+<%# { values, label, start, end, name(index) }: barras de uso com o total embaixo. %>
+<% const most = Math.max(1, ...values); const total = values.reduce((sum, value) => sum + value, 0); %>
+<div class="k-bars" role="img" aria-label="<%= total.toLocaleString('pt-BR') %> <%= label %>">
+  <% values.forEach((value, index) => { %><i<% if (value) { %> class="is-on" style="height: <%= Math.max(8, Math.round((value / most) * 100)) %>%"<% } %> title="<%= name(index) %>: <%= value.toLocaleString('pt-BR') %>"></i><% }) %>
+</div>
+<p class="k-range"><span><%= start %></span><span><%= total.toLocaleString('pt-BR') %> <%= label %></span><span><%= end %></span></p>

@@ -11,7 +11,7 @@ const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { getBotData } = require("../viewData");
-const { resolveDashboardButtonStyle, resolveValidatedPanelLogs } = require("../ticketPanelInput");
+const { buildPanelMessage, withButtonIds, resolveValidatedPanelLogs } = require("../ticketPanelInput");
 const { userCanManageGuild } = require("../accessControl");
 
 /** Criacao, edicao e envio dos paineis de ticket. */
@@ -82,7 +82,7 @@ module.exports = ({
           buttonLabel: buttonLabel
         });
 
-        return res.json({ ok: true, message: "Painel criado com sucesso" });
+        return res.json({ ok: true, message: "Painel publicado." });
       } catch (err) {
         console.error("[Create Panel] Erro:", err);
         return res.status(500).json({ ok: false, message: "Erro ao criar painel" });
@@ -128,7 +128,7 @@ module.exports = ({
           await client.ticketHandler.deletePanel(guildId, panel.id);
         }
 
-        return res.json({ ok: true, message: "Painel excluído com sucesso" });
+        return res.json({ ok: true, message: "Painel apagado." });
       } catch (err) {
         console.error("[Delete Panel] Erro:", err);
         return res.status(500).json({ ok: false, message: "Erro ao excluir painel" });
@@ -167,52 +167,12 @@ module.exports = ({
           return res.status(400).json({ ok: false, message: "Canal do painel não encontrado" });
         }
 
-        const discordEmbeds = (panel.embeds || []).map(embed => {
-          const e = new MessageEmbed();
-          if (embed.color) e.setColor(embed.color);
-          if (embed.title) e.setTitle(embed.title);
-          if (embed.description) e.setDescription(embed.description);
-          if (embed.url) e.setURL(embed.url);
-          if (embed.image) e.setImage(embed.image);
-          if (embed.thumbnail) e.setThumbnail(embed.thumbnail);
-          if (embed.author?.name) {
-            e.setAuthor({
-              name: embed.author.name,
-              ...(embed.author.url ? { url: embed.author.url } : {}),
-              ...(embed.author.icon_url ? { iconURL: embed.author.icon_url } : {})
-            });
-          }
-          if (embed.footer?.text) {
-            e.setFooter({
-              text: embed.footer.text,
-              ...(embed.footer.icon_url ? { iconURL: embed.footer.icon_url } : {})
-            });
-          }
-          return e;
-        });
+        const buttons = withButtonIds(panel.id, panel.buttons);
+        const message = await channel.send(buildPanelMessage({ embeds: panel.embeds, buttons }));
+        // Guarda a mensagem nova, para apagar o painel remover a certa.
+        await client.ticketHandler.updatePanel(guildId, panel.id, { buttons, messageId: message.id });
 
-        const rows = [];
-        const buttonRow = new MessageActionRow();
-
-        (panel.buttons || []).forEach(btn => {
-          const button = new MessageButton()
-            .setCustomId(btn.customId || 'create_ticket')
-            .setLabel(btn.label || 'Criar Ticket')
-            .setStyle(resolveDashboardButtonStyle(btn.style));
-          if (btn.emoji) button.setEmoji(btn.emoji);
-          buttonRow.addComponents(button);
-        });
-
-        if (buttonRow.components.length > 0) {
-          rows.push(buttonRow);
-        }
-
-        await channel.send({
-          embeds: discordEmbeds,
-          components: rows
-        });
-
-        return res.json({ ok: true, message: "Painel reenviado com sucesso" });
+        return res.json({ ok: true, message: "Painel reenviado." });
       } catch (err) {
         console.error("[Resend Panel] Erro:", err);
         return res.status(500).json({ ok: false, message: "Erro ao reenviar painel: " + err.message });
@@ -347,67 +307,14 @@ module.exports = ({
           return res.status(400).json({ ok: false, message: resolvedPanelLogs.message });
         }
 
-        const discordEmbeds = embeds.map(embed => {
-          const e = new MessageEmbed();
-          if (embed.color) e.setColor(embed.color);
-          if (embed.title) e.setTitle(embed.title);
-          if (embed.description) e.setDescription(embed.description);
-          if (embed.url) e.setURL(embed.url);
-          if (embed.image) e.setImage(embed.image);
-          if (embed.thumbnail) e.setThumbnail(embed.thumbnail);
-          if (embed.author?.name) {
-            e.setAuthor({
-              name: embed.author.name,
-              ...(embed.author.url ? { url: embed.author.url } : {}),
-              ...(embed.author.icon_url ? { iconURL: embed.author.icon_url } : {})
-            });
-          }
-          if (embed.footer?.text) {
-            e.setFooter({
-              text: embed.footer.text,
-              ...(embed.footer.icon_url ? { iconURL: embed.footer.icon_url } : {})
-            });
-          }
-          return e;
-        });
-
         const panelId = `panel-${Date.now()}`;
-
-        const rows = [];
-        const buttonRow = new MessageActionRow();
-
-        buttons.forEach(btn => {
-          const customId = btn.customId && btn.customId !== 'create_ticket'
-            ? btn.customId
-            : `create_ticket_${panelId}`;
-          const button = new MessageButton()
-            .setCustomId(customId)
-            .setLabel(btn.label || 'Criar Ticket')
-            .setStyle(resolveDashboardButtonStyle(btn.style));
-          if (btn.emoji) button.setEmoji(btn.emoji);
-          buttonRow.addComponents(button);
-        });
-
-        if (buttonRow.components.length > 0) {
-          rows.push(buttonRow);
-        }
-
-        const panelMessage = await channel.send({
-          embeds: discordEmbeds,
-          components: rows
-        });
+        const panelButtons = withButtonIds(panelId, buttons);
+        const panelMessage = await channel.send(buildPanelMessage({ embeds, buttons: panelButtons }));
 
         const TicketHandler = require("../../handlers/tickets");
         if (!client.ticketHandler) {
           client.ticketHandler = new TicketHandler(client);
         }
-
-        const updatedButtons = buttons.map(btn => ({
-          ...btn,
-          customId: btn.customId && btn.customId !== 'create_ticket'
-            ? btn.customId
-            : `create_ticket_${panelId}`
-        }));
 
         await client.ticketHandler.createPanel(guildId, {
           channelId: channelId,
@@ -417,7 +324,7 @@ module.exports = ({
           messageId: panelMessage.id,
           panelId: panelId,
           embeds: embeds,
-          buttons: updatedButtons,
+          buttons: panelButtons,
           questions: questions || []
         });
 
@@ -427,7 +334,7 @@ module.exports = ({
           ticketWebhook: null
         });
 
-        return res.json({ ok: true, message: "Painel criado com sucesso" });
+        return res.json({ ok: true, message: "Painel publicado." });
       } catch (err) {
         console.error("[Create Panel Advanced] Erro:", err);
         return res.status(500).json({ ok: false, message: "Erro ao criar painel: " + err.message });
@@ -506,6 +413,7 @@ module.exports = ({
           updatedLogs = resolvedPanelLogs.value;
         }
 
+        const updatedButtons = buttons ? withButtonIds(panelId, buttons) : panels[panelIndex].buttons;
         panels[panelIndex] = {
           ...panels[panelIndex],
           channelId: channelId || panels[panelIndex].channelId,
@@ -513,7 +421,7 @@ module.exports = ({
           categoryId: updatedCategoryId,
           logs: updatedLogs,
           embeds: embeds || panels[panelIndex].embeds,
-          buttons: buttons || panels[panelIndex].buttons,
+          buttons: updatedButtons,
           questions: questions || panels[panelIndex].questions,
           updatedAt: Date.now()
         };
@@ -525,11 +433,11 @@ module.exports = ({
           categoryId: updatedCategoryId,
           logs: updatedLogs,
           embeds: embeds || panels[panelIndex].embeds,
-          buttons: buttons || panels[panelIndex].buttons,
+          buttons: updatedButtons,
           questions: questions || panels[panelIndex].questions
         });
 
-        return res.json({ ok: true, message: "Painel atualizado com sucesso" });
+        return res.json({ ok: true, message: "Painel salvo. Use Reenviar para atualizar a mensagem no Discord." });
       } catch (err) {
         console.error("[Update Panel] Erro:", err);
         return res.status(500).json({ ok: false, message: "Erro ao atualizar painel: " + err.message });

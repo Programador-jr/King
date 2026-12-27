@@ -14,7 +14,7 @@
 
   /* Lista */
   const search = document.getElementById("gs-search");
-  const filters = [...document.querySelectorAll("[data-filter]")];
+  const filters = [...document.querySelectorAll(".k-tabs [data-filter]")];
   let filter = "";
   function applyFilter() {
     const text = search.value.trim().toLowerCase();
@@ -83,8 +83,7 @@
   }
 
   function setSure(sure) {
-    deleteButton.classList.toggle("btn-modern-danger", sure);
-    deleteButton.classList.toggle("btn-modern-secondary", !sure);
+    deleteButton.classList.toggle("is-danger", sure);
     deleteButton.querySelector("span").textContent = sure ? "Clique de novo para remover" : "Remover";
   }
 
@@ -139,7 +138,7 @@
       const response = await fetch(path, { method: "POST", body });
       const result = new URL(response.url);
       const error = result.searchParams.get("error");
-      if (response.ok && result.searchParams.has("saved")) return location.assign(result.href);
+      if (response.ok && result.searchParams.has("success")) return location.assign(result.href);
       showError(error || "Não foi possível salvar. Recarregue a página e tente de novo.");
     } catch {
       showError("Sem conexão com o painel. Tente de novo.");
@@ -162,7 +161,7 @@
 
   // O segundo clique confirma: a janela de aviso do painel ficaria atrás desta.
   deleteButton.addEventListener("click", () => {
-    if (!deleteButton.classList.contains("btn-modern-danger")) return setSure(true);
+    if (!deleteButton.classList.contains("is-danger")) return setSure(true);
     return send(`${base}/items/${editing.number}/delete`, new URLSearchParams({ _csrf: field("_csrf").value }));
   });
 

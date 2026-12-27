@@ -4,7 +4,6 @@
   if (!root) return;
   const guildId = root.dataset.guildId;
   const byId = (id) => document.getElementById(id);
-  const alertContainerEl = byId("queue-alert-container");
   const listEl = byId("wholequeue");
   const progressEl = byId("player-progress");
   const volumeEl = byId("player-volume");
@@ -19,9 +18,6 @@
   let activePanel = "queue";
   let lyricsToken = 0;
   let cachedLyricsSongKey = "";
-  let feedbackTimer = null;
-  let activeAlertEl = null;
-  let activeAlertInstance = null;
 
   const currentSong = () => state?.songs?.[0] || null;
   const canControl = () => state?.access?.level === "full";
@@ -42,113 +38,7 @@
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
-  const setFeedback = (message, type = "info", autoHide = true) => {
-    if (!alertContainerEl) return;
-
-    if (feedbackTimer) {
-      clearTimeout(feedbackTimer);
-      feedbackTimer = null;
-    }
-
-    if (activeAlertInstance && window.bootstrap?.Alert) {
-      try {
-        activeAlertInstance.close();
-      } catch (err) {}
-    }
-
-    if (activeAlertEl && activeAlertEl.isConnected) {
-      activeAlertEl.remove();
-    }
-
-    activeAlertEl = null;
-    activeAlertInstance = null;
-
-    if (!message) return;
-
-    const tone = type === "success" ? "success" : type === "error" ? "error" : "info";
-    const meta =
-      tone === "success"
-        ? { title: "Sucesso", icon: "fa-check-circle" }
-        : tone === "error"
-          ? { title: "Erro", icon: "fa-exclamation-triangle" }
-          : { title: "Player", icon: "fa-info-circle" };
-
-    const alertEl = document.createElement("div");
-    alertEl.className = `alert alert-dismissible fade show queue-alert queue-alert-${tone}`;
-    alertEl.setAttribute("role", "alert");
-
-    const contentEl = document.createElement("div");
-    contentEl.className = "queue-alert-content";
-
-    const iconEl = document.createElement("i");
-    iconEl.className = `fas ${meta.icon} queue-alert-icon`;
-
-    const textWrapEl = document.createElement("div");
-    textWrapEl.className = "queue-alert-text";
-
-    const titleEl = document.createElement("strong");
-    titleEl.className = "queue-alert-title";
-    titleEl.textContent = meta.title;
-
-    const bodyEl = document.createElement("span");
-    bodyEl.textContent = String(message || "");
-
-    textWrapEl.appendChild(titleEl);
-    textWrapEl.appendChild(bodyEl);
-    contentEl.appendChild(iconEl);
-    contentEl.appendChild(textWrapEl);
-
-    const closeBtn = document.createElement("button");
-    closeBtn.type = "button";
-    closeBtn.className = "btn-close btn-close-white";
-    closeBtn.setAttribute("data-bs-dismiss", "alert");
-    closeBtn.setAttribute("aria-label", "Fechar");
-
-    alertEl.appendChild(contentEl);
-    alertEl.appendChild(closeBtn);
-    alertContainerEl.appendChild(alertEl);
-    activeAlertEl = alertEl;
-
-    if (window.bootstrap?.Alert) {
-      activeAlertInstance = new window.bootstrap.Alert(alertEl);
-      alertEl.addEventListener("closed.bs.alert", () => {
-        if (activeAlertEl === alertEl) {
-          activeAlertEl = null;
-          activeAlertInstance = null;
-        }
-      }, { once: true });
-    }
-
-    if (!autoHide) return;
-
-    feedbackTimer = setTimeout(() => {
-      if (!alertEl.isConnected) {
-        feedbackTimer = null;
-        return;
-      }
-
-      if (window.bootstrap?.Alert) {
-        if (activeAlertEl === alertEl && activeAlertInstance) {
-          activeAlertInstance.close();
-        } else {
-          const instance = new window.bootstrap.Alert(alertEl);
-          instance.close();
-        }
-      } else {
-        alertEl.classList.remove("show");
-        setTimeout(() => {
-          if (alertEl.isConnected) alertEl.remove();
-        }, 180);
-      }
-
-      if (activeAlertEl === alertEl) {
-        activeAlertEl = null;
-        activeAlertInstance = null;
-      }
-
-      feedbackTimer = null;
-    }, 3000);
-  };
+  const setFeedback = (message, type) => (type === "error" ? showError : showSuccess)(message);
 
   const setPanel = (panel) => {
     activePanel = panel === "lyrics" ? "lyrics" : "queue";
@@ -173,12 +63,12 @@
     }
   };
 
-  const setLyricsState = ({ source = "-", meta = "", text = "", isError = false, isLoading = false } = {}) => {
+  const setLyricsState = ({ source = "", meta = "", text = "", isError = false, isLoading = false } = {}) => {
     const sourceEl = document.getElementById("lyrics-source");
     const metaEl = document.getElementById("lyrics-song-meta");
     const contentEl = document.getElementById("lyrics-content");
 
-    if (sourceEl) sourceEl.textContent = `Fonte: ${source}`;
+    if (sourceEl) sourceEl.textContent = source && source !== "-" ? `Fonte: ${source}` : "";
 
     if (metaEl) {
       metaEl.textContent = meta || "";
@@ -201,7 +91,7 @@
 
     const songKey = getCurrentSongKey();
     if (!songKey) {
-      setLyricsState({ source: "-", meta: "Nenhuma música tocando.", text: "" });
+      setLyricsState({ source: "", meta: "Nenhuma música tocando.", text: "" });
       cachedLyricsSongKey = "";
       return;
     }
@@ -212,8 +102,8 @@
     // Marcada já no início, para as atualizações do player não repetirem a busca.
     cachedLyricsSongKey = songKey;
     setLyricsState({
-      source: "-",
-      meta: "Buscando letra da música atual...",
+      source: "",
+      meta: "Procurando a letra",
       isLoading: true
     });
 
@@ -226,15 +116,15 @@
       if (token !== lyricsToken) return;
 
       if (!response.ok || !data.ok) {
-        const title = data?.song?.title ? `Música: ${data.song.title}` : "";
-        const artist = data?.song?.artist ? `Artista: ${data.song.artist}` : "";
+        const title = data?.song?.title || "";
+        const artist = data?.song?.artist || "";
         const meta =
-          [title, artist].filter(Boolean).join(" | ") ||
+          [title, artist].filter(Boolean).join(", ") ||
           data.message ||
           "Letra não encontrada.";
 
         setLyricsState({
-          source: "-",
+          source: "",
           meta,
           text: data.message || "Não encontrei letra para esta música.",
           isError: true
@@ -242,12 +132,12 @@
         return;
       }
 
-      const title = data?.song?.title ? `Música: ${data.song.title}` : "";
-      const artist = data?.song?.artist ? `Artista: ${data.song.artist}` : "";
+      const title = data?.song?.title || "";
+      const artist = data?.song?.artist || "";
 
       setLyricsState({
         source: data?.song?.source || "desconhecida",
-        meta: [title, artist].filter(Boolean).join(" | "),
+        meta: [title, artist].filter(Boolean).join(", "),
         text: data.lyrics || "",
         isError: false
       });
@@ -255,7 +145,7 @@
       if (token !== lyricsToken) return;
 
       setLyricsState({
-        source: "-",
+        source: "",
         meta: "Falha ao carregar letra.",
         text: "Erro de conexão ao buscar a letra.",
         isError: true
@@ -525,7 +415,6 @@
   const render = () => {
     const song = currentSong();
     const active = Boolean(state?.active && song);
-    byId("player-head").hidden = !active;
     byId("player-shell").hidden = !active;
     byId("player-empty").hidden = active;
     if (!active) {
@@ -541,9 +430,8 @@
     byId("player-artist").textContent = song.artist || "";
     byId("player-artist").hidden = !song.artist;
     byId("player-status").textContent = `${state.paused ? "Pausada" : "Tocando agora"}${state.autoplay ? ", fila infinita ligada" : ""}`;
-    byId("player-disc").classList.toggle("is-paused", Boolean(state.paused));
     byId("queue-total-time").textContent = song.isStream ? "Ao vivo" : formatClock(song.duration);
-    byId("queueamount").textContent = state.songs.length === 1 ? "Nenhuma na espera" : state.songs.length === 2 ? "1 música" : `${state.songs.length - 1} músicas`;
+    byId("queueamount").textContent = String(state.songs.length - 1);
 
     progressEl.classList.toggle("is-seekable", canSeek());
     progressEl.classList.toggle("is-locked", !canSeek());

@@ -293,9 +293,9 @@ module.exports = ({
     //Queue Dashes
     router.get("/queuedashboard", checkAuth, async (req,res) => {
       if(!req.isAuthenticated() || !req.user)
-      return res.redirect("/?error=" + encodeURIComponent("Login First!"));
+      return res.redirect("/?error=" + encodeURIComponent("Entre com o Discord primeiro."));
       if(!req.user.guilds)
-      return res.redirect("/?error=" + encodeURIComponent("Unable to get your Guilds!"));
+      return res.redirect("/?error=" + encodeURIComponent("O Discord não enviou seus servidores. Entre de novo."));
       res.render("queuedashboard", {
         req: req,
         user: req.isAuthenticated() ? req.user : null,

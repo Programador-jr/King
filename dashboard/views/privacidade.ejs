@@ -1,179 +1,111 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
-    <link rel="stylesheet" href="<%= asset('/index.css') %>">
-    <title>Política de Privacidade - <%= bot.username %></title>
-    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
-    <link rel="stylesheet" href="<%= asset('/king.css') %>">
-  </head>
+  <head><%- include('head', { title: 'Política de Privacidade' }) %></head>
   <body>
-    <%- include('header'); -%>
-
-    <style>
-
-    </style>
-
-    <div class="legal-page">
-      <div class="legal-container">
-        <span class="legal-icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
-        <h1>Política de Privacidade</h1>
-        <p class="last-updated">Última atualização: <%= new Date().toLocaleDateString('pt-BR') %></p>
-
-        <div class="legal-section">
-          <h2>1. Introdução</h2>
+    <%- include('header') %>
+    <main class="k-page">
+      <header class="k-head"><div><h1>Política de Privacidade</h1><p>Última atualização: 27/12/2026</p></div></header>
+      <nav class="k-tabs" aria-label="Regras"><a href="/termos">Termos de serviço</a><a href="/privacidade" aria-current="page">Privacidade</a></nav>
+      <article class="k-prose">
+        <section>
+          <h2>Introdução</h2>
           <p>
-            Esta Política de Privacidade descreve como o <strong><%= bot.username %></strong> 
-            coleta, usa e protege suas informações. Ao utilizar nosso bot, você concorda com esta política.
+          Esta Política de Privacidade descreve como o <strong><%= bot.username %></strong> 
+          coleta, usa e protege suas informações. Ao utilizar nosso bot, você concorda com esta política.
           </p>
-        </div>
-
-        <div class="legal-section">
-          <h2>2. Dados que Coletamos</h2>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Tipo de Dados</th>
-                <th>Finalidade</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>ID do servidor (Guild ID)</td>
-                <td>Gerenciar configurações por servidor</td>
-              </tr>
-              <tr>
-                <td>ID do usuário (User ID)</td>
-                <td>Identificar usuários e moderar ações</td>
-              </tr>
-              <tr>
-                <td>Nome de usuário</td>
-                <td>Exibir informações em comandos e logs</td>
-              </tr>
-              <tr>
-                <td>Configurações do servidor</td>
-                <td>Personalizar experiência por servidor</td>
-              </tr>
-              <tr>
-                <td>Mensagens de confissão</td>
-                <td>Encaminhar mensagens anônimas (quando ativado)</td>
-              </tr>
-              <tr>
-                <td>Comandos e jogos usados (usuário, servidor, nome e horário, sem o conteúdo)</td>
-                <td>Estatísticas de uso do bot, com exclusão automática após 90 dias</td>
-              </tr>
-              <tr>
-                <td>Horário do próximo lembrete de voto</td>
-                <td>Avisar quando der para votar de novo, só para quem pediu; apagado ao desligar</td>
-              </tr>
-              <tr>
-                <td>Pontos, sequência e palpites da música do dia no quiz</td>
-                <td>Mostrar seu resultado e o ranking; sem login, a partida fica só no seu navegador</td>
-              </tr>
-              <tr>
-                <td>Atividade de cada dia (minutos de música, músicas pedidas, partidas e missões)</td>
-                <td>Pagar as metas e mostrar o seu gráfico de música, com exclusão automática após 60 dias</td>
-              </tr>
-              <tr>
-                <td>Alterações feitas no painel (usuário, ação e IP truncado)</td>
-                <td>Auditoria e segurança, com exclusão automática após 90 dias</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="legal-section">
-          <h2>3. Como Usamos Seus Dados</h2>
+        </section>
+        <section>
+          <h2>Dados que Coletamos</h2>
+          <ul class="k-rows">
+          <li><div class="k-text"><b>ID do servidor (Guild ID)</b><small>Gerenciar configurações por servidor</small></div></li>
+          <li><div class="k-text"><b>ID do usuário (User ID)</b><small>Identificar usuários e moderar ações</small></div></li>
+          <li><div class="k-text"><b>Nome de usuário</b><small>Exibir informações em comandos e logs</small></div></li>
+          <li><div class="k-text"><b>Configurações do servidor</b><small>Personalizar experiência por servidor</small></div></li>
+          <li><div class="k-text"><b>Mensagens de confissão</b><small>Encaminhar mensagens anônimas (quando ativado)</small></div></li>
+          <li><div class="k-text"><b>Comandos e jogos usados (usuário, servidor, nome e horário, sem o conteúdo)</b><small>Estatísticas de uso do bot, com exclusão automática após 90 dias</small></div></li>
+          <li><div class="k-text"><b>Horário do próximo lembrete de voto</b><small>Avisar quando der para votar de novo, só para quem pediu; apagado ao desligar</small></div></li>
+          <li><div class="k-text"><b>Pontos, sequência e palpites da música do dia no quiz</b><small>Mostrar seu resultado e o ranking; sem login, a partida fica só no seu navegador</small></div></li>
+          <li><div class="k-text"><b>Atividade de cada dia (minutos de música, músicas pedidas, partidas e missões)</b><small>Pagar as metas e mostrar o seu gráfico de música, com exclusão automática após 60 dias</small></div></li>
+          <li><div class="k-text"><b>Alterações feitas no painel (usuário, ação e IP truncado)</b><small>Auditoria e segurança, com exclusão automática após 90 dias</small></div></li>
+          </ul>
+        </section>
+        <section>
+          <h2>Como Usamos Seus Dados</h2>
           <p>Utilizamos seus dados para:</p>
           <ul>
-            <li>Fornecer e manter as funcionalidades do bot</li>
-            <li>Personalizar a experiência do usuário</li>
-            <li>Melhorar e atualizar nossos serviços</li>
-            <li>Responder a suas solicitações e fornecer suporte</li>
-            <li>Prevenir abuso e proteger a segurança do serviço</li>
+          <li>Fornecer e manter as funcionalidades do bot</li>
+          <li>Personalizar a experiência do usuário</li>
+          <li>Melhorar e atualizar nossos serviços</li>
+          <li>Responder a suas solicitações e fornecer suporte</li>
+          <li>Prevenir abuso e proteger a segurança do serviço</li>
           </ul>
-        </div>
-
-        <div class="legal-section">
-          <h2>4. Armazenamento e Segurança</h2>
+        </section>
+        <section>
+          <h2>Armazenamento e Segurança</h2>
           <p>
-            Os dados são armazenados em servidores seguros. Implementamos medidas técnicas e organizacionais 
-            para proteger suas informações contra acesso não autorizado, perda ou alteração.
+          Os dados são armazenados em servidores seguros. Implementamos medidas técnicas e organizacionais 
+          para proteger suas informações contra acesso não autorizado, perda ou alteração.
           </p>
           <p>
-            <strong>Nota:</strong> As confissões anônimas são enviadas sem identificação do autor. 
-            Não armazenamos registros que vinculem uma confissão ao seu autor.
+          <strong>Nota:</strong> As confissões anônimas são enviadas sem identificação do autor. 
+          Não armazenamos registros que vinculem uma confissão ao seu autor.
           </p>
-        </div>
-
-        <div class="legal-section">
-          <h2>5. Compartilhamento de Dados</h2>
+        </section>
+        <section>
+          <h2>Compartilhamento de Dados</h2>
           <p>
-            Não vendemos seus dados pessoais. Compartilhamos informações apenas quando necessário para:
+          Não vendemos seus dados pessoais. Compartilhamos informações apenas quando necessário para:
           </p>
           <ul>
-            <li>Cumprir obrigações legais</li>
-            <li>Proteger nossos direitos ou segurança</li>
-            <li>Prestadores de serviços que nos auxiliam (sob acordos de confidencialidade)</li>
+          <li>Cumprir obrigações legais</li>
+          <li>Proteger nossos direitos ou segurança</li>
+          <li>Prestadores de serviços que nos auxiliam (sob acordos de confidencialidade)</li>
           </ul>
-        </div>
-
-        <div class="legal-section">
-          <h2>6. Seus Direitos</h2>
+        </section>
+        <section>
+          <h2>Seus Direitos</h2>
           <p>Você tem o direito de:</p>
           <ul>
-            <li>Acessar seus dados pessoais que armazenamos</li>
-            <li>Solicitar correção de dados incorretos</li>
-            <li>Solicitar exclusão de seus dados</li>
-            <li>Optar por não receber comunicações</li>
+          <li>Acessar seus dados pessoais que armazenamos</li>
+          <li>Solicitar correção de dados incorretos</li>
+          <li>Solicitar exclusão de seus dados</li>
+          <li>Optar por não receber comunicações</li>
           </ul>
           <p>
-            Para exercer esses direitos, entre em contato através do nosso 
-            <a href="https://discord.gg/" target="_blank">servidor de suporte</a>.
+          Para exercer esses direitos, entre em contato através do nosso 
+          <a href="https://discord.gg/NypBbRgBJ3" target="_blank" rel="noopener noreferrer">servidor de suporte</a>.
           </p>
-        </div>
-
-        <div class="legal-section">
-          <h2>7. Cookies e Tecnologias Semelhantes</h2>
+        </section>
+        <section>
+          <h2>Cookies e Tecnologias Semelhantes</h2>
           <p>
-            O bot em si não utiliza cookies. O painel web (dashboard) pode usar cookies essenciais 
-            para autenticação e funcionamento adequado.
+          O bot em si não utiliza cookies. O painel web (dashboard) pode usar cookies essenciais 
+          para autenticação e funcionamento adequado.
           </p>
-        </div>
-
-        <div class="legal-section">
-          <h2>8. Crianças</h2>
+        </section>
+        <section>
+          <h2>Crianças</h2>
           <p>
-            Nosso serviço não é direcionado a menores de 13 anos. Não coletamos intencionalmente 
-            informações de crianças menores de 13 anos.
+          Nosso serviço não é direcionado a menores de 13 anos. Não coletamos intencionalmente 
+          informações de crianças menores de 13 anos.
           </p>
-        </div>
-
-        <div class="legal-section">
-          <h2>9. Alterações nesta Política</h2>
+        </section>
+        <section>
+          <h2>Alterações nesta Política</h2>
           <p>
-            Podemos atualizar esta política periodicamente. Notificaremos sobre alterações significativas 
-            através do servidor de suporte do Discord.
+          Podemos atualizar esta política periodicamente. Notificaremos sobre alterações significativas 
+          através do servidor de suporte do Discord.
           </p>
-        </div>
-
-        <div class="legal-section">
-          <h2>10. Contato</h2>
+        </section>
+        <section>
+          <h2>Contato</h2>
           <p>
-            Para questões sobre esta Política de Privacidade, entre em contato através do nosso 
-            <a href="https://discord.gg/" target="_blank">servidor de suporte</a> no Discord.
+          Para questões sobre esta Política de Privacidade, entre em contato através do nosso 
+          <a href="https://discord.gg/NypBbRgBJ3" target="_blank" rel="noopener noreferrer">servidor de suporte</a> no Discord.
           </p>
-        </div>
-      </div>
-    </div>
-
-
-    <%- include('footer'); -%>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js" integrity="sha384-b5kHyXgcpbZJO/tY9Ul7kGkf1S0CWuKcCD38l8YkeH8z8QjE0GmW1gYU5S9FOnJ0" crossorigin="anonymous"></script>
+        </section>
+      </article>
+    </main>
+    <%- include('footer') %>
   </body>
 </html>

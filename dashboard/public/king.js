@@ -113,7 +113,7 @@
 
   // Em uma tela estreita, a aba aberta pode estar fora da parte visível.
   document.addEventListener("DOMContentLoaded", () => {
-    for (const current of document.querySelectorAll(".k-tabs [aria-current]")) {
+    for (const current of document.querySelectorAll(":is(.k-tabs, .k-side-links) [aria-current]")) {
       const tabs = current.parentElement;
       tabs.scrollLeft = current.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - current.offsetWidth) / 2;
     }
