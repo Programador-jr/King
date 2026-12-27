@@ -5,6 +5,13 @@ const TIMEOUT_MS = 15 * 1000;
 /** Comandos internos não aparecem na página pública. */
 const HIDDEN_COMMANDS = new Set(["dev"]);
 
+/** Quem usa o próprio token da API como segredo dos votos não precisa cadastrá-lo de novo. */
+function getApiToken(env = process.env) {
+  if (env.TOPGG_TOKEN) return env.TOPGG_TOKEN;
+  const secret = env.TOPGG_WEBHOOK_AUTH || "";
+  return /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(secret) ? secret : null;
+}
+
 async function send(token, method, path, body) {
   const response = await fetch(`${API}${path}`, {
     method,
@@ -15,8 +22,8 @@ async function send(token, method, path, body) {
   if (!response.ok) throw new Error(`Top.gg respondeu ${response.status}`);
 }
 
-/** Sem TOPGG_TOKEN não faz nada. Uma falha nunca atrapalha o bot: tenta de novo na próxima checagem. */
-function startTopggListing(client, { token = process.env.TOPGG_TOKEN } = {}) {
+/** Sem token não faz nada. Uma falha nunca atrapalha o bot: tenta de novo na próxima checagem. */
+function startTopggListing(client, { token = getApiToken() } = {}) {
   if (!token) return null;
   let postedServers = null;
   let postedCommands = false;
@@ -48,4 +55,4 @@ function startTopggListing(client, { token = process.env.TOPGG_TOKEN } = {}) {
   return { ready: sync(), sync, stop: () => clearInterval(timer) };
 }
 
-module.exports = { startTopggListing };
+module.exports = { getApiToken, startTopggListing };

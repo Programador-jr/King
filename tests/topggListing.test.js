@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { startTopggListing } = require("../handlers/topggListing");
+const { getApiToken, startTopggListing } = require("../handlers/topggListing");
 
 const createClient = () => ({ guilds: { cache: { size: 29 } }, publishedCommands: [{ name: "play" }, { name: "dev" }] });
 const mockFetch = (t, statusFor = () => 204) => {
@@ -45,4 +45,10 @@ test("sem token não envia nada", (t) => {
   const calls = mockFetch(t);
   assert.equal(startTopggListing(createClient(), { token: "" }), null);
   assert.equal(calls.length, 0);
+});
+
+test("aproveita o segredo dos votos só quando ele é um token da API", () => {
+  assert.equal(getApiToken({ TOPGG_WEBHOOK_AUTH: "eyJa.b-1.c_2" }), "eyJa.b-1.c_2");
+  assert.equal(getApiToken({ TOPGG_TOKEN: "novo", TOPGG_WEBHOOK_AUTH: "eyJa.b.c" }), "novo");
+  for (const secret of ["whs_abc", "minha-senha", undefined]) assert.equal(getApiToken({ TOPGG_WEBHOOK_AUTH: secret }), null);
 });
