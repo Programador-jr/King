@@ -1,12 +1,11 @@
 /** King Player: busca, playlists e envio de músicas para o canal de voz em que a pessoa está. */
 const { createPlaylistStore, serializeTrack, PlaylistError } = require("../handlers/playlistStore");
 const { requireVoiceChannel } = require("../handlers/playlistActions");
-const { describe, pickRelated, youtubeRadio } = require("../handlers/relatedSongs");
-const { getSongs, themes } = require("../handlers/guessSong");
+const { createDeezerCatalog } = require("../handlers/deezerCatalog");
+const { isCorrectTrack } = require("../handlers/guessSong");
 const { getAccessLevel } = require("./playerAccess");
 
 const SEARCH_CACHE_MS = 10 * 60 * 1000;
-const MIX_CACHE_MS = 3 * 60 * 60 * 1000;
 const MAX_RESULTS = 20;
 const MAX_CACHED_SEARCHES = 300;
 /** Músicas já mostradas: tocar uma delas não precisa de outra busca. */
@@ -15,6 +14,12 @@ const MAX_CACHED_TRACKS = 4000;
 const MAX_SEARCHES_PER_MINUTE = 40;
 const MAX_QUERY_LENGTH = 200;
 const TRACK_ID = /^[\w:./-]{1,200}$/;
+const DEEZER_ID = /^deezer:\d{1,15}$/;
+/** Playlists do Deezer entram na fila aos poucos, para as buscas não limitarem o /play. */
+const MAX_COLLECTION_TRACKS = 25;
+const FILL_GAP_MS = 4000;
+/** Sem o mesmo título e artista, só vale um vídeo com quase a mesma duração. */
+const SAME_LENGTH_SECONDS = 2;
 
 const presentTrack = (track) => ({
   id: track.identifier,
@@ -32,9 +37,11 @@ function remember(cache, key, value, limit) {
   if (cache.size > limit) cache.delete(cache.keys().next().value);
 }
 
-function createWebPlayer({ client, store = createPlaylistStore(), now = Date.now, random = Math.random }) {
+function createWebPlayer({ client, store = createPlaylistStore(), catalog = createDeezerCatalog(), now = Date.now, wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms).unref?.(); }) }) {
   const searches = new Map();
   const tracks = new Map();
+  /** Última playlist do Deezer que está entrando na fila de cada servidor. */
+  const fills = new Map();
   let recentSearches = [];
 
   const keep = (found) => found.map(serializeTrack).filter((track) => track?.identifier).map((track) => {
@@ -65,16 +72,17 @@ function createWebPlayer({ client, store = createPlaylistStore(), now = Date.now
     return cached(`busca:${query.toLowerCase()}`, SEARCH_CACHE_MS, async () => keep((await load(query)).slice(0, MAX_RESULTS)));
   };
 
-  /** Mistura do tema: parte de uma música conhecida e segue pelas relacionadas. */
-  const getMix = (theme) => {
-    if (!Object.hasOwn(themes, theme)) return Promise.reject(new PlaylistError("Este estilo não existe."));
-    return cached(`mix:${theme}`, MIX_CACHE_MS, async () => {
-      const songs = getSongs(theme);
-      const { title, artist } = songs[Math.floor(random() * songs.length)];
-      const [seed] = await load(`${title} ${artist}`);
-      const radio = seed.info.sourceName === "youtube" ? await load(youtubeRadio(seed.info.identifier)) : [];
-      return keep([seed, ...pickRelated(radio, { heard: [describe(seed)], count: MAX_RESULTS - 1 })]);
+  /** Links e buscas no YouTube vão para o Lavalink. O resto vem do catálogo do Deezer. */
+  const searchCatalog = async (value) => {
+    const query = String(value || "").trim().slice(0, MAX_QUERY_LENGTH);
+    if (!query) return { tracks: [], artists: [], albums: [] };
+    if (/^https?:\/\//i.test(query)) return { tracks: await search(query), artists: [], albums: [], source: "youtube" };
+    const found = await catalog.search(query).catch((error) => {
+      console.warn("[King Player] Busca no Deezer falhou:", error?.message || error);
+      return null;
     });
+    if (found?.tracks.length) return { ...found, source: "deezer" };
+    return { tracks: await search(query), artists: found?.artists || [], albums: [], source: "youtube" };
   };
 
   /** Servidor em que a pessoa está em uma chamada agora, ou null. */
@@ -94,21 +102,78 @@ function createWebPlayer({ client, store = createPlaylistStore(), now = Date.now
 
   const ownerFor = (userId, scope) => (scope === "servidor" ? { type: "guild", id: requireVoice(userId).guild.id } : { type: "user", id: userId });
 
+  /** Acha no YouTube a gravação da faixa do Deezer e mantém o nome e a capa do Deezer. */
+  const resolveDeezer = async (key) => {
+    const song = await catalog.getTrack(key).catch(() => null);
+    if (!song) throw new PlaylistError("Não encontrei esta música no Deezer.");
+    const distance = (track) => Math.abs((track.info?.duration || 0) / 1000 - song.duration);
+    const found = [...await load(`${song.title} ${song.artist}`)].sort((a, b) => distance(a) - distance(b));
+    const track = found.find((item) => isCorrectTrack(item, { title: song.shortTitle, artist: song.artist }))
+      || found.find((item) => distance(item) <= SAME_LENGTH_SECONDS);
+    const saved = serializeTrack(track);
+    if (!saved?.identifier) throw new PlaylistError(`Não encontrei "${song.title}" para tocar.`);
+    const named = { ...saved, title: song.title, author: song.artist, artworkUrl: song.cover?.replace("/250x250-", "/500x500-") || saved.artworkUrl };
+    remember(tracks, key, named, MAX_CACHED_TRACKS);
+    return named;
+  };
+
   /** Volta ao formato salvo. Uma música que saiu do cache é buscada de novo pelo código. */
   const getTrack = async (id) => {
     const key = String(id || "");
     if (!TRACK_ID.test(key)) throw new PlaylistError("Música inválida.");
     if (tracks.has(key)) return tracks.get(key);
+    if (DEEZER_ID.test(key)) return resolveDeezer(key);
     if (/^[\w-]{11}$/.test(key)) keep((await load(`https://www.youtube.com/watch?v=${key}`)).slice(0, 1));
     if (!tracks.has(key)) throw new PlaylistError("Não encontrei esta música. Busque de novo.");
     return tracks.get(key);
   };
 
+  const getCollection = async ({ kind, id }) => {
+    const collection = await catalog.getCollection(kind, id).catch(() => null);
+    if (!collection?.tracks.length) throw new PlaylistError("Não consegui abrir esta lista do Deezer agora.");
+    return collection;
+  };
+
+  /**
+   * Completa a fila com o resto da playlist, uma música por vez. Para quando o King sai, quando outra
+   * playlist começa e quando alguém tira a última música colocada, como em /clear.
+   */
+  const fillQueue = async (guildId, rest, last, member) => {
+    const turn = {};
+    fills.set(guildId, turn);
+    const player = client.lavalink.getPlayer(guildId);
+    let previous = last.encoded;
+    for (const { id } of rest) {
+      await wait(FILL_GAP_MS);
+      const saved = await getTrack(id).catch(() => null);
+      if (fills.get(guildId) !== turn) return;
+      const current = client.lavalink.getPlayer(guildId);
+      const isThere = current === player && [current?.queue?.current, ...(current?.queue?.tracks || [])].some((track) => track?.encoded === previous);
+      if (!isThere) break;
+      if (!saved) continue;
+      await client.lavalink.addSavedTracks(current, [saved], member);
+      previous = saved.encoded;
+    }
+    if (fills.get(guildId) === turn) fills.delete(guildId);
+  };
+
+  /** A primeira que o King conseguir tocar, e as seguintes. */
+  const openCollection = async (source) => {
+    const collection = await getCollection(source);
+    const list = collection.tracks.slice(0, MAX_COLLECTION_TRACKS);
+    for (let index = 0; index < Math.min(3, list.length); index += 1) {
+      const first = await getTrack(list[index].id).catch((error) => { if (error instanceof PlaylistError) return null; throw error; });
+      if (first) return { title: collection.title, first, rest: list.slice(index + 1) };
+    }
+    throw new PlaylistError("Não encontrei as músicas desta lista para tocar.");
+  };
+
   /** Toca agora ou coloca na fila. Interromper quem já ouve segue as mesmas regras de DJ dos comandos. */
-  const play = async (userId, { id, playlist, now: playNow = false }) => {
+  const play = async (userId, { id, playlist, collection, now: playNow = false }) => {
     const { guild, member } = requireVoice(userId);
     const channel = requireVoiceChannel(member);
-    const saved = playlist ? (await store.get(ownerFor(userId, playlist.scope), playlist.name)).tracks : [await getTrack(id)];
+    const opened = collection ? await openCollection(collection) : null;
+    const saved = opened ? [opened.first] : playlist ? (await store.get(ownerFor(userId, playlist.scope), playlist.name)).tracks : [await getTrack(id)];
     if (!saved.length) throw new PlaylistError("Esta playlist está vazia.");
 
     const queue = client.lavalink.getQueue(guild.id);
@@ -122,6 +187,10 @@ function createWebPlayer({ client, store = createPlaylistStore(), now = Date.now
       // Sem uma conversa em andamento, o painel da música vai para o chat do próprio canal de voz.
       ...(!client.lavalink.getPlayer(guild.id) && { textChannel: channel }),
     });
+    if (opened) {
+      fillQueue(guild.id, opened.rest, opened.first, member).catch((error) => console.warn("[King Player] A playlist parou de entrar na fila:", error?.message || error));
+      return `${isPlaying && !playNow ? "Na fila" : "Tocando"}: ${opened.title}. As próximas entram aos poucos.`;
+    }
     const what = saved.length === 1 ? saved[0].title : `${saved.length} músicas`;
     return isPlaying && !playNow ? `Na fila: ${what}` : `Tocando: ${what}`;
   };
@@ -168,7 +237,14 @@ function createWebPlayer({ client, store = createPlaylistStore(), now = Date.now
     }
   };
 
-  return { describeVoice, editPlaylist, getMix, getPlaylist, listPlaylists, play, search };
+  const getPreviewUrl = async (id) => {
+    if (!DEEZER_ID.test(String(id || ""))) throw new PlaylistError("Esta música não tem prévia.");
+    const url = await catalog.getPreviewUrl(id).catch(() => null);
+    if (!url) throw new PlaylistError("Esta música não tem prévia.");
+    return url;
+  };
+
+  return { describeVoice, editPlaylist, getCollection, getHome: catalog.getHome, getPlaylist, getPreviewUrl, listPlaylists, play, search, searchCatalog };
 }
 
 module.exports = { createWebPlayer, MAX_SEARCHES_PER_MINUTE };

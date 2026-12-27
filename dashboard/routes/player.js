@@ -1,18 +1,19 @@
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
-const { themes } = require("../../handlers/guessSong");
 const { PlaylistError } = require("../../handlers/playlistStore");
+const { createSongPreviews } = require("../../handlers/songPreviews");
 const { getBotBan } = require("../../handlers/devUtils");
 const { getBotData } = require("../viewData");
 const { createWebPlayer } = require("../webPlayer");
 
+/** As prévias oficiais do Deezer têm 30 segundos. */
+const PREVIEW_SECONDS = 30;
 /** Avisos do Lavalink que já estão escritos para quem usa. */
 const FRIENDLY_ERROR = /fora do ar|partida de Adivinhe/;
 
 /** King Player: a tela de app de música e a API dela. */
-module.exports = ({ client, websiteInfo, checkAuth, checkApiAuth, resolveCallbackForRequest, player = createWebPlayer({ client }) }) => {
+module.exports = ({ client, websiteInfo, checkAuth, checkApiAuth, resolveCallbackForRequest, player = createWebPlayer({ client }), previews = createSongPreviews() }) => {
   const router = express.Router();
-  const themeList = Object.entries(themes).map(([id, { label }]) => ({ id, label }));
 
   /** Com música tocando, a página já abre nela. */
   const isPlaying = (userId) => {
@@ -21,17 +22,19 @@ module.exports = ({ client, websiteInfo, checkAuth, checkApiAuth, resolveCallbac
   };
   router.get("/player", checkAuth, (req, res) => res.render("king-player", {
     startView: isPlaying(req.user.id) && !req.query.q ? "now" : "home",
-    req, user: req.user, bot: getBotData(client), websiteInfo, callback: resolveCallbackForRequest(req), themes: themeList,
+    req, user: req.user, bot: getBotData(client), websiteInfo, callback: resolveCallbackForRequest(req),
   }));
 
-  const searchLimit = rateLimit({
+  const limitTo = (limit) => rateLimit({
     windowMs: 60 * 1000,
-    limit: 20,
+    limit,
     keyGenerator: (req) => req.user.id,
     standardHeaders: true,
     legacyHeaders: false,
-    handler: (_req, res) => res.status(429).json({ ok: false, message: "Muitas buscas seguidas. Espere um minuto." }),
+    handler: (_req, res) => res.status(429).json({ ok: false, message: "Muitos pedidos seguidos. Espere um minuto." }),
   });
+  const searchLimit = limitTo(20);
+  const browseLimit = limitTo(60);
 
   const api = (handler) => async (req, res) => {
     try {
@@ -50,8 +53,20 @@ module.exports = ({ client, websiteInfo, checkAuth, checkApiAuth, resolveCallbac
   const readPlaylist = (source) => ({ scope: source?.scope === "servidor" ? "servidor" : "usuario", name: text(source?.name) });
 
   router.get("/api/player/voice", checkApiAuth, api(async (req) => ({ voice: player.describeVoice(req.user.id) })));
-  router.get("/api/player/search", checkApiAuth, searchLimit, api(async (req) => ({ tracks: await player.search(text(req.query.q)) })));
-  router.get("/api/player/mix/:theme", checkApiAuth, searchLimit, api(async (req) => ({ tracks: await player.getMix(req.params.theme) })));
+  router.get("/api/player/search", checkApiAuth, searchLimit, api(async (req) => (req.query.source === "youtube"
+    ? { tracks: await player.search(text(req.query.q)), artists: [], albums: [], source: "youtube" }
+    : player.searchCatalog(text(req.query.q)))));
+  router.get("/api/player/home", checkApiAuth, api(async () => ({ home: await player.getHome() })));
+  router.get("/api/player/collection/:kind/:id", checkApiAuth, browseLimit, api(async (req) => ({ collection: await player.getCollection(req.params) })));
+  router.get("/api/player/preview/:id", checkApiAuth, browseLimit, async (req, res) => {
+    try {
+      const clip = await previews.readClip({ url: await player.getPreviewUrl(req.params.id) }, PREVIEW_SECONDS);
+      return res.set("cache-control", "private, max-age=600").type("audio/mpeg").send(clip);
+    } catch (error) {
+      if (!(error instanceof PlaylistError)) console.error("[King Player] Prévia falhou:", error?.message || error);
+      return res.status(404).json({ ok: false, message: "Esta prévia não está disponível agora." });
+    }
+  });
   router.get("/api/player/playlists", checkApiAuth, api(async (req) => ({ playlists: await player.listPlaylists(req.user.id) })));
   router.get("/api/player/playlist", checkApiAuth, api(async (req) => ({ playlist: await player.getPlaylist(req.user.id, readPlaylist(req.query)) })));
   router.post("/api/player/playlists", checkApiAuth, denyBanned, api(async (req) => ({
@@ -61,6 +76,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkApiAuth, resolveCallbac
     message: await player.play(req.user.id, {
       id: text(req.body?.id),
       playlist: req.body?.playlist ? readPlaylist(req.body.playlist) : null,
+      collection: req.body?.collection ? { kind: text(req.body.collection.kind), id: String(req.body.collection.id ?? "") } : null,
       now: req.body?.now === true,
     }),
   })));

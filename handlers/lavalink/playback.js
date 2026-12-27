@@ -207,6 +207,18 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
         return tracks;
     }
 
+    /** Põe faixas salvas na fila de um player que já está tocando. */
+    async addSavedTracks(player, savedTracks, member) {
+        const requester = this.normalizeRequester(member);
+        const tracks = this.buildSavedTracks(savedTracks, requester);
+        for (const track of tracks) {
+            track.requester = requester;
+            if (track.info) track.info.requester = requester;
+        }
+        if (tracks.length) await player.queue.add(tracks, this.insertionIndex(player));
+        return tracks;
+    }
+
     async playSavedTracks(voiceChannel, savedTracks, options = {}) {
         return this.play(voiceChannel, null, { ...options, savedTracks });
     }
