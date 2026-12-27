@@ -329,7 +329,8 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
         let player = this.getPlayer(guildId);
         if (player) {
             try {
-                await player.skip();
+                // Sem outra música, encerra a atual em vez de falhar: a fila infinita continua ou a contagem começa.
+                await player.skip(0, false);
             } catch (e) {
                 this.log("warn", `Erro no skip: ${this.shortError(e)}. Tentando failover...`);
                 const upcomingTracks = Array.isArray(player.queue?.tracks) ? [...player.queue.tracks] : [];
@@ -377,7 +378,7 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
                 if (player.node !== workingNode && !player.node?.connected) {
                     await player.changeNode(workingNode);
                 }
-                await player.skip();
+                await player.skip(0, false);
                 return player;
             }
         }

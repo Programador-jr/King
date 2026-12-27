@@ -45,7 +45,7 @@ test("o painel desliga o que não dá para usar e mostra o estado atual", () => 
   assert.match(header.components[0].content, /Pausada · fila infinita · fila em loop/);
   assert.doesNotMatch(header.components[0].content.split("](")[0].slice(header.components[0].content.indexOf("[") + 1), /[[\]]/);
   assert.match(header.components[1].content, /Ao vivo/);
-  assert.deepEqual(controls.map(({ disabled }) => Boolean(disabled)), [true, true, false, true, false]);
+  assert.deepEqual(controls.map(({ disabled }) => Boolean(disabled)), [true, true, false, false, false]);
   assert.match(next, /Nada na fila/);
 });
 

@@ -75,7 +75,7 @@ module.exports = {
 						embeds: [new MessageEmbed()
 							.setColor(ee.wrongcolor)
 							.setFooter(ee.footertext, ee.footericon)
-							.setTitle(`${client.allEmojis.x} **${vote.status === "no-next" ? "Não há próxima música na fila." : "Entre no meu canal de voz para votar!"}**`)
+							.setTitle(`${client.allEmojis.x} **${vote.status === "no-next" ? "Não há música para pular." : "Entre no meu canal de voz para votar!"}**`)
 						],
 					});
 				}
@@ -89,12 +89,14 @@ module.exports = {
 						],
 					});
 				}
+				const hasNext = newQueue.songs.length > 1 || newQueue.autoplay;
+				const skipped = hasNext ? "Pulei para a próxima música!" : "Música pulada. Não há outra na fila.";
 				await newQueue.skip();
 				message.reply({
 					embeds: [new MessageEmbed()
 					  .setColor(ee.color)
 					  .setTimestamp()
-					  .setTitle(vote.status === "passed" ? `⏭ **Votação aprovada (${vote.votes}/${vote.needed}). Pulei para a próxima música!**` : `⏭ **Pulei para a próxima música!**`)
+					  .setTitle(vote.status === "passed" ? `⏭ **Votação aprovada (${vote.votes}/${vote.needed}). ${skipped}**` : `⏭ **${skipped}**`)
 					  .setFooter(`Ação por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))]
 				})
 			} catch (e) {

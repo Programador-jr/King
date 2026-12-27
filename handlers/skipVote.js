@@ -1,7 +1,7 @@
 /**
  * Votação para pular a música.
  *
- * Quem é DJ, administrador ou pediu a música pula direto. Os demais votam, e a
+ * Quem é DJ, administrador, pediu a música ou está sozinho com o bot pula direto. Os demais votam, e a
  * música é pulada quando a maioria dos ouvintes do canal concorda.
  */
 const { check_if_dj } = require("./functions");
@@ -44,7 +44,7 @@ const getListenerIds = (voiceChannel) =>
  * status: "no-next" | "other-channel" | "allowed" | "passed" | "voted" | "repeated"
  */
 function requestSkip({ client, member, queue }) {
-  if (!queue?.songs || queue.songs.length <= 1) return { status: "no-next" };
+  if (!queue?.songs || queue.songs.length === 0) return { status: "no-next" };
 
   const song = queue.songs[0];
   if (!check_if_dj(client, member, song)) {

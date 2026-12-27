@@ -14,6 +14,7 @@ const { getBotBan, createBotBanEmbed } = require("../../handlers/devUtils");
 const { assertTicketAuthorization } = require("../../handlers/ticketAuthorization");
 const { getTicketReason } = require("../../handlers/ticketPanelIdentity");
 const { handleAppealInteraction } = require("../../handlers/appeals");
+const { handleVoteReminderInteraction } = require("../../handlers/voteReminder");
 const { recordCommand } = require("../../handlers/usage");
 const { createPlayModal, getQuickStartCommand, isPlayButton } = require("../../handlers/quickStart");
 
@@ -35,6 +36,7 @@ module.exports = async (client, interaction) => {
 
   // Antes do resto porque a apelação pode vir de uma DM, onde não há servidor.
   if (await handleAppealInteraction(client, interaction)) return;
+  if (await handleVoteReminderInteraction(client, interaction)) return;
 
   client.settings.ensure(interaction.guildId, {
     prefix: client.config?.prefix,

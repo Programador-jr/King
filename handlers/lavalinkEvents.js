@@ -234,11 +234,12 @@ module.exports = (client) => {
             if (!channel) return replyAndDelete(i, { content: `${client.allEmojis.x} **Por favor, junte-se a um canal de voz primeiro!**`, flags: 64 });
             
             if (!skipVote || skipVote.status === "no-next") {
-              return replyAndDelete(i, { content: `${client.allEmojis.x} **Nao ha proxima musica na fila.**`, flags: 64 });
+              return replyAndDelete(i, { content: `${client.allEmojis.x} **Não há música para pular.**`, flags: 64 });
             }
             
+            const skipped = newQueue.songs.length > 1 || newQueue.autoplay ? "Pulei para a próxima música!" : "Música pulada. Não há outra na fila.";
             await client.lavalink.skip(i.guild.id);
-            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(skipVote.status === "passed" ? `<:next:893930822267195453> **Votação aprovada (${skipVote.votes}/${skipVote.needed}). Pulei para a próxima música!**` : `<:next:893930822267195453> **Pulei para a proxima musica!**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
+            replyAndDelete(i, { embeds: [new MessageEmbed().setColor(ee.color).setTimestamp().setTitle(skipVote.status === "passed" ? `<:next:893930822267195453> **Votação aprovada (${skipVote.votes}/${skipVote.needed}). ${skipped}**` : `<:next:893930822267195453> **${skipped}**`).setFooter(`Acao por: ${member.user.tag}`, member.user.displayAvatarURL({dynamic: true}))] });
           }
 
           if (action == `2`) {

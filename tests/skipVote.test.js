@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const { test, beforeEach } = require("node:test");
+const { check_if_dj } = require("../handlers/functions");
+const LavalinkManagerWrapper = require("../handlers/lavalinkClient");
 const { clearVotes, registerVote, requestSkip, votesNeeded } = require("../handlers/skipVote");
 
 const collection = (items) => new Map(items.map((item) => [item.id, item]));
@@ -61,9 +63,34 @@ test("voto de quem saiu do canal deixa de contar", () => {
   assert.equal(registerVote({ ...base, userId: "b", listenerIds: ["b", "c", "d"] }).passed, false);
 });
 
-test("quem está fora do canal não vota e sem próxima música não há votação", () => {
+test("quem está fora do canal não vota e sem música não há votação", () => {
   const { guild, members, skip } = setup(["bot", "a", "b"]);
   guild.channels.cache.get("voz").members.delete(members.a.id);
   assert.equal(skip("a").status, "other-channel");
-  assert.equal(setup(["bot", "a"], { songs: 1 }).skip("a").status, "no-next");
+  assert.equal(setup(["bot", "a"], { songs: 0 }).skip("a").status, "no-next");
+});
+
+test("a última música da fila também pode ser pulada", () => {
+  assert.equal(setup(["bot", "autor", "a"], { songs: 1 }).skip("autor").status, "allowed");
+});
+
+test("quem está sozinho com o bot controla tudo, e a segunda pessoa traz as regras de DJ de volta", () => {
+  const { client, guild, members, queue } = setup(["bot", "a", "b"]);
+  const voice = guild.channels.cache.get("voz");
+  voice.id = "voz";
+  guild.members = { me: { voice: { channelId: "voz" } } };
+  members.a.voice = { channel: voice };
+  assert.ok(check_if_dj(client, members.a, queue.songs[0]));
+  voice.members.delete("b");
+  assert.equal(check_if_dj(client, members.a, queue.songs[0]), false);
+  guild.members.me.voice.channelId = "outro";
+  assert.ok(check_if_dj(client, members.a, queue.songs[0]));
+});
+
+test("pular sem próxima música encerra a atual sem erro", async () => {
+  const lavalink = new LavalinkManagerWrapper({ user: { id: "99" } });
+  const calls = [];
+  lavalink.getPlayer = () => ({ skip: async (...args) => { calls.push(args); } });
+  await lavalink.skip("g");
+  assert.deepEqual(calls, [[0, false]]);
 });

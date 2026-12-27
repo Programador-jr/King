@@ -64,7 +64,7 @@ function createPlayerMessage({ queue, endAt, disc, dashboardUrl }) {
     button("5", ICONS.shuffle).setDisabled(next.length < 2),
     button("previous", ICONS.previous).setDisabled(!queue.previousSongs?.length),
     button("3", queue.paused ? ICONS.play : ICONS.pause, ButtonStyle.Primary),
-    button("1", ICONS.skip).setDisabled(!next.length),
+    button("1", ICONS.skip),
     button("7", ICONS.loop, looping ? ButtonStyle.Success : ButtonStyle.Secondary),
   );
   const extras = new ActionRowBuilder().addComponents(

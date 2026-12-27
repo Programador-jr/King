@@ -10,6 +10,7 @@ module.exports = ({ client, dashboardSecurity }) => {
      * @TOP.GG WEBHOOK
      */
     const { handleVote, sendVoteLog } = require("../../handlers/voteReward");
+    const { scheduleReminder } = require("../../handlers/voteReminder");
 
     const topggWebhookAuth = process.env.TOPGG_WEBHOOK_AUTH;
     if (topggWebhookAuth) {
@@ -32,6 +33,7 @@ module.exports = ({ client, dashboardSecurity }) => {
         saveVote: handleVote,
         afterVote: async (result) => {
           if (!result.success) return;
+          await scheduleReminder(result.userId).catch((error) => console.error("[Lembrete] Falha ao agendar:", error?.message || error));
           await sendVoteLog(client, result);
           await notifyVoter(result);
         },

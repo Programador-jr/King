@@ -169,7 +169,7 @@ module.exports = ({
           case "skip": {
             const vote = requestSkip({ client, member, queue });
             if (vote.status === "no-next") {
-              return res.status(400).json({ ok: false, message: "Não há próxima música na fila." });
+              return res.status(400).json({ ok: false, message: "Não há música para pular." });
             }
             if (vote.status === "other-channel") {
               return res.status(403).json({ ok: false, message: MESSAGES.voice });

@@ -561,7 +561,7 @@
     setButton("shuffle");
     setButton("previous");
     setButton("toggle_pause", state.paused ? { label: "Retomar", icon: "fa-play" } : { label: "Pausar", icon: "fa-pause" });
-    setButton("skip", { enabled: canSkip() && state.songs.length > 1, label: canControl() ? "Próxima música" : "Votar para pular" });
+    setButton("skip", { enabled: canSkip() && state.songs.length > 0, label: canControl() ? "Próxima música" : "Votar para pular" });
     setButton("loop_cycle", { label: `Loop: ${LOOP_LABELS[state.repeatMode] || LOOP_LABELS[0]}`, on: state.repeatMode !== 0 });
 
     volumeEl.disabled = !canControl();
