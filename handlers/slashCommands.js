@@ -232,6 +232,7 @@ module.exports = (client) => {
         });
         
 		addShortcuts(client, allCommands);
+		client.publishedCommands = allCommands;
 
 		//Once the Bot is ready, add all Slas Commands to each guild
 		client.on("clientReady", () => {
