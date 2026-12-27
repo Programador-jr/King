@@ -1,40 +1,34 @@
-<nav class="profile-chips" aria-label="Seções da loja">
+<nav class="k-tabs" aria-label="Seções da loja">
   <% sections.forEach(({ id, label, icon, count }) => { %>
-    <a href="/perfil/loja?secao=<%= id %>" <%- id === section.id ? 'aria-current="page"' : '' %>><i class="fas fa-<%= icon %>" aria-hidden="true"></i> <%= label %> <small><%= count %></small></a>
+    <a href="/perfil/loja?secao=<%= id %>"<% if (id === section.id) { %> aria-current="page"<% } %>><i class="fas fa-<%= icon %>" aria-hidden="true"></i><%= label %> <small><%= count %></small></a>
   <% }) %>
 </nav>
+<p><%= section.hint %></p>
 
-<section class="profile-section">
-  <h2><%= section.label %></h2>
-  <p class="profile-hint"><%= section.hint %></p>
+<% if (section.id === 'cargos' && !guild) { %>
+  <p class="profile-empty">Nenhum dos seus servidores com o King vende cargos ainda.</p>
+<% } else if (section.id === 'cargos') { %>
+  <form method="GET" action="/perfil/loja" class="k-field profile-filter">
+    <input type="hidden" name="secao" value="cargos">
+    <label for="servidor">Servidor</label>
+    <select id="servidor" name="servidor" class="form-select k-input" onchange="this.form.requestSubmit()">
+      <% guilds.forEach((item) => { %><option value="<%= item.id %>" <%= item.id === guild.id ? 'selected' : '' %>><%= item.name %></option><% }) %>
+    </select>
+  </form>
+  <ul class="profile-goods">
+    <% roles.forEach((item) => { %>
+      <li>
+        <span class="profile-tile"><i class="fas fa-user-tag" aria-hidden="true"></i></span>
+        <h3><%= item.name %></h3>
+        <p>Cargo <%= item.roleName %><%= item.description ? `. ${item.description}` : '' %></p>
+        <%- include('buy', { item, guildId: guild.id }) %>
+      </li>
+    <% }) %>
+  </ul>
+<% } else if (!groups.length) { %>
+  <p class="profile-empty">Nada à venda nesta seção no momento.</p>
+<% } %>
 
-  <% if (section.id === 'cargos') { %>
-    <% if (!guild) { %>
-      <p>Nenhum dos seus servidores com o King vende cargos ainda.</p>
-    <% } else { %>
-      <form method="GET" action="/perfil/loja" class="profile-filter">
-        <input type="hidden" name="secao" value="cargos">
-        <label for="servidor">Servidor</label>
-        <select id="servidor" name="servidor" class="form-select" onchange="this.form.requestSubmit()">
-          <% guilds.forEach((item) => { %><option value="<%= item.id %>" <%= item.id === guild.id ? 'selected' : '' %>><%= item.name %></option><% }) %>
-        </select>
-      </form>
-      <ul class="profile-goods">
-        <% roles.forEach((item) => { %>
-          <li>
-            <i class="fas fa-user-tag profile-goods-icon" aria-hidden="true"></i>
-            <strong><%= item.name %></strong>
-            <p>Cargo <%= item.roleName %><%= item.description ? `. ${item.description}` : '' %></p>
-            <%- include('buy', { item, guildId: guild.id }) %>
-          </li>
-        <% }) %>
-      </ul>
-    <% } %>
-  <% } else if (!groups.length) { %>
-    <p>Nada à venda nesta seção no momento.</p>
-  <% } %>
-
-  <%- include('goods', { action: 'buy' }) %>
-</section>
+<%- include('goods', { action: 'buy' }) %>
 
 <script src="<%= asset('/confirm.js') %>" defer></script>

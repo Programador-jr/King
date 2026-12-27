@@ -1,7 +1,7 @@
 const express = require("express");
 const { ShopItem } = require("../../databases/shop");
 const { getBotBan } = require("../../handlers/devUtils");
-const { recordProgress } = require("../../handlers/economyProgress");
+const { getMusicHistory, recordProgress } = require("../../handlers/economyProgress");
 const { badgeImage } = require("../../handlers/badges");
 const { getAvatarSpot } = require("../../handlers/banners");
 const { GLOBAL_SHOP, KINDS, SECTIONS, describeKind, groupByRarity, listCosmetics, toggleEquipped } = require("../../handlers/globalShop");
@@ -55,9 +55,9 @@ module.exports = ({ client, websiteInfo, checkAuth, resolveCallbackForRequest })
 
     router.get("/perfil", checkAuth, withErrors(async (req, res) => {
       const { id } = req.user;
-      const [header, goals, cosmetics, roles] = await Promise.all([loadHeader(id), getDailyGoals(id), listCosmetics(id), listBoughtRoles(id)]);
+      const [header, goals, cosmetics, roles, music] = await Promise.all([loadHeader(id), getDailyGoals(id), listCosmetics(id), listBoughtRoles(id), getMusicHistory(id)]);
       return render(req, res, "overview", {
-        ...header, goals, kinds: KINDS, activity: await getGameStats(id, header.profile.wallet),
+        ...header, goals, music, kinds: KINDS, activity: await getGameStats(id, header.profile.wallet),
         cosmetics: await Promise.all(cosmetics.map(async (item) => ({
           ...item,
           equipped: isEquipped(header.profile.wallet, item.kind, item.itemNumber),

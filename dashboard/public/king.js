@@ -111,6 +111,14 @@
   if (params.get("error")) window.showError("Não deu certo", params.get("error"));
   if (params.get("success")) window.showSuccess("Pronto", params.get("success"));
 
+  // Em uma tela estreita, a aba aberta pode estar fora da parte visível.
+  document.addEventListener("DOMContentLoaded", () => {
+    for (const current of document.querySelectorAll(".k-tabs [aria-current]")) {
+      const tabs = current.parentElement;
+      tabs.scrollLeft = current.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - current.offsetWidth) / 2;
+    }
+  });
+
   // Voltar pelo navegador pode trazer a página congelada com um pop-up aberto.
   window.addEventListener("pageshow", ({ persisted }) => {
     if (persisted) for (const dialog of document.querySelectorAll("dialog.k-sheet[open]")) nativeClose.call(dialog);

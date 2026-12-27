@@ -8,6 +8,8 @@ const UserCoins = require("../databases/kingcoin");
 const { recordGamePlayed } = require("./usage");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Os dias passados ficam guardados para o gráfico de música do perfil. */
+const HISTORY_DAYS = 60;
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: economy.timeZone });
 const coins = (amount) => `**${amount.toLocaleString("pt-BR")}** ${emojis.King_Coin}`;
 
@@ -28,16 +30,24 @@ const retryOnDuplicate = (run) => run().catch((error) => {
 
 const getToday = (userId, day = dayKey()) => EconomyDaily.findOne({ userId, day }).lean();
 
+/** Minutos de música de cada um dos últimos dias, do mais antigo até hoje. */
+async function getMusicHistory(userId) {
+  const days = Array.from({ length: HISTORY_DAYS }, (_, index) => dayKey(new Date(Date.now() - (HISTORY_DAYS - 1 - index) * DAY_MS)));
+  const rows = await EconomyDaily.find({ userId, day: { $gte: days[0] } }, { day: 1, musicMinutes: 1 }).lean();
+  const minutes = new Map(rows.map((row) => [row.day, row.musicMinutes || 0]));
+  return days.map((day) => ({ day, minutes: minutes.get(day) || 0 }));
+}
+
 const addToday = (userId, day, counters) => retryOnDuplicate(() => EconomyDaily.findOneAndUpdate(
   { userId, day },
-  { $inc: counters, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * DAY_MS) } },
+  { $inc: counters, $setOnInsert: { expiresAt: new Date(Date.now() + HISTORY_DAYS * DAY_MS) } },
   { upsert: true, returnDocument: "after" },
 ).lean());
 
 /** Rodadas extras de hoje. Passando do limite, o filtro não acha o documento e o índice único recusa outro. */
 const addExtraRounds = (userId, amount) => retryOnDuplicate(() => EconomyDaily.updateOne(
   { userId, day: dayKey(), extraRounds: { $not: { $gt: economy.casino.maxExtraRoundsPerDay - amount } } },
-  { $inc: { extraRounds: amount }, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * DAY_MS) } },
+  { $inc: { extraRounds: amount }, $setOnInsert: { expiresAt: new Date(Date.now() + HISTORY_DAYS * DAY_MS) } },
   { upsert: true },
 ));
 
@@ -192,6 +202,7 @@ module.exports = {
   dayKey,
   getDailyReward,
   getCasinoLimitReached,
+  getMusicHistory,
   getToday,
   payCoins,
   payGuess,
