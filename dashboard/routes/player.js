@@ -56,6 +56,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkApiAuth, resolveCallbac
   router.get("/api/player/search", checkApiAuth, searchLimit, api(async (req) => (req.query.source === "youtube"
     ? { tracks: await player.search(text(req.query.q)), artists: [], albums: [], source: "youtube" }
     : player.searchCatalog(text(req.query.q)))));
+  router.get("/api/player/suggest", checkApiAuth, browseLimit, api(async (req) => ({ items: await player.suggest(text(req.query.q)) })));
   router.get("/api/player/home", checkApiAuth, api(async () => ({ home: await player.getHome() })));
   router.get("/api/player/collection/:kind/:id", checkApiAuth, browseLimit, api(async (req) => ({ collection: await player.getCollection(req.params) })));
   router.get("/api/player/preview/:id", checkApiAuth, browseLimit, async (req, res) => {

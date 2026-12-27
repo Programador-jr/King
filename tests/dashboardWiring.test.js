@@ -214,7 +214,7 @@ test("o King Player exige login, e a API responde em JSON", async () => {
   const visitor = await fetch(`${baseUrl}/player`, { redirect: "manual" });
   assert.equal(visitor.status, 302);
   assert.equal((await fetch(`${baseUrl}/api/player/search?q=numb`)).status, 401);
-  for (const path of ["home", "collection/playlist/1", "preview/deezer:1"]) assert.equal((await fetch(`${baseUrl}/api/player/${path}`)).status, 401);
+  for (const path of ["home", "suggest?q=numb", "collection/playlist/1", "preview/deezer:1"]) assert.equal((await fetch(`${baseUrl}/api/player/${path}`)).status, 401);
   const { cookie } = await login();
   const page = await fetch(`${baseUrl}/player`, { headers: { cookie } });
   assert.equal(page.status, 200);

@@ -212,7 +212,35 @@
 
   /* ---------- Telas ---------- */
 
+  /**
+   * A capa tocada cresce e vira a da próxima tela. Sem suporte no navegador, a tela só aparece.
+   * Tocar durante o movimento pula para o fim, para nada ficar esperando.
+   */
+  const morph = (from, to, change) => {
+    const { top, bottom } = from?.getBoundingClientRect() || {};
+    const isVisible = Boolean(from?.offsetWidth) && bottom > 0 && top < window.innerHeight;
+    if (!document.startViewTransition || !isVisible || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+    from.style.viewTransitionName = "kp-cover";
+    const transition = document.startViewTransition(() => {
+      from.style.viewTransitionName = "";
+      change();
+      to.style.viewTransitionName = "kp-cover";
+    });
+    const skip = () => transition.skipTransition();
+    window.addEventListener("pointerdown", skip, { once: true, capture: true });
+    transition.ready.catch(() => {});
+    return transition.finished.finally(() => {
+      to.style.viewTransitionName = "";
+      window.removeEventListener("pointerdown", skip, { capture: true });
+    });
+  };
   const showView = (view) => {
+    const [barCover, nowCover] = [byId("kp-bar-cover"), byId("kp-now-cover")];
+    if (song() && view === "now" && currentView !== "now") return morph(barCover, nowCover, () => applyView(view));
+    if (song() && view !== "now" && currentView === "now") return morph(nowCover, barCover, () => applyView(view));
+    return applyView(view);
+  };
+  const applyView = (view) => {
     currentView = view;
     root.dataset.screen = view;
     root.querySelectorAll("[data-panel]").forEach((panel) => { panel.hidden = panel.dataset.panel !== view; });
@@ -223,7 +251,7 @@
     });
     if (view !== "tracks") openList = null;
     if (["home", "search", "playlists"].includes(view)) backView = view;
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
     if (view === "search") byId("kp-query").focus({ preventScroll: true });
     if (view === "lyrics") loadLyrics();
     renderBar();
@@ -231,14 +259,16 @@
   };
   /** A barra só aparece onde a música atual não está na tela inteira. */
   const renderBar = () => { byId("kp-bar").hidden = !song() || currentView === "now"; };
-  const openTracks = ({ title, meta = "", cover = null, isRound = false, actions = [] }) => {
+  const openTracks = ({ title, meta = "", cover = null, isRound = false, from = null, actions = [] }) => {
     byId("kp-list-cover").src = cover || root.dataset.fallbackCover;
     byId("kp-list-cover").classList.toggle("is-round", isRound);
     byId("kp-list-title").textContent = title;
     byId("kp-list-meta").textContent = meta;
     byId("kp-list-actions").replaceChildren(...actions);
-    showView("tracks");
-    byId("kp-main").focus({ preventScroll: true });
+    morph(from, byId("kp-list-cover"), () => {
+      applyView("tracks");
+      byId("kp-main").focus({ preventScroll: true });
+    });
   };
   const textButton = (className, name, label, onClick) => {
     const button = element("button", className);
@@ -249,8 +279,8 @@
   };
 
   /** Playlist, álbum ou artista do Deezer. */
-  const openCollection = (item) => {
-    openTracks({ title: item.title, meta: item.subtitle, cover: item.cover, isRound: item.kind === "artist" });
+  const openCollection = (item, from = null) => {
+    openTracks({ title: item.title, meta: item.subtitle, cover: item.cover, isRound: item.kind === "artist", from });
     return loadInto(byId("kp-list-tracks"), () => request(`/api/player/collection/${item.kind}/${item.id}`), ({ collection }) => {
       byId("kp-list-meta").textContent = [collection.subtitle, count(collection.tracks.length)].filter(Boolean).join(", ");
       byId("kp-list-actions").replaceChildren(
@@ -270,7 +300,7 @@
     text.append(element("b", "", item.title));
     if (item.subtitle && !isCompact) text.append(element("small", "", item.subtitle));
     open.append(item.cover ? image(item.cover) : icon("fa-music"), text);
-    open.addEventListener("click", () => (item.kind ? openCollection(item) : openPlaylist(item)));
+    open.addEventListener("click", () => (item.kind ? openCollection : openPlaylist)(item, open.querySelector("img")));
     cell.append(open);
     if (!isCompact) {
       const play = iconButton("fa-play", `Tocar ${item.title}`, (event) => playList(item, event.currentTarget));
@@ -281,7 +311,7 @@
   };
   const createShelf = (title, items, { className = "", isCompact = false } = {}) => {
     const shelf = element("div", "kp-shelf");
-    const grid = element("div", `kp-grid ${isCompact ? "is-compact" : className}`);
+    const grid = element("div", `kp-grid k-cascade ${isCompact ? "is-compact" : className}`);
     grid.append(...items.map((item) => createItem(item, { isCompact })));
     shelf.append(element("h2", "", title), grid);
     return shelf;
@@ -299,7 +329,7 @@
     );
     text.append(actions);
     lead.append(image(tracks[0].cover?.replace("/250x250-", "/500x500-")), text);
-    const list = element("div", "kp-tracks kp-chart-tracks");
+    const list = element("div", "kp-tracks kp-chart-tracks k-cascade");
     showTracks(list, tracks, "", (_track, index) => ({ number: index + 1 }));
     box.append(lead, list);
     return box;
@@ -307,6 +337,7 @@
   const loadHome = async () => {
     const box = byId("kp-home");
     showLoading(box);
+    box.setAttribute("aria-busy", "true");
     try {
       const { home } = await request("/api/player/home");
       const [first, ...others] = home.shelves;
@@ -319,12 +350,14 @@
       renderPreview();
     } catch {
       box.replaceChildren(element("p", "kp-empty", "O Deezer não respondeu agora. A busca continua funcionando."), textButton("k-btn", "fa-redo", "Tentar de novo", loadHome));
+    } finally {
+      box.removeAttribute("aria-busy");
     }
   };
 
-  const openPlaylist = (list) => {
+  const openPlaylist = (list, from = null) => {
     const container = byId("kp-list-tracks");
-    openTracks({ title: list.name, meta: list.scope === "servidor" ? "Playlist do servidor" : "", cover: list.cover });
+    openTracks({ title: list.name, meta: list.scope === "servidor" ? "Playlist do servidor" : "", cover: list.cover, from });
     openList = list;
     return loadInto(container, () => request(`/api/player/playlist?${new URLSearchParams({ scope: list.scope, name: list.name })}`), ({ playlist }) => {
       const isMine = playlist.scope === "usuario";
@@ -357,7 +390,7 @@
       const text = element("span", "kp-track-text");
       text.append(element("b", "", item.title), element("small", "", item.subtitle));
       button.append(image(item.cover), text);
-      button.addEventListener("click", () => openPlaylist(item));
+      button.addEventListener("click", () => openPlaylist(item, button.querySelector("img")));
       return button;
     }) : [empty()]));
   };
@@ -489,8 +522,12 @@
     const active = tint && song() && ["now", "lyrics"].includes(currentView);
     if (!active) return TINTS.forEach((name) => style.removeProperty(name));
     const { hue, saturation } = tint;
-    const tone = (amount, light) => `hsl(${hue} ${Math.round(saturation * amount)}% ${light}%)`;
-    const tones = [tone(52, 7), tone(42, 12), tone(38, 18), tone(34, 23), tone(30, 72), tone(100, 68), tone(60, 8)];
+    const hsl = (amount, light) => `hsl(${hue} ${Math.round(saturation * amount)}% ${light}%)`;
+    // Em OKLCH, uma capa amarela e uma azul geram telas com o mesmo brilho e o mesmo contraste.
+    const oklch = (chroma, light) => `oklch(from hsl(${hue} 100% 50%) ${light} ${(saturation * chroma).toFixed(3)} h)`;
+    const tones = CSS.supports("color", "oklch(from red l c h)")
+      ? [oklch(0.045, 0.17), oklch(0.05, 0.22), oklch(0.055, 0.28), oklch(0.055, 0.34), oklch(0.05, 0.77), oklch(0.15, 0.8), oklch(0.05, 0.18)]
+      : [hsl(52, 7), hsl(42, 12), hsl(38, 18), hsl(34, 23), hsl(30, 72), hsl(100, 68), hsl(60, 8)];
     return TINTS.forEach((name, index) => style.setProperty(name, tones[index]));
   };
   const changeSong = async (current) => {
@@ -622,8 +659,27 @@
     renderClock();
   };
 
+  /** O botão muda na hora. Se o servidor recusar, volta ao que era. */
+  const EXPECTED = {
+    toggle_pause: () => ({ paused: !state.paused }),
+    loop_cycle: () => ({ repeatMode: state.repeatMode === 2 ? 0 : state.repeatMode + 1 }),
+    toggle_autoplay: () => ({ autoplay: !state.autoplay }),
+  };
+  const setExpected = (next) => {
+    clock = { positionMs: position() * 1000, at: performance.now() };
+    state = next;
+    render();
+  };
   const control = (action, button, extra = {}) => withBusy(button, async () => {
-    const { message } = await request(`/api/queue/${voice.guildId}/control`, { action, ...extra });
+    const before = state;
+    const expected = EXPECTED[action]?.();
+    if (expected) setExpected({ ...state, ...expected });
+    const guess = state;
+    const { message } = await request(`/api/queue/${voice.guildId}/control`, { action, ...extra }).catch((error) => {
+      // Um estado que chegou do servidor nesse meio-tempo vale mais do que o anterior.
+      if (expected && state === guess) setExpected(before);
+      throw error;
+    });
     if (action === "skip" && access() === "vote") notify(message, "info");
   });
 
@@ -688,14 +744,85 @@
   byId("kp-now-save").addEventListener("click", () => song() && openSaveSheet({ id: song().key, title: song().name }));
 
   const searchForm = byId("kp-search");
+  /* Sugestões enquanto digita: setas escolhem, Enter abre, Esc fecha. */
+  const query = byId("kp-query");
+  const suggestions = byId("kp-suggestions");
+  let suggested = [];
+  let chosenIndex = -1;
+  let suggestTimer = null;
+  let suggestToken = 0;
+  const closeSuggestions = () => {
+    clearTimeout(suggestTimer);
+    suggestToken += 1;
+    suggestions.hidden = true;
+    chosenIndex = -1;
+    query.setAttribute("aria-expanded", "false");
+    query.removeAttribute("aria-activedescendant");
+  };
+  const choose = (index) => {
+    chosenIndex = index;
+    [...suggestions.children].forEach((row, position) => row.setAttribute("aria-selected", String(position === index)));
+    if (index < 0) return query.removeAttribute("aria-activedescendant");
+    suggestions.children[index].scrollIntoView({ block: "nearest" });
+    return query.setAttribute("aria-activedescendant", suggestions.children[index].id);
+  };
+  const openSuggestion = (item) => {
+    closeSuggestions();
+    query.blur();
+    if (item.kind === "artist") return openCollection({ ...item, subtitle: "" });
+    query.value = `${item.title} ${item.artist}`;
+    return searchForm.requestSubmit();
+  };
+  const suggest = async () => {
+    const value = query.value.trim();
+    if (searchSource !== "deezer" || value.length < 2 || /^https?:/i.test(value)) return closeSuggestions();
+    const token = ++suggestToken;
+    const { items } = await request(`/api/player/suggest?${new URLSearchParams({ q: value })}`).catch(() => ({ items: [] }));
+    if (token !== suggestToken || document.activeElement !== query) return undefined;
+    if (!items.length) return closeSuggestions();
+    suggested = items;
+    suggestions.replaceChildren(...items.map((item, index) => {
+      const row = element("li", item.kind === "artist" ? "is-artist" : "");
+      row.id = `kp-suggestion-${index}`;
+      row.setAttribute("role", "option");
+      const text = element("span", "kp-track-text");
+      text.append(element("b", "", item.title), element("small", "", item.kind === "artist" ? "Artista" : item.artist));
+      row.append(image(item.cover), text);
+      // O campo perderia o foco antes do clique, e a lista fecharia.
+      row.addEventListener("mousedown", (event) => event.preventDefault());
+      row.addEventListener("click", () => openSuggestion(item));
+      return row;
+    }));
+    suggestions.hidden = false;
+    query.setAttribute("aria-expanded", "true");
+    return choose(-1);
+  };
+  query.addEventListener("input", () => { clearTimeout(suggestTimer); suggestTimer = setTimeout(suggest, 280); });
+  query.addEventListener("blur", closeSuggestions);
+  query.addEventListener("keydown", (event) => {
+    if (suggestions.hidden) return;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      const total = suggested.length + 1;
+      choose(((chosenIndex + 1 + step + total) % total) - 1);
+    } else if (event.key === "Enter" && chosenIndex >= 0) {
+      event.preventDefault();
+      openSuggestion(suggested[chosenIndex]);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeSuggestions();
+    }
+  });
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const query = byId("kp-query").value.trim();
-    if (!query) return;
-    byId("kp-query").blur();
+    const wanted = query.value.trim();
+    if (!wanted) return;
+    closeSuggestions();
+    query.blur();
     const results = byId("kp-results");
-    loadInto(results, () => request(`/api/player/search?${new URLSearchParams({ q: query, source: searchSource })}`), ({ tracks, artists, albums }) => {
-      const list = element("div", "kp-tracks");
+    loadInto(results, () => request(`/api/player/search?${new URLSearchParams({ q: wanted, source: searchSource })}`), ({ tracks, artists, albums }) => {
+      const list = element("div", "kp-tracks k-cascade");
       showTracks(list, tracks, "Não encontrei nada com esse nome.");
       const songs = element("div", "kp-shelf");
       songs.append(element("h2", "", "Músicas"), list);

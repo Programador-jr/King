@@ -102,6 +102,13 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
 
   const ownerFor = (userId, scope) => (scope === "servidor" ? { type: "guild", id: requireVoice(userId).guild.id } : { type: "user", id: userId });
 
+  /** Sugestões são um extra: sem elas a busca continua funcionando. */
+  const suggest = async (value) => {
+    const query = String(value || "").trim().slice(0, 60);
+    if (query.length < 2 || /^https?:/i.test(query)) return [];
+    return catalog.suggest(query).catch(() => []);
+  };
+
   /** Acha no YouTube a gravação da faixa do Deezer e mantém o nome e a capa do Deezer. */
   const resolveDeezer = async (key) => {
     const song = await catalog.getTrack(key).catch(() => null);
@@ -244,7 +251,7 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     return url;
   };
 
-  return { describeVoice, editPlaylist, getCollection, getHome: catalog.getHome, getPlaylist, getPreviewUrl, listPlaylists, play, search, searchCatalog };
+  return { describeVoice, editPlaylist, getCollection, getHome: catalog.getHome, getPlaylist, getPreviewUrl, listPlaylists, play, search, searchCatalog, suggest };
 }
 
 module.exports = { createWebPlayer, MAX_SEARCHES_PER_MINUTE };

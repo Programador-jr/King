@@ -4,16 +4,35 @@
 
   // ---------- Pop-ups ----------
   const nativeClose = HTMLDialogElement.prototype.close;
+  const nativeShow = HTMLDialogElement.prototype.showModal;
+  const closing = new WeakMap();
+  let touchedX = null;
+  window.addEventListener("pointerdown", (event) => { touchedX = event.clientX; }, { capture: true, passive: true });
+  window.addEventListener("keydown", () => { touchedX = null; }, { capture: true, passive: true });
+  /** A folha nasce do lado em que a pessoa tocou. Reaberta durante a descida, volta a subir de onde está. */
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    if (this.classList.contains("k-sheet")) {
+      if (this.classList.contains("is-closing")) {
+        clearTimeout(closing.get(this));
+        this.classList.remove("is-closing");
+        return undefined;
+      }
+      const width = Math.min(this.classList.contains("is-wide") ? 960 : 560, window.innerWidth);
+      const x = touchedX === null ? width / 2 : touchedX - (window.innerWidth - width) / 2;
+      this.style.setProperty("--k-x", `${Math.min(width, Math.max(0, x))}px`);
+    }
+    return nativeShow.call(this);
+  };
   /** Quem já chama dialog.close() ganha a descida sem mudar nada: a folha só fecha de fato quando ela termina. */
   HTMLDialogElement.prototype.close = function close(value) {
     if (!this.open || !this.classList.contains("k-sheet")) return nativeClose.call(this, value);
     if (this.classList.contains("is-closing")) return undefined;
     this.classList.add("is-closing");
     const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => {
-      this.classList.remove("is-closing");
+    closing.set(this, setTimeout(() => {
       nativeClose.call(this, value);
-    }, instant ? 0 : CLOSE_MS);
+      this.classList.remove("is-closing");
+    }, instant ? 0 : CLOSE_MS));
     return undefined;
   };
   // cancel não sobe pela página, por isso a captura.
