@@ -4,11 +4,13 @@ const { requireVoiceChannel } = require("../handlers/playlistActions");
 const { createDeezerCatalog } = require("../handlers/deezerCatalog");
 const { isCorrectTrack } = require("../handlers/guessSong");
 const { needsPanelChannel, pickPanelChannel } = require("../handlers/panelChannel");
-const { describe, pickRelated, youtubeRadio } = require("../handlers/relatedSongs");
+const { describe, isSameSong, pickRelated, youtubeRadio } = require("../handlers/relatedSongs");
 const { getAccessLevel } = require("./playerAccess");
 
 const VIDEO_ID = /^[\w-]{11}$/;
 const MAX_VIDEOS = 3;
+/** As faixas de álbum do YouTube têm só a capa parada como imagem. A capa delas vem deste endereço, e a dos clipes não. */
+const ALBUM_ART = /^https:\/\/[\w.-]+\.(googleusercontent|ggpht)\.com\//;
 const MAX_RELATED = 15;
 const RELATED_CACHE_MS = 60 * 60 * 1000;
 const SEARCH_CACHE_MS = 10 * 60 * 1000;
@@ -46,8 +48,8 @@ function remember(cache, key, value, limit) {
 function createWebPlayer({ client, store = createPlaylistStore(), catalog = createDeezerCatalog(), now = Date.now, wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms).unref?.(); }) }) {
   const searches = new Map();
   const tracks = new Map();
-  /** Outras gravações da mesma música, para quando a primeira não puder tocar no site. */
-  const alternatives = new Map();
+  /** Faixas de álbum de cada música, para tocar no navegador com a capa no lugar de um clipe. */
+  const albumVideos = new Map();
   /** Última playlist do Deezer que está entrando na fila de cada servidor. */
   const fills = new Map();
   let recentSearches = [];
@@ -117,6 +119,10 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     return catalog.suggest(query).catch(() => []);
   };
 
+  const pickAlbumVideos = (found) => found
+    .filter(({ info }) => ALBUM_ART.test(info?.artworkUrl || "") && VIDEO_ID.test(info.identifier))
+    .map(({ info }) => info.identifier).slice(0, MAX_VIDEOS);
+
   /** Acha no YouTube a gravação da faixa do Deezer e mantém o nome e a capa do Deezer. */
   const resolveDeezer = async (key) => {
     const song = await catalog.getTrack(key).catch(() => null);
@@ -129,7 +135,7 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     if (!saved?.identifier) throw new PlaylistError(`Não encontrei "${song.title}" para tocar.`);
     const named = { ...saved, title: song.title, author: song.artist, artworkUrl: song.cover?.replace("/250x250-", "/500x500-") || saved.artworkUrl };
     remember(tracks, key, named, MAX_CACHED_TRACKS);
-    remember(alternatives, key, matches.map(({ info }) => info.identifier).filter((id) => VIDEO_ID.test(id)).slice(0, MAX_VIDEOS), MAX_CACHED_TRACKS);
+    remember(albumVideos, key, pickAlbumVideos(matches), MAX_CACHED_TRACKS);
     return named;
   };
 
@@ -144,11 +150,17 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     return tracks.get(key);
   };
 
-  /** Vídeos do YouTube em que a música toca, para o player oficial dele no navegador. */
+  /** Faixas de álbum em que a música toca inteira, para o player oficial do YouTube no navegador. Um clipe é trocado pela faixa. */
   const getVideos = async (id) => {
     const track = await getTrack(id);
-    const videos = alternatives.get(id) || [track.identifier].filter((video) => track.sourceName === "youtube" && VIDEO_ID.test(video));
-    if (!videos.length) throw new PlaylistError("Esta música só toca no canal de voz.");
+    if (!albumVideos.has(id)) {
+      const own = pickAlbumVideos([{ info: track }]);
+      const wanted = { title: track.title, author: track.author };
+      const found = own.length ? [] : await load(`${track.title} ${String(track.author || "").replace(/ - Topic$/, "")}`);
+      remember(albumVideos, id, own.length ? own : pickAlbumVideos(found.filter((item) => isSameSong(describe(item), wanted))), MAX_CACHED_TRACKS);
+    }
+    const videos = albumVideos.get(id);
+    if (!videos.length) throw new PlaylistError(`"${track.title}" só toca no canal de voz.`);
     return videos;
   };
 

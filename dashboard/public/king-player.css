@@ -147,7 +147,7 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 
 /* Uma pílula só: canal de voz ou vídeo no próprio aparelho. */
 .kp-output { display: inline-flex; padding: 4px; border-radius: 24px; background: var(--k-1); }
-.kp-output button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: none; color: var(--k-muted); font-size: 0.94rem; font-weight: 500; }
+.kp-output button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: none; color: var(--k-muted); font-size: 0.94rem; font-weight: 500; white-space: nowrap; }
 .kp-output button:hover { color: var(--k-text); }
 .kp-output [aria-pressed="true"] { background: var(--k-line); color: var(--k-text); }
 #kp p + .kp-output { margin-top: 16px; }
@@ -189,9 +189,10 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 #kp[data-screen="now"]:not(.is-empty) .kp-art { display: block; }
 .kp-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-/* ---------- Vídeo no próprio aparelho ---------- */
-/* O vídeo do YouTube nunca some enquanto toca, e só muda de posição: trocar de lugar na página recomeçaria a música. */
-.kp-video { overflow: hidden; background: #000; }
+/* ---------- Tocando no próprio aparelho ---------- */
+/* O player do YouTube mostra a capa do álbum. As regras dele pedem que fique à vista, com pelo menos 200 px, e trocar
+   de lugar na página recomeçaria a música: por isso ele só muda de posição. */
+.kp-video { overflow: hidden; background: var(--k-1); }
 .kp-video iframe { display: block; width: 100%; height: 100%; border: 0; }
 #kp.is-web:not(.is-empty) .kp-video { display: grid; place-items: center; }
 
@@ -202,14 +203,16 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   .kp-art { position: sticky; top: 0; grid-area: 1 / 1 / 3 / 2; height: 100dvh; }
   .kp-art img { mask-image: linear-gradient(to right, #000 72%, transparent); }
   #kp.is-web .kp-art img { visibility: hidden; }
-  #kp.is-web:not(.is-empty) .kp-library { margin-bottom: 232px; }
+  #kp.is-web:not(.is-empty) .kp-library { margin-bottom: 296px; }
   #kp.is-web:not(.is-empty)[data-screen="lyrics"] .kp-main { padding-left: calc(var(--kp-side) + 24px); }
-  #kp.is-web:not(.is-empty) .kp-video { position: fixed; bottom: calc(var(--kp-bar) + 16px); left: calc(var(--k-rail) + 16px); z-index: 850; width: calc(var(--kp-side) - 32px); height: 200px; border-radius: 12px; }
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; bottom: auto; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; border-radius: 0; background: var(--k-bg); }
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { height: auto; aspect-ratio: 16 / 9; }
+  #kp.is-web:not(.is-empty) .kp-video { position: fixed; bottom: calc(var(--kp-bar) + 16px); left: calc(var(--k-rail) + 16px); z-index: 850; width: calc(var(--kp-side) - 32px); aspect-ratio: 1; border-radius: 12px; }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; bottom: auto; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; aspect-ratio: auto; border-radius: 0; background: var(--k-bg); }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { width: min(100% - 80px, 100dvh - 80px); height: auto; aspect-ratio: 1; border-radius: 16px; }
 }
 @media (max-width: 1023px) {
   .kp-top { position: relative; z-index: 2; height: 64px; padding: 0 8px; }
+  .kp-top .kp-output button { padding: 0 12px; }
+  .kp-top .kp-output i { display: none; }
   .kp-art { margin-top: calc(-64px - env(safe-area-inset-top, 0px)); aspect-ratio: 1; }
   .kp-art { position: relative; }
   .kp-art img { mask-image: linear-gradient(#000 36%, transparent 94%); }
@@ -219,10 +222,17 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp[data-screen="now"]:not(.is-empty, .is-web) .kp-output [aria-pressed="false"] { color: var(--k-text); }
   #kp[data-screen="now"]:not(.is-empty) .kp-main { position: relative; z-index: 1; padding-top: 24px; }
   #kp[data-screen="now"]:not(.is-empty, .is-web) .kp-main { margin-top: -96px; padding-top: 0; }
-  /* O vídeo fica no topo em todas as telas, e o resto troca embaixo dele. */
   #kp.is-web .kp-art { display: none !important; }
-  #kp.is-web:not(.is-empty) .kp-video { position: sticky; top: 0; z-index: 30; aspect-ratio: 16 / 9; max-height: 40dvh; min-height: 200px; }
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { position: relative; }
+  #kp { position: relative; }
+  /* Em Tocando a capa abre a tela. Nas outras, ela vira a capa grande da barra. */
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { width: min(100% - 32px, 52dvh); min-width: 200px; margin: 0 auto; aspect-ratio: 1; border-radius: 16px; }
+  #kp.is-web:not(.is-empty):not([data-screen="now"]) { --kp-bar: 216px; }
+  #kp.is-web:not(.is-empty):not([data-screen="now"]) .kp-video { position: fixed; bottom: calc(var(--k-nav) + 8px); left: 8px; z-index: 910; width: 200px; height: 200px; border-radius: 12px; }
+  #kp.is-web:not(.is-empty) .kp-bar { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; padding: 0 16px 0 224px; }
+  #kp.is-web .kp-bar-song img { display: none; }
+  #kp.is-web .kp-bar-song b { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  #kp.is-web .kp-bar-controls { justify-content: flex-start; }
+  #kp.is-web .kp-close-lyrics { justify-self: start; }
   #kp.is-web .kp-now-song .kp-volume { display: none; }
 }
 

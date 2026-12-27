@@ -143,10 +143,21 @@ test("playlists: toca, salva e remove só da própria pessoa", async () => {
   assert.deepEqual((await player.listPlaylists("5")).map(({ scope }) => scope), ["usuario", "servidor"]);
 });
 
-test("o player do navegador recebe os vídeos da gravação certa e as relacionadas", async () => {
-  const { player } = setup({ results: [track("certa000000", "Boate Azul (Ao Vivo)", { author: "Bruno e Marrone", duration: 346000 }), track("outra000000", "Boate Azul", { author: "Bruno e Marrone", duration: 300000 }), track("errada00000", "Outra")] });
-  assert.deepEqual(await player.getVideos("deezer:1"), ["certa000000", "outra000000"]);
-  assert.deepEqual((await player.getRelated("certa000000")).map(({ id }) => id), ["errada00000"]);
-  assert.deepEqual(await player.getVideos("errada00000"), ["errada00000"]);
+test("no navegador só tocam faixas de álbum, que mostram a capa em vez do clipe", async () => {
+  const art = { artworkUrl: "https://yt3.googleusercontent.com/capa" };
+  const results = [
+    track("clipe000000", "Bruno e Marrone - Boate Azul (Clipe Oficial)", { author: "Bruno e Marrone", duration: 346000 }),
+    track("album000000", "Boate Azul (Ao Vivo)", { author: "Bruno e Marrone", duration: 345000, ...art }),
+    track("album111111", "Boate Azul", { author: "Bruno e Marrone", duration: 300000, ...art }),
+    track("outra000000", "Outra", { author: "Bruno e Marrone", ...art }),
+    track("soclipe0000", "Sem álbum", { author: "Banda" }),
+  ];
+  const { player } = setup({ results });
+  assert.deepEqual(await player.getVideos("deezer:1"), ["album000000", "album111111"]);
+  await player.search("boate");
+  assert.deepEqual(await player.getVideos("album111111"), ["album111111"]);
+  assert.deepEqual(await player.getVideos("clipe000000"), ["album000000", "album111111"]);
+  await assert.rejects(player.getVideos("soclipe0000"), /só toca no canal de voz/);
+  assert.ok((await player.getRelated("clipe000000")).some(({ id }) => id === "outra000000"));
   assert.deepEqual(await player.getRelated("x"), []);
 });

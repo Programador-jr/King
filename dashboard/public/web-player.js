@@ -33,8 +33,8 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
   const createFrame = (videoId) => new Promise((resolve, reject) => {
     const build = () => {
       const node = document.createElement("iframe");
-      const options = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, autoplay: "1", playsinline: "1", rel: "0", iv_load_policy: "3" });
-      node.title = "Vídeo da música no YouTube";
+      const options = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, autoplay: "1", playsinline: "1", controls: "0", rel: "0", iv_load_policy: "3" });
+      node.title = "Capa da música no YouTube. Toque para pausar ou continuar.";
       node.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       node.allowFullscreen = true;
       node.referrerPolicy = "strict-origin-when-cross-origin";
@@ -70,9 +70,9 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
     if (!container.childElementCount) await createFrame(videoId);
     else if (isReady) frame.loadVideoById(videoId);
     clearTimeout(stuckTimer);
-    // Alguns celulares só deixam começar com um toque no próprio vídeo.
+    // Alguns celulares só deixam começar com um toque no próprio player.
     stuckTimer = setTimeout(() => {
-      if ([-1, 5].includes(frame?.getPlayerState?.())) notify("Toque no vídeo para começar.", "info");
+      if ([-1, 5].includes(frame?.getPlayerState?.())) notify("Toque na capa para começar.", "info");
     }, STUCK_MS);
   };
 
