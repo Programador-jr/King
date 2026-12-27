@@ -58,7 +58,6 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 #kp .kp-view:not([hidden]) { animation: k-view 320ms ease both; }
 /* A capa crescendo já leva de uma tela à outra. */
 ::view-transition-old(kp-cover), ::view-transition-new(kp-cover) { height: 100%; object-fit: cover; overflow: clip; }
-.kp-wave i { transition: background-color 320ms ease; }
 /* O lugar das prateleiras fica guardado enquanto elas carregam. */
 #kp-home[aria-busy] { min-height: 100dvh; align-content: start; }
 /* No computador, o número da faixa vira o ícone de tocar. */
@@ -132,72 +131,109 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 .kp-skeleton { height: 72px; border-bottom: 1px solid var(--k-line); background: linear-gradient(var(--k-1), var(--k-1)) 0 50% / 48px 48px no-repeat, linear-gradient(var(--k-1), var(--k-1)) 64px 50% / 40% 16px no-repeat; animation: kp-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes kp-pulse { to { opacity: 0.45; } }
 
-/* ---------- Tocando agora: a capa ocupa um lado inteiro ---------- */
-.kp-art { display: none; }
+/* ---------- Tocando ---------- */
+/* No computador a capa ocupa um lado inteiro. No celular ela abre a tela e se desfaz no fundo. */
+.kp-top, .kp-art, .kp-video { display: none; }
 .kp-now-empty { display: grid; justify-items: start; gap: 24px; }
-.kp-now-song { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
-#kp #kp-now-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.kp-wave { position: relative; display: flex; align-items: center; gap: 3px; height: 88px; }
-.kp-wave i { flex: 1; border-radius: 4px; background: var(--k-line); }
-.kp-wave i.is-on { background: var(--k-accent); }
-.kp-wave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.kp-wave:has(input:focus-visible) i:not(.is-on) { background: var(--k-muted); }
-.kp-wave input:disabled { cursor: default; }
-.kp-times { display: flex; justify-content: space-between; margin-top: 8px; color: var(--k-muted); font-size: 0.94rem; font-variant-numeric: tabular-nums; }
-.kp-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -16px 0; }
-.kp-controls .kp-play { width: 120px; min-height: 64px; padding: 0; border-radius: 16px; font-size: 1.25rem; }
-.kp-controls .kp-icon:first-child { margin-left: -14px; }
-.kp-controls .kp-icon:last-child { margin-right: -14px; }
-.kp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.kp-tools [aria-pressed="true"] i { color: var(--k-accent); }
-.kp-tools [aria-pressed="false"] { color: var(--k-muted); }
-.kp-volume { display: flex; flex: 1 1 160px; align-items: center; gap: 16px; min-height: 48px; margin: 0 0 0 8px; color: var(--k-muted); }
-.kp-range { --fill: 0%; flex: 1; width: 100%; min-width: 0; height: 44px; margin: -10px 0; appearance: none; background: none; cursor: pointer; }
-.kp-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--k-accent) var(--fill), var(--k-line) var(--fill)); }
-.kp-range::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--k-accent) var(--fill), var(--k-line) var(--fill)); }
-.kp-range::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; appearance: none; background: var(--k-text); }
-.kp-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--k-text); }
-.kp-range:disabled { opacity: 0.5; cursor: default; }
+.kp-now-song { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+#kp #kp-now-title { display: -webkit-box; overflow: hidden; font-size: clamp(1.75rem, 2.8vw, 2.5rem); line-height: 1.15; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#kp #kp-now-artist { margin-top: 4px; font-size: 1.06rem; }
+
+.kp-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.kp-chips > * { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--k-2); color: var(--k-text); font-weight: 500; }
+.kp-chips > :hover { background: var(--k-line); color: var(--k-text); }
+.kp-chips [aria-pressed="true"] i { color: var(--k-accent); }
+.kp-chips [aria-pressed="false"] { color: var(--k-muted); }
+
+/* Uma pílula só: canal de voz ou vídeo no próprio aparelho. */
+.kp-output { display: inline-flex; padding: 4px; border-radius: 24px; background: var(--k-1); }
+.kp-output button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: none; color: var(--k-muted); font-size: 0.94rem; font-weight: 500; white-space: nowrap; }
+.kp-output button:hover { color: var(--k-text); }
+.kp-output [aria-pressed="true"] { background: var(--k-line); color: var(--k-text); }
+#kp p + .kp-output { margin-top: 16px; }
+
+.kp-times { display: flex; justify-content: space-between; color: var(--k-muted); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.kp-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.kp-controls .kp-icon { width: 56px; height: 56px; font-size: 1.5rem; }
+.kp-controls .kp-icon:is(:first-child, :last-child) { width: 48px; font-size: 1.25rem; }
+.kp-controls .kp-icon:first-child { margin-left: -12px; }
+.kp-controls .kp-icon:last-child { margin-right: -12px; }
+#kp .kp-controls .kp-play { width: 80px; height: 80px; border-radius: 50%; background: var(--k-text); color: var(--k-bg); font-size: 1.75rem; }
+.kp-volume { display: flex; flex: 1 1 160px; align-items: center; gap: 16px; min-height: 48px; margin: 0; color: var(--k-muted); }
+
+.kp-range { --fill: 0%; display: block; flex: 1; width: 100%; min-width: 0; height: 44px; margin: -10px 0; appearance: none; background: none; cursor: pointer; }
+.kp-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--k-text) var(--fill), var(--k-line) var(--fill)); }
+.kp-range::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--k-text) var(--fill), var(--k-line) var(--fill)); }
+.kp-range::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; appearance: none; background: var(--k-text); }
+.kp-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--k-text); }
+.kp-range:disabled { opacity: 0.6; cursor: default; }
+
+.kp-queue { padding-top: 16px; }
+#kp .kp-queue h2 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
 #kp-next { margin-top: 8px; }
+#kp #kp-next .kp-track { border: 0; }
+#kp #kp-next .is-now b { color: var(--k-text); font-weight: 600; }
+.kp-cover { position: relative; flex: none; }
+.kp-cover img { display: block; }
+/* Barrinhas de som sobre a capa da música atual. */
+.kp-eq { position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(#fff, #fff) 14px 100% / 4px 12px no-repeat, linear-gradient(#fff, #fff) 22px 100% / 4px 20px no-repeat, linear-gradient(#fff, #fff) 30px 100% / 4px 8px no-repeat, rgb(0 0 0 / 55%); background-origin: content-box; padding-bottom: 14px; animation: kp-eq 900ms ease-in-out infinite alternate; }
+@keyframes kp-eq { 33% { background-size: 4px 20px, 4px 8px, 4px 16px, auto; } 66% { background-size: 4px 8px, 4px 16px, 4px 20px, auto; } to { background-size: 4px 16px, 4px 10px, 4px 12px, auto; } }
+#kp.is-paused .kp-eq { animation-play-state: paused; }
+.kp-handle { cursor: grab; touch-action: none; }
+.kp-track.is-dragging { border-radius: 12px !important; background: var(--k-2); }
+.kp-track.is-dragging .kp-handle { cursor: grabbing; }
 
-#kp[data-screen="now"]:not(.is-empty) .kp-art { display: block; }
 #kp[data-screen="now"] .kp-main { padding-bottom: 40px; }
+#kp[data-screen="now"]:not(.is-empty) .kp-top { display: flex; align-items: center; justify-content: space-between; }
+#kp[data-screen="now"]:not(.is-empty) .kp-side { display: none; }
+#kp[data-screen="now"]:not(.is-empty) .kp-art { display: block; }
 .kp-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 1024px) {
-  #kp[data-screen="now"]:not(.is-empty) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-  #kp[data-screen="now"]:not(.is-empty) { grid-template-rows: auto 1fr; }
-  .kp-art { position: sticky; top: 0; grid-row: 1 / 3; height: 100dvh; }
-  #kp[data-screen="now"]:not(.is-empty) .kp-side { grid-area: 1 / 2; }
-}
 
-/* ---------- Tocando no navegador ---------- */
-/* O vídeo oficial do YouTube nunca some enquanto toca: no lugar da capa em Tocando, e junto da barra nas outras telas.
-   Ele muda só de posição, porque trocar de lugar na página recomeçaria a música. */
-#kp .kp-output { margin: 16px 0 0; padding: 0; }
-#kp .kp-now-song .kp-output { margin: 0; }
-.kp-video { display: none; }
-#kp.is-web:not(.is-empty) .kp-video { position: fixed; bottom: calc(var(--k-nav) + var(--kp-bar) + 16px); left: calc(var(--k-rail) + 16px); z-index: 850; display: grid; place-items: center; width: calc(var(--kp-side) - 32px); height: 200px; overflow: hidden; border-radius: 12px; background: #000; }
+/* ---------- Tocando no próprio aparelho ---------- */
+/* O player do YouTube mostra a capa do álbum. As regras dele pedem que fique à vista, com pelo menos 200 px, e trocar
+   de lugar na página recomeçaria a música: por isso ele só muda de posição. */
+.kp-video { overflow: hidden; background: var(--k-1); }
 .kp-video iframe { display: block; width: 100%; height: 100%; border: 0; }
-#kp.is-web:not(.is-empty) .kp-art img { visibility: hidden; }
-#kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { bottom: auto; border-radius: 0; background: var(--k-1); }
-#kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { height: auto; aspect-ratio: 16 / 9; }
+#kp.is-web:not(.is-empty) .kp-video { display: grid; place-items: center; }
+
 @media (min-width: 1024px) {
-  #kp.is-web:not(.is-empty) .kp-library { margin-bottom: 232px; }
+  #kp[data-screen="now"]:not(.is-empty) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  #kp[data-screen="now"]:not(.is-empty) .kp-top { grid-area: 1 / 2; padding: 24px 24px 0; }
+  #kp[data-screen="now"]:not(.is-empty) .kp-main { grid-area: 2 / 2; }
+  .kp-art { position: sticky; top: 0; grid-area: 1 / 1 / 3 / 2; height: 100dvh; }
+  .kp-art img { mask-image: linear-gradient(to right, #000 72%, transparent); }
+  #kp.is-web .kp-art img { visibility: hidden; }
+  #kp.is-web:not(.is-empty) .kp-library { margin-bottom: 296px; }
   #kp.is-web:not(.is-empty)[data-screen="lyrics"] .kp-main { padding-left: calc(var(--kp-side) + 24px); }
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; }
+  #kp.is-web:not(.is-empty) .kp-video { position: fixed; bottom: calc(var(--kp-bar) + 16px); left: calc(var(--k-rail) + 16px); z-index: 850; width: calc(var(--kp-side) - 32px); aspect-ratio: 1; border-radius: 12px; }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; bottom: auto; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; aspect-ratio: auto; border-radius: 0; background: var(--k-bg); }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { width: min(100% - 80px, 100dvh - 80px); height: auto; aspect-ratio: 1; border-radius: 16px; }
 }
 @media (max-width: 1023px) {
+  .kp-top { position: relative; z-index: 2; height: 64px; padding: 0 8px; }
+  .kp-top .kp-output button { padding: 0 12px; }
+  .kp-top .kp-output i { display: none; }
+  .kp-art { margin-top: calc(-64px - env(safe-area-inset-top, 0px)); aspect-ratio: 1; }
+  .kp-art { position: relative; }
+  .kp-art img { mask-image: linear-gradient(#000 36%, transparent 94%); }
+  /* Os ícones de cima continuam legíveis sobre uma capa clara. */
+  .kp-art::after { content: ""; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(rgb(0 0 0 / 65%), transparent); }
+  #kp[data-screen="now"]:not(.is-empty, .is-web) .kp-output { background: rgb(0 0 0 / 55%); }
+  #kp[data-screen="now"]:not(.is-empty, .is-web) .kp-output [aria-pressed="false"] { color: var(--k-text); }
+  #kp[data-screen="now"]:not(.is-empty) .kp-main { position: relative; z-index: 1; padding-top: 24px; }
+  #kp[data-screen="now"]:not(.is-empty, .is-web) .kp-main { margin-top: -96px; padding-top: 0; }
+  #kp.is-web .kp-art { display: none !important; }
   #kp { position: relative; }
+  /* Em Tocando a capa abre a tela. Nas outras, ela vira a capa grande da barra. */
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { width: min(100% - 32px, 52dvh); min-width: 200px; margin: 0 auto; aspect-ratio: 1; border-radius: 16px; }
   #kp.is-web:not(.is-empty):not([data-screen="now"]) { --kp-bar: 216px; }
-  #kp.is-web:not(.is-empty) .kp-video { bottom: calc(var(--k-nav) + 8px); left: 16px; z-index: 910; width: 200px; }
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { position: absolute; top: 64px; left: 0; width: 100%; height: auto; aspect-ratio: 16 / 9; }
-  #kp.is-web:not(.is-empty) .kp-art { aspect-ratio: 16 / 9; }
-  #kp.is-web .kp-bar { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; padding: 0 16px 0 232px; }
+  #kp.is-web:not(.is-empty):not([data-screen="now"]) .kp-video { position: fixed; bottom: calc(var(--k-nav) + 8px); left: 8px; z-index: 910; width: 200px; height: 200px; border-radius: 12px; }
+  #kp.is-web:not(.is-empty) .kp-bar { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; padding: 0 16px 0 224px; }
   #kp.is-web .kp-bar-song img { display: none; }
   #kp.is-web .kp-bar-song b { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   #kp.is-web .kp-bar-controls { justify-content: flex-start; }
-  #kp.is-web[data-screen="lyrics"] .kp-bar { grid-template-columns: minmax(0, 1fr); }
   #kp.is-web .kp-close-lyrics { justify-self: start; }
+  #kp.is-web .kp-now-song .kp-volume { display: none; }
 }
 
 /* ---------- Letra ---------- */
@@ -252,14 +288,18 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp .kp-main { padding: 24px 16px calc(var(--kp-bar) + 40px); }
   #kp .kp-side .k-tabs { padding: 8px 16px; }
   #kp:not([data-screen="now"]) .kp-main { padding-top: 16px; }
-  #kp .kp-view, .kp-now-song { gap: 24px; }
-  .kp-art { aspect-ratio: 1; }
-  .kp-controls { margin: 0; }
+  #kp .kp-view { gap: 24px; }
   #kp .kp-bar { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 0 16px; }
-  .kp-bar::before { content: ""; position: absolute; top: -1px; left: 0; width: var(--played, 0%); height: 2px; background: var(--k-accent); }
+  .kp-bar { border-top: 0; background: var(--k-2); }
+  .kp-bar::before, .kp-bar::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; background: var(--k-line); }
+  .kp-bar::after { width: var(--played, 0%); background: var(--k-text); }
+  .kp-bar-controls { gap: 0; }
+  #kp .kp-bar-play, #kp .kp-bar-play:hover:not(:disabled) { background: none; color: var(--k-text); font-size: 1.5rem; }
   .kp-bar :is(.kp-bar-seek, .kp-bar-tools, .is-wide) { display: none; }
   .kp-bar-controls .kp-icon { width: 48px; height: 48px; }
   #kp[data-screen="lyrics"] .kp-bar-center { display: none; }
+  #kp[data-screen="lyrics"] .kp-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .kp-close-lyrics { white-space: nowrap; }
   [data-panel="playlists"] > .kp-head { flex-wrap: wrap; }
 }
 @media (max-width: 720px) {
@@ -268,8 +308,11 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   .kp-grid.is-artists:not(.is-empty) { grid-auto-columns: 224px; }
   .kp-grid.is-compact, .kp-grid.is-library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kp-item.is-compact .kp-item-open { grid-template-columns: 48px minmax(0, 1fr); gap: 8px; padding: 8px; }
-  .kp-chart-lead > div { padding: 16px; }
-  .kp-chart-tracks .kp-track { padding: 0 0 0 8px; }
+  .kp-chart { overflow: visible; border: 0; border-radius: 0; }
+  #kp .kp-chart-lead { border: 0; }
+  .kp-chart-lead > div { padding: 0 0 8px; }
+  #kp .kp-chart-tracks { grid-template: repeat(5, auto) / none; grid-auto-columns: 88%; grid-auto-flow: column; gap: 0 16px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-padding: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .kp-chart-tracks .kp-track { padding: 0; border: 0; scroll-snap-align: start; }
   .kp-cover-head { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .kp-cover-head > img { order: 1; width: 184px; }
   .kp-cover-head > div { display: contents; }
@@ -279,5 +322,4 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   .kp-track .is-wide, .kp-track-main:not(.kp-track) time { display: none; }
   .kp-track .is-narrow { display: grid; }
   #kp .kp-track-main { gap: 8px; }
-  .kp-volume { flex-basis: 100%; margin-left: 0; }
 }

@@ -33,8 +33,8 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
   const createFrame = (videoId) => new Promise((resolve, reject) => {
     const build = () => {
       const node = document.createElement("iframe");
-      const options = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, autoplay: "1", playsinline: "1", rel: "0", iv_load_policy: "3" });
-      node.title = "Vídeo da música no YouTube";
+      const options = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, autoplay: "1", playsinline: "1", controls: "0", rel: "0", iv_load_policy: "3" });
+      node.title = "Capa da música no YouTube. Toque para pausar ou continuar.";
       node.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       node.allowFullscreen = true;
       node.referrerPolicy = "strict-origin-when-cross-origin";
@@ -70,9 +70,9 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
     if (!container.childElementCount) await createFrame(videoId);
     else if (isReady) frame.loadVideoById(videoId);
     clearTimeout(stuckTimer);
-    // Alguns celulares só deixam começar com um toque no próprio vídeo.
+    // Alguns celulares só deixam começar com um toque no próprio player.
     stuckTimer = setTimeout(() => {
-      if ([-1, 5].includes(frame?.getPlayerState?.())) notify("Toque no vídeo para começar.", "info");
+      if ([-1, 5].includes(frame?.getPlayerState?.())) notify("Toque na capa para começar.", "info");
     }, STUCK_MS);
   };
 
@@ -163,7 +163,7 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
     start();
   };
 
-  const control = (action, { index, seconds, volume: level } = {}) => {
+  const control = (action, { index, to, seconds, volume: level } = {}) => {
     if (!queue.length) return undefined;
     switch (action) {
       case "toggle_pause":
@@ -182,6 +182,12 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
         history = [...history, ...queue.slice(0, index)].slice(-MAX_HISTORY);
         queue = queue.slice(index);
         return start();
+      case "move": {
+        const rest = [...queue];
+        rest.splice(to, 0, ...rest.splice(index, 1));
+        queue = rest;
+        return change();
+      }
       case "shuffle": {
         const rest = queue.slice(1);
         for (let last = rest.length - 1; last > 0; last -= 1) {

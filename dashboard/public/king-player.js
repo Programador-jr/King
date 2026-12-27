@@ -550,28 +550,12 @@
     if (!seeking) seek.value = String(Math.floor(position()));
     for (const input of seeks) { input.value = seek.value; fill(input); }
     const ratio = Number(seek.value) / (Number(seek.max) || 1);
-    const played = Math.round(ratio * bars.length);
-    bars.forEach((bar, index) => bar.classList.toggle("is-on", index < played));
     byId("kp-bar").style.setProperty("--played", `${ratio * 100}%`);
     setText(".kp-time", formatTime(seek.value));
     renderLine();
   };
 
-  /* ---------- Onda e cor da capa ---------- */
-
-  const BARS = 60;
-  const wave = byId("kp-wave");
-  const bars = Array.from({ length: BARS }, () => element("i"));
-  wave.prepend(...bars);
-  /** Desenho fixo para cada música. É a barra de posição, não uma medida do som. */
-  const drawWave = (key) => {
-    let seed = 7;
-    for (const letter of key) seed = (seed * 31 + letter.charCodeAt(0)) % 9973;
-    bars.forEach((bar, index) => {
-      const height = 18 + Math.abs(Math.sin(index * 0.31 + seed) * Math.cos(index * 0.083 + seed * 2)) * 62 + Math.abs(Math.sin(index * 2.3 + seed)) * 20;
-      bar.style.height = `${Math.round(height)}%`;
-    });
-  };
+  /* ---------- Cor da capa ---------- */
 
   const TINTS = ["--k-bg", "--k-1", "--k-2", "--k-line", "--k-muted", "--k-accent", "--k-on-accent"];
   let shownKey = null;
@@ -592,7 +576,6 @@
   };
   const changeSong = async (current) => {
     shownKey = current.key;
-    drawWave(current.key);
     lyrics = null;
     if (currentView === "lyrics") loadLyrics();
     const data = await request(isWeb() ? `/api/player/color?${new URLSearchParams({ cover: current.cover || "" })}` : `/api/queue/${voice.guildId}/color`).catch(() => null);
@@ -653,6 +636,79 @@
   }
   for (const name of ["wheel", "touchmove"]) window.addEventListener(name, () => { scrolledAt = performance.now(); }, { passive: true });
 
+  /* ---------- Fila ---------- */
+
+  let dragged = null;
+  /** Quem arrasta pode soltar no lugar em que estava: aí nada muda. */
+  const moveSong = (from, to, key) => {
+    dragged = null;
+    const index = state.songs[from]?.key === key ? from : -1;
+    if (index < 1 || index === to || to < 1 || to >= state.songs.length) return renderQueue();
+    const songs = [...state.songs];
+    songs.splice(to, 0, ...songs.splice(index, 1));
+    state = { ...state, songs };
+    renderQueue();
+    return control("move", null, { index, to, key });
+  };
+  const createHandle = (row, item, index) => {
+    const handle = iconButton("fa-grip-lines", `Mover ${item.name}. Use as setas para cima e para baixo.`, () => {});
+    handle.classList.add("kp-handle");
+    handle.addEventListener("keydown", (event) => {
+      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      const to = index + step;
+      if (!step || to < 1 || to >= state.songs.length) return;
+      event.preventDefault();
+      moveSong(index, to, item.key);
+      byId("kp-next").querySelectorAll(".kp-handle")[to - 1]?.focus();
+    });
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button || dragged) return;
+      event.preventDefault();
+      const list = row.parentElement;
+      dragged = row;
+      row.classList.add("is-dragging");
+      const move = ({ clientY }) => {
+        const others = [...list.children].slice(1).filter((other) => other !== row);
+        const before = others.find((other) => { const { top, height } = other.getBoundingClientRect(); return clientY < top + height / 2; });
+        if ((before || null) !== row.nextElementSibling) list.insertBefore(row, before || null);
+        if (clientY > window.innerHeight - 96) window.scrollBy({ top: 12, behavior: "instant" });
+        else if (clientY < 96) window.scrollBy({ top: -12, behavior: "instant" });
+      };
+      // Na janela: a linha perde o ponteiro quando muda de lugar na página.
+      const listeners = new AbortController();
+      const drop = () => {
+        listeners.abort();
+        moveSong(index, [...list.children].indexOf(row), item.key);
+      };
+      window.addEventListener("pointermove", move, { signal: listeners.signal });
+      window.addEventListener("pointerup", drop, { signal: listeners.signal });
+      window.addEventListener("pointercancel", drop, { signal: listeners.signal });
+    });
+    return handle;
+  };
+  /** A música atual abre a lista, com as barrinhas sobre a capa. */
+  function renderQueue() {
+    const rows = state.songs.slice(0, NEXT_SHOWN + 1).map((item, index) => {
+      const row = element("div", `kp-track${index ? "" : " is-now"}`);
+      const main = element("button", "kp-track-main");
+      main.type = "button";
+      main.disabled = !index || !canControl();
+      if (index) main.setAttribute("aria-label", `Tocar agora: ${item.name}`);
+      const cover = element("span", "kp-cover");
+      cover.append(image(item.cover));
+      if (!index) cover.append(element("span", "kp-eq"));
+      const text = element("span", "kp-track-text");
+      text.append(element("b", "", item.name), element("small", "", `${item.artist || `Pedida por ${item.requester}`}, ${item.isStream ? "ao vivo" : formatTime(item.duration)}`));
+      main.append(cover, text);
+      main.addEventListener("click", () => control("play_index", main, { index, key: item.key }));
+      row.append(main);
+      if (index && canControl() && state.songs.length > 2) row.append(createHandle(row, item, index));
+      return row;
+    });
+    if (rows.length === 1) rows.push(element("p", "kp-empty", state.autoplay ? "O King está escolhendo as próximas." : "Nada na fila. Ligue a fila infinita para continuar tocando."));
+    byId("kp-next").replaceChildren(...rows);
+  }
+
   const render = () => {
     const current = song();
     renderBar();
@@ -694,7 +750,7 @@
     update("loop_cycle", { label: `Loop: ${LOOPS[state.repeatMode] || LOOPS[0]}`, on: state.repeatMode > 0 });
     update("toggle_autoplay", { label: `Fila infinita ${state.autoplay ? "ligada" : "desligada"}`, on: Boolean(state.autoplay) });
 
-    byId("kp-queue-title").textContent = isWeb() ? "A seguir" : `Fila em ${voice.guildName}`;
+    byId("kp-queue-title").textContent = isWeb() ? (state.autoplay ? `Mix de ${current.name}` : "A seguir") : `Fila em ${voice.guildName}`;
     for (const input of seeks) {
       input.max = String(current.duration || 1);
       input.disabled = !canControl() || current.isStream || !current.duration;
@@ -707,18 +763,8 @@
       if (!changingVolume) { volume.value = String(state.volume); fill(volume); }
     }
 
-    const next = state.songs.slice(1, NEXT_SHOWN + 1);
-    byId("kp-next").replaceChildren(...(next.length ? next.map((item, index) => {
-      const button = element("button", "kp-track kp-track-main");
-      button.type = "button";
-      button.disabled = !canControl();
-      button.setAttribute("aria-label", `Tocar agora: ${item.name}`);
-      const text = element("span", "kp-track-text");
-      text.append(element("b", "", item.name), element("small", "", item.artist || `Pedida por ${item.requester}`));
-      button.append(image(item.cover), text, element("time", "", item.isStream ? "Ao vivo" : formatTime(item.duration)));
-      button.addEventListener("click", () => control("play_index", button, { index: index + 1, key: item.key }));
-      return button;
-    }) : [element("p", "kp-empty", state.autoplay ? "O King está escolhendo as próximas." : "Nada na fila. Ligue a fila infinita para continuar tocando.")]));
+    root.classList.toggle("is-paused", Boolean(state.paused));
+    if (!dragged) renderQueue();
     renderClock();
   };
 
@@ -814,6 +860,20 @@
   });
   byId("kp-back").addEventListener("click", () => showView(backView));
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && currentView === "lyrics") showView("now"); });
+  byId("kp-more").addEventListener("click", () => {
+    const current = song();
+    if (!current) return;
+    const track = { id: current.key, title: current.name, artist: current.artist };
+    openTrackSheet(track, [
+      { name: "fa-folder-plus", label: "Salvar em uma playlist", run: () => openSaveSheet(track) },
+      { name: "fa-quote-right", label: "Ver a letra", run: () => showView("lyrics") },
+      ...(current.artist ? [{ name: "fa-user", label: `Mais de ${current.artist}`, run: () => {
+        showView("search");
+        byId("kp-query").value = current.artist;
+        searchForm.requestSubmit();
+      } }] : []),
+    ]);
+  });
   byId("kp-now-save").addEventListener("click", () => song() && openSaveSheet({ id: song().key, title: song().name }));
 
   const searchForm = byId("kp-search");

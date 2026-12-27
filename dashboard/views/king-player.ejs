@@ -30,6 +30,15 @@
         </div>
       </aside>
 
+      <header class="kp-top">
+        <button type="button" class="kp-icon" data-view="home" aria-label="Fechar o player" title="Fechar o player"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+        <div class="kp-output" role="group" aria-label="Onde tocar">
+          <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headphones" aria-hidden="true"></i>Canal de voz</button>
+          <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-mobile-alt" aria-hidden="true"></i>Neste aparelho</button>
+        </div>
+        <button type="button" class="kp-icon" id="kp-more" aria-label="Mais opções" title="Mais opções"><i class="fas fa-ellipsis-v" aria-hidden="true"></i></button>
+      </header>
+
       <div class="kp-art" aria-hidden="true"><img id="kp-now-cover" src="<%= bot.avatar512 %>" alt=""></div>
 
       <div class="kp-video" id="kp-video"></div>
@@ -39,46 +48,39 @@
           <div class="kp-now-empty" id="kp-now-empty"<% if (startView === "now") { %> hidden<% } %>>
             <h1>Nada tocando</h1>
             <p class="kp-voice"></p>
-            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
-              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
+            <div class="kp-output" role="group" aria-label="Onde tocar">
+              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-mobile-alt" aria-hidden="true"></i>Neste aparelho</button>
               <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
             </div>
             <button type="button" class="k-btn is-main" data-view="search">Buscar uma música</button>
           </div>
           <div class="kp-now-song" id="kp-now-song" hidden>
-            <div class="kp-head">
-              <div><h1 id="kp-now-title"></h1><p id="kp-now-artist"></p></div>
-              <button type="button" class="k-btn" data-view="lyrics"><i class="fas fa-align-left" aria-hidden="true"></i>Letra</button>
-            </div>
+            <div class="kp-title"><h1 id="kp-now-title"></h1><p id="kp-now-artist"></p></div>
 
-            <div class="kp-seek">
-              <div class="kp-wave" id="kp-wave">
-                <input type="range" class="kp-seek-input" id="kp-seek" min="0" max="1" value="0" step="1" aria-label="Posição da música">
-              </div>
-              <div class="kp-times"><span class="kp-time">0:00</span><span class="kp-total">0:00</span></div>
+            <div class="kp-chips">
+              <button type="button" data-view="lyrics"><i class="fas fa-quote-right" aria-hidden="true"></i>Letra</button>
+              <button type="button" id="kp-now-save"><i class="fas fa-folder-plus" aria-hidden="true"></i>Salvar</button>
+              <button type="button" data-control="toggle_autoplay" aria-pressed="false"><i class="fas fa-infinity" aria-hidden="true"></i>Fila infinita</button>
+              <a id="kp-queue-link" href="/queuedashboard"><i class="fas fa-stream" aria-hidden="true"></i>Fila completa</a>
             </div>
-
-            <div class="kp-controls">
-              <button type="button" class="kp-icon" data-control="shuffle" aria-label="Embaralhar" title="Embaralhar"><i class="fas fa-random" aria-hidden="true"></i></button>
-              <button type="button" class="kp-icon" data-control="previous" aria-label="Música anterior" title="Música anterior"><i class="fas fa-step-backward" aria-hidden="true"></i></button>
-              <button type="button" class="k-btn is-main kp-play" data-control="toggle_pause" aria-label="Pausar" title="Pausar"><i class="fas fa-pause" aria-hidden="true"></i></button>
-              <button type="button" class="kp-icon" data-control="skip" aria-label="Próxima música" title="Próxima música"><i class="fas fa-step-forward" aria-hidden="true"></i></button>
-              <button type="button" class="kp-icon" data-control="loop_cycle" aria-label="Loop" title="Loop"><i class="fas fa-redo" aria-hidden="true"></i></button>
-            </div>
-
-            <div class="kp-tools">
-              <button type="button" class="k-btn" data-control="toggle_autoplay" aria-pressed="false"><i class="fas fa-infinity" aria-hidden="true"></i>Fila infinita</button>
-              <button type="button" class="k-btn" id="kp-now-save"><i class="fas fa-folder-plus" aria-hidden="true"></i>Salvar</button>
-              <label class="kp-volume"><i class="fas fa-volume-up" aria-hidden="true"></i><input type="range" class="kp-range kp-volume-input" id="kp-volume" min="0" max="150" value="50" step="1" aria-label="Volume"></label>
-            </div>
-            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
-              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
-              <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
-            </div>
-            <p id="kp-note" hidden></p>
 
             <div>
-              <div class="kp-head"><h2 id="kp-queue-title">A seguir</h2><a class="k-btn" id="kp-queue-link" href="/queuedashboard">Fila completa</a></div>
+              <input type="range" class="kp-range kp-seek-input" id="kp-seek" min="0" max="1" value="0" step="1" aria-label="Posição da música">
+              <div class="kp-times"><span class="kp-time">0:00</span><span class="kp-total">0:00</span></div>
+              <div class="kp-controls">
+                <button type="button" class="kp-icon" data-control="shuffle" aria-label="Embaralhar" title="Embaralhar"><i class="fas fa-random" aria-hidden="true"></i></button>
+                <button type="button" class="kp-icon" data-control="previous" aria-label="Música anterior" title="Música anterior"><i class="fas fa-step-backward" aria-hidden="true"></i></button>
+                <button type="button" class="kp-icon kp-play" data-control="toggle_pause" aria-label="Pausar" title="Pausar"><i class="fas fa-pause" aria-hidden="true"></i></button>
+                <button type="button" class="kp-icon" data-control="skip" aria-label="Próxima música" title="Próxima música"><i class="fas fa-step-forward" aria-hidden="true"></i></button>
+                <button type="button" class="kp-icon" data-control="loop_cycle" aria-label="Loop" title="Loop"><i class="fas fa-redo" aria-hidden="true"></i></button>
+              </div>
+            </div>
+
+            <label class="kp-volume"><i class="fas fa-volume-up" aria-hidden="true"></i><input type="range" class="kp-range kp-volume-input" id="kp-volume" min="0" max="150" value="50" step="1" aria-label="Volume"></label>
+            <p id="kp-note" hidden></p>
+
+            <div class="kp-queue">
+              <h2 id="kp-queue-title">A seguir</h2>
               <div class="kp-tracks" id="kp-next"></div>
             </div>
           </div>
@@ -91,8 +93,8 @@
 
         <section class="kp-view" data-panel="home"<% if (startView !== "home") { %> hidden<% } %>>
           <div><h1>O que vai tocar hoje?</h1><p class="kp-voice" role="status">Procurando seu canal de voz</p>
-            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
-              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
+            <div class="kp-output" role="group" aria-label="Onde tocar">
+              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-mobile-alt" aria-hidden="true"></i>Neste aparelho</button>
               <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
             </div></div>
           <div id="kp-home" aria-live="polite"></div>
@@ -105,8 +107,8 @@
 
         <section class="kp-view" data-panel="search" hidden>
           <div><h1>Buscar</h1><p class="kp-voice"></p>
-            <div class="k-tabs kp-output" role="group" aria-label="Onde tocar">
-              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-globe" aria-hidden="true"></i>Neste aparelho</button>
+            <div class="kp-output" role="group" aria-label="Onde tocar">
+              <button type="button" data-output="web" aria-pressed="true"><i class="fas fa-mobile-alt" aria-hidden="true"></i>Neste aparelho</button>
               <button type="button" data-output="voice" aria-pressed="false"><i class="fas fa-headset" aria-hidden="true"></i>Canal de voz</button>
             </div></div>
           <div>
