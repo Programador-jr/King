@@ -1,128 +1,60 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
-    <link rel="stylesheet" href="<%= asset('/index.css') %>">
-    <title><%= guild ? guild.name : 'Queue' %></title>
-
-    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
-    <link rel="stylesheet" href="<%= asset('/queue.css') %>">
-  </head>
-
+  <head><%- include('head', { title: guild ? `Fila de ${guild.name}` : 'Fila', styles: ['/queue.css'] }) %></head>
   <body>
     <%- include('header') %>
+    <div class="k-server">
+      <% if (guild) { %><%- include('server-nav', { section: 'fila' }) %><% } %>
+      <main class="k-page" id="queue" data-guild-id="<%= guild ? guild.id : '' %>" data-fallback-cover="<%= bot.avatar512 %>">
+        <header class="k-head" id="player-head">
+          <div><h1><%= guild ? guild.name : 'Fila' %></h1><p class="player-live" id="player-live" role="status" data-state="connecting"><span id="player-live-text">Conectando</span></p></div>
+        </header>
 
-    <section id="queue" class="dashboard-page queue-app" data-guild-id="<%= guild ? guild.id : '' %>" data-fallback-cover="<%= bot.avatar512 %>">
-      <div class="head" id="player-head" hidden>
-        <h1><%= guild ? guild.name : "Fila" %></h1>
-        <p class="player-live" id="player-live" role="status" data-state="connecting"><span id="player-live-text">Conectando</span></p>
-      </div>
-
-      <div class="ym-shell" id="player-shell" hidden>
-        <article class="ym-player-card current-song">
-          <div id="queue-alert-container" class="queue-alert-container" role="status" aria-live="polite" aria-atomic="true"></div>
-
-          <div id="nowplaying" class="nowplaying">
-            <div class="player-now">
-              <span class="player-disc" id="player-disc"><img id="player-cover" src="<%= bot.avatar512 %>" alt=""></span>
-              <div class="player-now-text">
-                <p id="player-status">Tocando agora</p>
-                <h2 id="player-title"></h2>
-                <p id="player-artist"></p>
-                <p class="player-requester">Pedida por <span id="player-requester"></span></p>
-              </div>
-            </div>
-
-            <div class="progresswrapper">
-              <div
-                class="progress queue-progress-shell is-locked"
-                id="player-progress"
-                role="slider"
-                tabindex="-1"
-                aria-label="Posição da música"
-                aria-valuemin="0"
-                aria-valuemax="0"
-                aria-valuenow="0"
-              >
-                <div class="progress-bar queue-progress-fill" id="player-progress-fill"></div>
-              </div>
-              <div class="ym-time-row">
-                <b id="queue-current-time">00:00</b>
-                <b id="queue-total-time">00:00</b>
-              </div>
-            </div>
-
-            <div id="queuecontrols" class="player-controls">
-              <div class="player-controls-main">
-                  <button type="button" class="player-btn player-btn-round" data-queue-action="shuffle" aria-label="Embaralhar fila" title="Embaralhar fila" disabled>
-                    <i class="fas fa-random" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="player-btn player-btn-round" data-queue-action="previous" aria-label="Música anterior" title="Música anterior" disabled>
-                    <i class="fas fa-backward" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="player-btn player-btn-round player-btn-primary" data-queue-action="toggle_pause" aria-label="Pausar" title="Pausar" disabled>
-                    <i class="fas fa-pause" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="player-btn player-btn-round" data-queue-action="skip" aria-label="Próxima música" title="Próxima música" disabled>
-                    <i class="fas fa-forward" aria-hidden="true"></i>
-                  </button>
-                  <button type="button" class="player-btn player-btn-round" data-queue-action="loop_cycle" aria-label="Loop: desligado" title="Loop: desligado" disabled>
-                    <i class="fas fa-redo" aria-hidden="true"></i>
-                  </button>
-              </div>
-              <label class="player-volume">
-                <i class="fas fa-volume-up" id="player-volume-icon" aria-hidden="true"></i>
-                <input type="range" class="modern-range" id="player-volume" min="0" max="<%= maxVolume %>" step="1" value="50" aria-label="Volume" disabled>
-                <output id="player-volume-value" for="player-volume">50%</output>
-              </label>
+        <div id="player-shell" hidden>
+          <div class="queue-now">
+            <img id="player-cover" src="<%= bot.avatar512 %>" alt="">
+            <div>
+              <p id="player-status">Tocando agora</p>
+              <h2 id="player-title"></h2>
+              <p id="player-artist"></p>
+              <p>Pedida por <span id="player-requester"></span></p>
             </div>
           </div>
 
-          <p class="queue-permission-note" id="player-access-note" hidden></p>
-        </article>
+          <div class="queue-wave is-locked" id="player-progress" role="slider" tabindex="-1" aria-label="Posição da música" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><div id="player-progress-fill"></div></div>
+          <p class="k-range"><span id="queue-current-time">00:00</span><span id="queue-total-time">00:00</span></p>
 
-        <aside class="ym-panel-card">
-          <div class="ym-tab-bar" role="tablist" aria-label="Painel da fila">
-            <button type="button" class="ym-tab is-active" data-panel-tab="queue" role="tab" aria-selected="true">Fila</button>
-            <button type="button" class="ym-tab" data-panel-tab="lyrics" role="tab" aria-selected="false">Letras</button>
+          <div class="queue-controls" id="queuecontrols">
+            <% [['shuffle', 'random', 'Embaralhar fila'], ['previous', 'step-backward', 'Música anterior'], ['toggle_pause', 'pause', 'Pausar'], ['skip', 'step-forward', 'Próxima música'], ['loop_cycle', 'redo', 'Loop: desligado']].forEach(([action, icon, label]) => { %>
+              <button type="button" class="player-btn <%= action === 'toggle_pause' ? 'k-btn is-main' : '' %>" data-queue-action="<%= action %>" aria-label="<%= label %>" title="<%= label %>" disabled><i class="fas fa-<%= icon %>" aria-hidden="true"></i></button>
+            <% }) %>
+            <label class="player-volume">
+              <i class="fas fa-volume-up" id="player-volume-icon" aria-hidden="true"></i>
+              <input type="range" class="k-range-input" id="player-volume" min="0" max="<%= maxVolume %>" step="1" value="50" aria-label="Volume" disabled>
+              <output id="player-volume-value" for="player-volume">50%</output>
+            </label>
           </div>
+          <p id="player-access-note" hidden></p>
 
-          <div class="ym-panel is-active" id="ym-panel-queue" role="tabpanel">
-            <div class="queue-title-line">
-              <h2>A seguir</h2>
-              <span class="badge bg-dark" id="queueamount"></span>
-            </div>
-            <div id="wholequeue"></div>
+          <div class="k-tabs" role="tablist" aria-label="Fila e letra">
+            <button type="button" data-panel-tab="queue" role="tab" aria-selected="true">Fila <small id="queueamount"></small></button>
+            <button type="button" data-panel-tab="lyrics" role="tab" aria-selected="false">Letra</button>
           </div>
-
+          <div class="ym-panel is-active" id="ym-panel-queue" role="tabpanel"><div id="wholequeue"></div></div>
           <div class="ym-panel" id="ym-panel-lyrics" role="tabpanel" aria-hidden="true">
-            <div class="lyrics-head">
-              <h2>Letra</h2>
-              <span class="badge bg-secondary" id="lyrics-source">Fonte: -</span>
-            </div>
-            <p class="lyrics-meta" id="lyrics-song-meta">Buscando letra da música atual...</p>
-            <div class="lyrics-box" id="lyrics-content">
-              <p class="lyrics-placeholder">Carregando...</p>
-            </div>
+            <p id="lyrics-song-meta">Procurando a letra</p>
+            <div id="lyrics-content"></div>
+            <small id="lyrics-source"></small>
           </div>
-        </aside>
-      </div>
+        </div>
 
-      <div class="hero-card player-empty" id="player-empty" hidden>
-        <h3>Atualmente não há nada tocando</h3>
-        <p class="subtext">Inicie uma música no servidor e o player aparece aqui sozinho.</p>
-      </div>
-    </section>
-
+        <div id="player-empty" hidden>
+          <h2>Nada tocando</h2>
+          <p>Peça uma música no servidor, e ela aparece aqui sozinha.</p>
+        </div>
+      </main>
+    </div>
     <%- include('footer') %>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js" integrity="sha384-b5kHyXgcpbZJO/tY9Ul7kGkf1S0CWuKcCD38l8YkeH8z8QjE0GmW1gYU5S9FOnJ0" crossorigin="anonymous"></script>
-
     <script type="application/json" id="player-initial-state"><%- JSON.stringify(playerState || null).replace(/</g, "\\u003c") %></script>
     <script src="<%= asset('/player.js') %>"></script>
   </body>

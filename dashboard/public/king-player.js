@@ -14,14 +14,14 @@
   let source = null;
   let retryTimer = null;
   let playlists = [];
+  let currentView = root.dataset.screen;
   let backView = "home";
   let openList = null;
-  /** Barra de posição que está sendo arrastada. */
-  let seeking = null;
+  let seeking = false;
   let changingVolume = false;
   let loadToken = 0;
 
-  const seeks = [...root.querySelectorAll("[data-seek]")];
+  const seek = byId("kp-seek");
   const song = () => (state.active ? state.songs[0] : null);
   const access = () => state.access?.level;
   const canControl = () => access() === "full";
@@ -151,15 +151,24 @@
   /* ---------- Telas ---------- */
 
   const showView = (view) => {
+    currentView = view;
+    root.dataset.screen = view;
     root.querySelectorAll("[data-panel]").forEach((panel) => { panel.hidden = panel.dataset.panel !== view; });
-    root.querySelectorAll(".kp-side > [data-view]").forEach((button) => {
-      if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+    const tab = { lyrics: "now", tracks: backView }[view] || view;
+    root.querySelectorAll(".k-tabs [data-view]").forEach((button) => {
+      if (button.dataset.view === tab) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    if (view !== "tracks") { backView = view; openList = null; }
+    if (view !== "tracks") openList = null;
+    if (["home", "search", "playlists"].includes(view)) backView = view;
     window.scrollTo({ top: 0 });
     if (view === "search") byId("kp-query").focus({ preventScroll: true });
+    if (view === "lyrics") loadLyrics();
+    renderBar();
+    paint();
   };
+  /** A barra só aparece onde a música atual não está na tela inteira. */
+  const renderBar = () => { byId("kp-bar").hidden = !song() || currentView === "now"; };
   const openTracks = ({ title, meta = "", actions = [] }) => {
     byId("kp-list-title").textContent = title;
     byId("kp-list-meta").textContent = meta;
@@ -188,8 +197,8 @@
     return loadInto(container, () => request(`/api/player/playlist?${new URLSearchParams({ scope: list.scope, name: list.name })}`), ({ playlist }) => {
       const isMine = playlist.scope === "usuario";
       const actions = playlist.tracks.length ? [
-        textButton("kp-primary", "fa-play", "Tocar", (event) => playList(list, event.currentTarget, !song() || canControl())),
-        textButton("kp-quiet", "fa-plus", "Pôr na fila", (event) => playList(list, event.currentTarget, false)),
+        textButton("k-btn is-main", "fa-play", "Tocar", (event) => playList(list, event.currentTarget, !song() || canControl())),
+        textButton("k-btn", "fa-plus", "Pôr na fila", (event) => playList(list, event.currentTarget, false)),
       ] : [];
       if (isMine) actions.push(iconButton("fa-trash", "Excluir playlist", () => openDeleteSheet(list)));
       byId("kp-list-actions").replaceChildren(...actions);
@@ -219,13 +228,6 @@
     byId("kp-cards").replaceChildren(...(playlists.length ? playlists.map(createCard) : [element("p", "kp-empty", "Você ainda não tem playlists.")]));
     byId("kp-home-lists").hidden = !mine.length;
     byId("kp-home-cards").replaceChildren(...mine.slice(0, 6).map(createCard));
-    byId("kp-side-lists").replaceChildren(...playlists.map((list) => {
-      const button = element("button", "kp-link");
-      button.type = "button";
-      button.append(element("span", "", list.name));
-      button.addEventListener("click", () => openPlaylist(list));
-      return button;
-    }));
   };
   const loadPlaylists = async () => {
     try {
@@ -245,7 +247,7 @@
 
   const sheet = byId("kp-sheet");
   let sheetSubmit = null;
-  const openSheet = ({ title, text = "", options = [], submitLabel, needsName = true, onSubmit }) => {
+  const openSheet = ({ title, text = "", options = [], submitLabel, needsName = true, isDanger = false, onSubmit }) => {
     byId("kp-sheet-title").textContent = title;
     byId("kp-sheet-text").textContent = text;
     byId("kp-sheet-options").replaceChildren(...options);
@@ -253,6 +255,7 @@
     byId("kp-sheet-name").hidden = !needsName;
     byId("kp-sheet-name").required = needsName;
     byId("kp-sheet-submit").textContent = submitLabel;
+    byId("kp-sheet-submit").className = `k-btn ${isDanger ? "is-danger" : "is-main"}`;
     sheetSubmit = onSubmit;
     sheet.showModal();
   };
@@ -268,7 +271,7 @@
   };
   function openSaveSheet(track) {
     const options = playlists.filter(({ scope }) => scope === "usuario").map((list) => {
-      const button = element("button", "kp-sheet-option");
+      const button = element("button", "k-btn");
       button.type = "button";
       button.append(element("span", "", list.name), element("small", "", count(list.total)));
       button.addEventListener("click", () => withBusy(button, () => saveTrack(list.name, track)));
@@ -284,7 +287,7 @@
     onSubmit: async (name) => { notify(await createPlaylist(name), "success"); sheet.close(); await loadPlaylists(); },
   });
   const openDeleteSheet = (list) => openSheet({
-    title: `Excluir "${list.name}"?`, text: "As músicas dela saem da sua conta e não dá para desfazer.", needsName: false, submitLabel: "Excluir",
+    title: `Excluir "${list.name}"?`, text: "As músicas dela saem da sua conta e não dá para desfazer.", needsName: false, isDanger: true, submitLabel: "Excluir",
     onSubmit: async () => {
       const { message } = await request("/api/player/playlists", { action: "delete", name: list.name });
       notify(message, "success");
@@ -297,8 +300,6 @@
     event.preventDefault();
     withBusy(byId("kp-sheet-submit"), () => sheetSubmit(byId("kp-sheet-name").value.trim()));
   });
-  byId("kp-sheet-cancel").addEventListener("click", () => sheet.close());
-  sheet.addEventListener("click", (event) => { if (event.target === sheet) sheet.close(); });
 
   /* ---------- Tocando agora ---------- */
 
@@ -309,26 +310,126 @@
   const fill = (input) => input.style.setProperty("--fill", `${(Number(input.value) / (Number(input.max) || 1)) * 100}%`);
   const renderClock = () => {
     if (!song()) return;
-    for (const input of seeks) {
-      if (input !== seeking) input.value = String(Math.floor(position()));
-      fill(input);
-      input.previousElementSibling.textContent = formatTime(input.value);
-    }
+    if (!seeking) seek.value = String(Math.floor(position()));
+    const ratio = Number(seek.value) / (Number(seek.max) || 1);
+    const played = Math.round(ratio * bars.length);
+    bars.forEach((bar, index) => bar.classList.toggle("is-on", index < played));
+    byId("kp-bar").style.setProperty("--played", `${ratio * 100}%`);
+    byId("kp-time").textContent = formatTime(seek.value);
+    renderLine();
   };
+
+  /* ---------- Onda e cor da capa ---------- */
+
+  const BARS = 60;
+  const wave = byId("kp-wave");
+  const bars = Array.from({ length: BARS }, () => element("i"));
+  wave.prepend(...bars);
+  /** Desenho fixo para cada música. É a barra de posição, não uma medida do som. */
+  const drawWave = (key) => {
+    let seed = 7;
+    for (const letter of key) seed = (seed * 31 + letter.charCodeAt(0)) % 9973;
+    bars.forEach((bar, index) => {
+      const height = 18 + Math.abs(Math.sin(index * 0.31 + seed) * Math.cos(index * 0.083 + seed * 2)) * 62 + Math.abs(Math.sin(index * 2.3 + seed)) * 20;
+      bar.style.height = `${Math.round(height)}%`;
+    });
+  };
+
+  const TINTS = ["--k-bg", "--k-1", "--k-2", "--k-line", "--k-muted", "--k-accent", "--k-on-accent"];
+  let shownKey = null;
+  let tint = null;
+  /** A cor da capa vale só na música atual e na letra. O resto do site continua preto e azul. */
+  const paint = () => {
+    const style = document.documentElement.style;
+    const active = tint && song() && ["now", "lyrics"].includes(currentView);
+    if (!active) return TINTS.forEach((name) => style.removeProperty(name));
+    const { hue, saturation } = tint;
+    const tone = (amount, light) => `hsl(${hue} ${Math.round(saturation * amount)}% ${light}%)`;
+    const tones = [tone(52, 7), tone(42, 12), tone(38, 18), tone(34, 23), tone(30, 72), tone(100, 68), tone(60, 8)];
+    return TINTS.forEach((name, index) => style.setProperty(name, tones[index]));
+  };
+  const changeSong = async (current) => {
+    shownKey = current.key;
+    drawWave(current.key);
+    lyrics = null;
+    if (currentView === "lyrics") loadLyrics();
+    const data = await request(`/api/queue/${voice.guildId}/color`).catch(() => null);
+    // A resposta pode chegar depois de outra troca de música.
+    if (shownKey !== current.key) return;
+    tint = data?.key === current.key ? data.color : null;
+    paint();
+  };
+
+  /* ---------- Letra ---------- */
+
+  const FOLLOW_PAUSE_MS = 4000;
+  let lyrics = null;
+  let lyricsToken = 0;
+  let scrolledAt = 0;
+  async function loadLyrics() {
+    const box = byId("kp-lyrics");
+    if (lyrics?.key === shownKey) return;
+    const token = ++lyricsToken;
+    lyrics = { key: shownKey, lines: [], index: -1 };
+    box.classList.remove("is-synced");
+    box.replaceChildren(element("p", "", "Procurando a letra"));
+    if (!song()) return box.replaceChildren(element("p", "", "Nada tocando agora."));
+    try {
+      const data = await request(`/api/queue/${voice.guildId}/lyrics`);
+      if (token !== lyricsToken) return;
+      const synced = Boolean(data.lines?.length);
+      lyrics.lines = synced ? data.lines : [];
+      box.classList.toggle("is-synced", synced);
+      const rows = synced ? data.lines.map(({ time, text }) => {
+        const row = element("button", "", text || "\u2022\u2022\u2022");
+        row.type = "button";
+        row.disabled = seek.disabled;
+        row.addEventListener("click", () => seekTo(time));
+        return row;
+      }) : data.lyrics.split(/\r?\n/).map((text) => element("p", "", text));
+      box.replaceChildren(...rows, element("small", "", `Letra: ${data.song.source}`));
+      lyrics.rows = rows;
+      scrolledAt = 0;
+      renderLine();
+    } catch (error) {
+      if (token === lyricsToken) box.replaceChildren(element("p", "", error.message));
+    }
+  }
+  function renderLine() {
+    if (currentView !== "lyrics" || !lyrics?.lines.length) return;
+    const seconds = position();
+    const index = lyrics.lines.findLastIndex(({ time }) => time <= seconds);
+    if (index === lyrics.index) return;
+    lyrics.rows[lyrics.index]?.classList.remove("is-on");
+    lyrics.index = index;
+    lyrics.rows[index]?.classList.add("is-on");
+    // Quem rolou para ler outra parte não é puxado de volta na hora.
+    if (performance.now() - scrolledAt < FOLLOW_PAUSE_MS && scrolledAt) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (lyrics.rows[index] || lyrics.rows[0]).scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+  }
+  for (const name of ["wheel", "touchmove"]) window.addEventListener(name, () => { scrolledAt = performance.now(); }, { passive: true });
 
   const render = () => {
     const current = song();
-    byId("kp-bar").hidden = !current;
+    renderBar();
+    root.classList.toggle("is-empty", !current);
     byId("kp-now-song").hidden = !current;
     byId("kp-now-empty").hidden = Boolean(current);
     root.querySelectorAll(".kp-track[data-id]").forEach((row) => row.classList.toggle("is-current", row.dataset.id === current?.key));
-    if (!current) return closeNow(false);
+    if (!current) {
+      shownKey = null;
+      tint = null;
+      paint();
+      if (currentView === "lyrics") showView("now");
+      return;
+    }
+    if (current.key !== shownKey) changeSong(current);
 
     const cover = current.cover || root.dataset.fallbackCover;
     for (const id of ["kp-bar-cover", "kp-now-cover"]) if (byId(id).getAttribute("src") !== cover) byId(id).src = cover;
     for (const id of ["kp-bar-title", "kp-now-title"]) byId(id).textContent = current.name;
     for (const id of ["kp-bar-artist", "kp-now-artist"]) byId(id).textContent = current.artist || `Pedida por ${current.requester}`;
-    byId("kp-disc").classList.toggle("is-paused", Boolean(state.paused));
     byId("kp-queue-link").href = `/queue/${voice.guildId}`;
     byId("kp-note").hidden = canControl();
     byId("kp-note").textContent = canControl() ? "" : state.access?.message || "";
@@ -348,29 +449,28 @@
     update("loop_cycle", { label: `Loop: ${LOOPS[state.repeatMode] || LOOPS[0]}`, on: state.repeatMode > 0 });
     update("toggle_autoplay", { label: `Fila infinita ${state.autoplay ? "ligada" : "desligada"}`, on: Boolean(state.autoplay) });
 
-    for (const input of seeks) {
-      input.max = String(current.duration || 1);
-      input.disabled = !canControl() || current.isStream || !current.duration;
-      input.nextElementSibling.textContent = current.isStream ? "Ao vivo" : formatTime(current.duration);
-    }
+    byId("kp-queue-title").textContent = `Fila em ${voice.guildName}`;
+    seek.max = String(current.duration || 1);
+    seek.disabled = !canControl() || current.isStream || !current.duration;
+    byId("kp-total").textContent = current.isStream ? "Ao vivo" : formatTime(current.duration);
+    if (lyrics?.lines.length) for (const row of lyrics.rows || []) row.disabled = seek.disabled;
     const volume = byId("kp-volume");
     volume.disabled = !canControl();
     if (!changingVolume) { volume.value = String(state.volume); fill(volume); }
 
     const next = state.songs.slice(1, NEXT_SHOWN + 1);
     byId("kp-next").replaceChildren(...(next.length ? next.map((item, index) => {
-      const button = element("button", "kp-track-main");
+      const button = element("button", "kp-track kp-track-main");
       button.type = "button";
       button.disabled = !canControl();
       button.setAttribute("aria-label", `Tocar agora: ${item.name}`);
       const text = element("span", "kp-track-text");
       text.append(element("b", "", item.name), element("small", "", item.artist || `Pedida por ${item.requester}`));
-      button.append(image(item.cover), text);
+      button.append(image(item.cover), text, element("time", "", item.isStream ? "Ao vivo" : formatTime(item.duration)));
       button.addEventListener("click", () => control("play_index", button, { index: index + 1, key: item.key }));
       return button;
     }) : [element("p", "kp-empty", state.autoplay ? "O King está escolhendo as próximas." : "Nada na fila. Ligue a fila infinita para continuar tocando.")]));
     renderClock();
-    return undefined;
   };
 
   const control = (action, button, extra = {}) => withBusy(button, async () => {
@@ -378,18 +478,11 @@
     if (action === "skip" && access() === "vote") notify(message, "info");
   });
 
-  const now = byId("kp-now");
-  const isSheet = window.matchMedia("(max-width: 1279px)");
-  const openNow = () => {
-    if (!isSheet.matches) return;
-    now.classList.add("is-open");
-    byId("kp-now-close").focus();
+  const seekTo = (seconds) => {
+    clock = { positionMs: seconds * 1000, at: performance.now() };
+    renderClock();
+    control("seek_seconds", null, { seconds: Math.floor(seconds) });
   };
-  function closeNow(restoreFocus = true) {
-    if (!now.classList.contains("is-open")) return;
-    now.classList.remove("is-open");
-    if (restoreFocus) byId("kp-bar-song").focus();
-  }
 
   /* ---------- Conexão ---------- */
 
@@ -417,10 +510,10 @@
     try { ({ voice: next } = await request("/api/player/voice")); } catch { return; }
     if (voice !== undefined && JSON.stringify(next) === JSON.stringify(voice)) return;
     voice = next;
-    byId("kp-voice").classList.toggle("is-on", Boolean(voice));
-    byId("kp-voice").lastElementChild.textContent = voice
-      ? `Canal de voz: ${voice.channelName}, em ${voice.guildName}`
+    const place = voice
+      ? `O King toca em ${voice.channelName}, de ${voice.guildName}`
       : "Entre em um canal de voz de um servidor com o King e escolha uma música.";
+    root.querySelectorAll(".kp-voice").forEach((node) => { node.textContent = place; });
     if (voice) connect();
     else { disconnect(); applyState({ active: false, songs: [] }); }
     loadPlaylists();
@@ -438,15 +531,11 @@
     return button ? control(button.dataset.control, button) : undefined;
   });
   byId("kp-back").addEventListener("click", () => showView(backView));
-  byId("kp-bar-song").addEventListener("click", openNow);
-  byId("kp-now-close").addEventListener("click", () => closeNow());
-  document.addEventListener("click", (event) => {
-    if (!now.contains(event.target) && !byId("kp-bar").contains(event.target) && !sheet.contains(event.target)) closeNow(false);
-  });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !sheet.open) closeNow(); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && currentView === "lyrics") showView("now"); });
   byId("kp-now-save").addEventListener("click", () => song() && openSaveSheet({ id: song().key, title: song().name }));
 
-  byId("kp-search").addEventListener("submit", (event) => {
+  const searchForm = byId("kp-search");
+  searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const query = byId("kp-query").value.trim();
     if (!query) return;
@@ -454,15 +543,11 @@
     loadInto(byId("kp-results"), () => request(`/api/player/search?${new URLSearchParams({ q: query })}`), ({ tracks }) => showTracks(byId("kp-results"), tracks, "Não encontrei nada com esse nome."));
   });
 
-  for (const input of seeks) {
-    input.addEventListener("input", () => { seeking = input; renderClock(); });
-    input.addEventListener("change", () => {
-      const seconds = Number(input.value);
-      clock = { positionMs: seconds * 1000, at: performance.now() };
-      seeking = null;
-      control("seek_seconds", null, { seconds });
-    });
-  }
+  seek.addEventListener("input", () => { seeking = true; renderClock(); });
+  seek.addEventListener("change", () => {
+    seeking = false;
+    seekTo(Number(seek.value));
+  });
   const volume = byId("kp-volume");
   volume.addEventListener("input", () => { changingVolume = true; fill(volume); });
   volume.addEventListener("change", async () => {
@@ -477,7 +562,13 @@
   });
   setInterval(() => { if (!document.hidden) checkVoice(); }, VOICE_CHECK_MS);
   setInterval(renderClock, 500);
-  showView("home");
+  // O quiz abre o player com a música já buscada.
+  const asked = new URLSearchParams(window.location.search).get("q")?.trim();
+  showView(asked ? "search" : currentView);
+  if (asked) {
+    byId("kp-query").value = asked.slice(0, 200);
+    searchForm.requestSubmit();
+  }
   renderRecent();
   checkVoice();
 })();

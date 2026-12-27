@@ -1,87 +1,58 @@
 <%
-  const summary = {
-    operational: { icon: 'fa-check-circle', text: 'Todos os sistemas funcionando' },
-    degraded: { icon: 'fa-exclamation-triangle', text: 'Alguns sistemas com instabilidade' },
-    outage: { icon: 'fa-times-circle', text: 'Bot fora do ar no Discord' },
-  }[status.status];
-  const ms = (value) => value === null ? 'Sem dados' : `${value} ms`;
+  const title = { operational: 'Tudo funcionando', degraded: 'Parte do King está instável', outage: 'O King está fora do ar' }[status.status];
+  const ms = (value) => (value === null ? 'Sem dados' : `${value} ms`);
+  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   const components = [
-    { id: 'bot', name: 'Bot e painel', online: true, details: [
-      ['No ar há', formatUptime(status.uptimeSeconds)],
-      ['Servidores', status.guildCount.toLocaleString('pt-BR')],
-    ] },
-    { id: 'discord', name: 'Conexão com o Discord', online: status.gateway.online, details: [
-      ['Latência agora', ms(status.gateway.ping)],
-      ['Latência média em 24 horas', ms(status.gateway.averagePing24h)],
-      ...status.shards.map((shard) => [`Shard ${shard.id}`, shard.online ? `Online, ${ms(shard.ping)}` : 'Reconectando']),
-    ] },
-    { id: 'music', name: 'Música', online: status.music.online, details: [['Nós Lavalink ativos', status.music.activeNodes]] },
-    { id: 'database', name: 'Banco de dados', online: status.database.online, details: [
-      ['Guarda', 'Configurações, moedas e tickets'],
-    ] },
+    ['bot', 'robot', 'Bot e painel', true, `No ar há ${formatUptime(status.uptimeSeconds)}`],
+    ['discord', 'plug', 'Conexão com o Discord', status.gateway.online, status.shards.length > 1 ? `${status.shards.filter(({ online }) => online).length} de ${status.shards.length} conexões ativas` : `Resposta em ${ms(status.gateway.ping)}`],
+    ['music', 'music', 'Música', status.music.online, plural(status.music.activeNodes, 'servidor de áudio pronto', 'servidores de áudio prontos')],
+    ['database', 'database', 'Banco de dados', status.database.online, 'Configurações, moedas e tickets'],
   ];
-  const serviceStates = {
-    operational: 'Operacional', reachable: 'Acessível', maintenance: 'Em manutenção',
-    degraded: 'Instável', outage: 'Fora do ar', unknown: 'Sem dados',
-  };
+  const services = { operational: 'no ar', reachable: 'no ar', maintenance: 'em manutenção', degraded: 'instável', outage: 'fora do ar', unknown: 'sem dados' };
+  const tone = (state) => ({ operational: 'is-up', reachable: 'is-up', outage: 'is-down', unknown: '' }[state] ?? 'is-partial');
+  // Arredonda para baixo: 100% só aparece quando não houve nenhuma queda.
+  const percent = (value) => `${(Math.floor(value * 100) / 100).toLocaleString('pt-BR')}%`;
+  const dayTone = (value) => (value === null ? '' : value >= 99 ? 'is-up' : value >= 95 ? 'is-partial' : 'is-down');
+  const uptime = status.history.bot.percent;
 %>
 <!DOCTYPE html>
 <html lang="pt-BR">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%- include('head', { title: 'Status' }) %>
     <meta http-equiv="refresh" content="60">
-    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<%= asset('/index.css') %>">
-    <title>Status | <%= bot.username %></title>
-    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
   </head>
-  <body class="theme-discord">
-    <%- include('header'); -%>
-
-    <main class="status-page">
-      <h1>Status do <%= bot.username %></h1>
-      <p class="status-summary status-<%= status.status %>">
-        <i class="fas <%= summary.icon %>" aria-hidden="true"></i> <%= summary.text %>
-      </p>
-
-      <div class="status-panel" role="region" aria-label="Componentes do bot">
-        <% components.forEach((component) => { %>
-          <div class="status-row">
-            <%- include('status-component', { ...component, history: status.history[component.id], formatUptime }); -%>
-          </div>
-        <% }) %>
-        <div class="status-row">
-          <details class="status-component" id="status-services" open>
-            <summary>
-              <span class="status-component-name"><i class="far fa-plus-square" aria-hidden="true"></i><i class="far fa-minus-square" aria-hidden="true"></i> Serviços de terceiros</span>
-            </summary>
-            <ul class="status-services">
-              <% status.services.forEach((service) => { %>
-                <li><span><%= service.name %></span><span class="status-state status-state-<%= service.state %>"><%= serviceStates[service.state] %></span></li>
-              <% }) %>
-            </ul>
-          </details>
-        </div>
-      </div>
-
-      <p class="status-updated">
-        Atualizado em <time datetime="<%= status.updatedAt %>"><%= new Date(status.updatedAt).toLocaleString('pt-BR') %></time>.
-        A página se atualiza a cada minuto.
-      </p>
+  <body>
+    <%- include('header') %>
+    <main class="k-page k-stack">
+      <header class="k-head"><div><h1><%= title %></h1><p>Atualizado às <time datetime="<%= status.updatedAt %>"><%= new Date(status.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) %></time>, de novo a cada minuto</p></div></header>
+      <dl class="k-stats">
+        <div><dt>Resposta agora</dt><dd><%= ms(status.gateway.ping) %></dd></div>
+        <div><dt>Média em 24 horas</dt><dd><%= ms(status.gateway.averagePing24h) %></dd></div>
+        <div><dt>No ar em 90 dias</dt><dd><%= uptime === null ? 'Sem dados' : percent(uptime) %></dd></div>
+        <div><dt>Servidores</dt><dd><%= status.guildCount.toLocaleString('pt-BR') %></dd></div>
+      </dl>
+      <section>
+        <h2>Últimos 90 dias</h2>
+        <ul class="k-rows">
+          <% components.forEach(([id, icon, name, online, detail]) => { const history = status.history[id]; const text = history.percent === null ? 'sem dados ainda' : `${percent(history.percent)} no ar`; %>
+            <li class="k-uptime">
+              <i class="fas fa-<%= icon %> k-icon" aria-hidden="true"></i>
+              <div class="k-text"><b><%= name %></b><small><%= detail %></small></div>
+              <span class="k-end <%= online ? 'is-up' : 'is-down' %>"><%= online ? 'no ar' : 'fora do ar' %></span>
+              <div class="k-days" role="img" aria-label="<%= name %>, últimos 90 dias: <%= text %>">
+                <% history.days.forEach(({ day, percent: value, downMinutes }) => { %><i class="<%= dayTone(value) %>" title="<%= day.split('-').reverse().join('/') %>: <%= value === null ? 'sem dados' : `${percent(value)} no ar${downMinutes ? `, ${formatUptime(downMinutes * 60)} fora` : ''}` %>"></i><% }) %>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      </section>
+      <section>
+        <h2>Serviços de que o King depende</h2>
+        <ul class="k-rows">
+          <% status.services.forEach((service) => { %><li><div class="k-text"><b><%= service.name %></b></div><span class="k-end <%= tone(service.state) %>"><%= services[service.state] %></span></li><% }) %>
+        </ul>
+      </section>
     </main>
-
-    <script>
-      // A pagina recarrega sozinha a cada minuto: mantem abertos os itens que o visitante expandiu.
-      document.querySelectorAll('.status-component').forEach((item) => {
-        const saved = sessionStorage.getItem(item.id);
-        if (saved) item.open = saved === 'open';
-        item.addEventListener('toggle', () => sessionStorage.setItem(item.id, item.open ? 'open' : 'closed'));
-      });
-    </script>
-    <%- include('footer'); -%>
+    <%- include('footer') %>
   </body>
 </html>

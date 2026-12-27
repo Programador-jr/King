@@ -12,7 +12,7 @@ const GuildAudit = require("../../databases/guildAudit");
 const BotMetrics = require("../../databases/botMetrics");
 const CasinoHistory = require("../../databases/casinoHistory");
 const { getBotData } = require("../viewData");
-const { getUsageStats } = require("../usageStats");
+const { getHourlyUsage, getUsageStats } = require("../usageStats");
 
 /** Area restrita aos desenvolvedores. */
 module.exports = ({
@@ -121,15 +121,15 @@ module.exports = ({
 
       // Map KC distribution bucket IDs to labels
       const kcLabels = {
-        0: '0-100',
-        100: '100-1K',
-        1000: '1K-5K',
-        5000: '5K-10K',
-        10000: '10K-50K',
-        50000: '50K+'
+        0: 'Até 100',
+        100: 'De 100 a 1 mil',
+        1000: 'De 1 a 5 mil',
+        5000: 'De 5 a 10 mil',
+        10000: 'De 10 a 50 mil',
+        50000: 'De 50 mil a 1 milhão'
       };
       const kcDistribution = kcDistributionRaw.map(item => ({
-        _id: typeof item._id === 'number' ? (kcLabels[item._id] || `Range ${item._id}`) : (item._id === 'Other' ? 'Outros' : item._id),
+        _id: typeof item._id === 'number' ? (kcLabels[item._id] || `Range ${item._id}`) : (item._id === 'Other' ? 'Mais de 1 milhão' : item._id),
         count: item.count
       }));
 
@@ -168,6 +168,7 @@ module.exports = ({
         currentGuilds,
         guildActivity: guildActivity || [],
         usage,
+        hourly: await getHourlyUsage({ type: "command" }),
         kcDistribution: kcDistribution || [],
         casinoStats: casinoStats || [],
         performanceMetrics: performanceMetrics || {},
@@ -183,21 +184,21 @@ module.exports = ({
       const amount = parseWhole(req.body.amount);
 
       if (!targetId) {
-        return res.redirect("/dev?error=" + encodeURIComponent("Informe um ID de usuario valido."));
+        return res.redirect("/dev?error=" + encodeURIComponent("Informe um ID de usuário válido."));
       }
 
       try {
         if (action === "ban") {
           if (isDeveloper(targetId)) {
-            return res.redirect("/dev?error=" + encodeURIComponent("Nao é permitido banir outro desenvolvedor."));
+            return res.redirect("/dev?error=" + encodeURIComponent("Não é permitido banir outro desenvolvedor."));
           }
           await applyBotBan({ client, targetId, executorId: req.user.id, reason, durationInput: duration });
-          return res.redirect("/dev?success=" + encodeURIComponent(`Usuario ${targetId} banido do bot.`));
+          return res.redirect("/dev?success=" + encodeURIComponent(`Usuário ${targetId} banido do King.`));
         }
 
         if (action === "unban") {
           await revokeBotBan({ client, targetId, executorId: req.user.id });
-          return res.redirect("/dev?success=" + encodeURIComponent(`Usuario ${targetId} desbanido do bot.`));
+          return res.redirect("/dev?success=" + encodeURIComponent(`Usuário ${targetId} desbanido do King.`));
         }
 
         if (!Number.isInteger(amount) || amount <= 0) {
@@ -206,21 +207,21 @@ module.exports = ({
 
         if (action === "addkc") {
           await addKingCoins({ client, targetId, amount, executorId: req.user.id });
-          return res.redirect("/dev?success=" + encodeURIComponent(`Adicionadas ${formatNumber(amount)} KC ao usuario ${targetId}.`));
+          return res.redirect("/dev?success=" + encodeURIComponent(`Adicionadas ${formatNumber(amount)} King Coins para o usuário ${targetId}.`));
         }
 
         if (action === "removekc") {
           const result = await removeKingCoins({ client, targetId, amount, executorId: req.user.id });
           if (!result.ok) {
-            return res.redirect("/dev?error=" + encodeURIComponent("O usuario nao possui KC suficiente para essa remocao."));
+            return res.redirect("/dev?error=" + encodeURIComponent("O usuário não tem King Coins suficientes para isso."));
           }
-          return res.redirect("/dev?success=" + encodeURIComponent(`Removidas ${formatNumber(amount)} KC do usuario ${targetId}.`));
+          return res.redirect("/dev?success=" + encodeURIComponent(`Removidas ${formatNumber(amount)} King Coins do usuário ${targetId}.`));
         }
 
-        return res.redirect("/dev?error=" + encodeURIComponent("Acao de desenvolvedor invalida."));
+        return res.redirect("/dev?error=" + encodeURIComponent("Escolha uma ação válida."));
       } catch (error) {
         console.error("[dev-panel] erro:", error);
-        return res.redirect("/dev?error=" + encodeURIComponent("Falha ao executar a acao de desenvolvedor."));
+        return res.redirect("/dev?error=" + encodeURIComponent("Não foi possível executar a ação. Tente de novo."));
       }
     });
 

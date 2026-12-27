@@ -1,5 +1,5 @@
 <%
-  const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
+  const csrf = csrfToken;
   const format = (value) => value.toLocaleString('pt-BR');
   const perkIcons = { streakShield: 'shield-alt', casinoRounds: 'dice' };
   const isFrame = (image) => String(image || '').startsWith('/banners/epico-');
@@ -26,47 +26,20 @@
 %>
 <!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<%= asset('/index.css') %>">
-    <title>Loja global | <%= bot.username %></title>
-    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
-    <link rel="stylesheet" href="<%= asset('/profile.css') %>">
-    <link rel="stylesheet" href="<%= asset('/global-shop.css') %>">
-  </head>
+  <head><%- include('head', { title: 'Loja global', styles: ['/profile.css', '/global-shop.css'] }) %></head>
   <body>
     <%- include('header'); -%>
 
-    <main class="dashboard-page profile-page">
-      <header class="gs-head">
-        <div>
-          <h1>Loja global</h1>
-          <p class="profile-hint"><%= items.length %> <%= items.length === 1 ? 'item vendido' : 'itens vendidos' %> em todos os servidores. Clique em um item para editar.</p>
-        </div>
-        <a class="btn-modern btn-modern-secondary" href="/dev"><i class="fas fa-arrow-left" aria-hidden="true"></i> <span>Voltar</span></a>
-        <button type="button" class="btn-modern btn-modern-primary" data-new><i class="fas fa-plus" aria-hidden="true"></i> <span>Novo item</span></button>
+    <main class="k-page">
+      <a class="k-back" href="/dev"><i class="fas fa-chevron-left" aria-hidden="true"></i>Painel dev</a>
+      <header class="k-head">
+        <div><h1>Loja global</h1><p><%= items.length %> <%= items.length === 1 ? 'item vendido' : 'itens vendidos' %> em todos os servidores</p></div>
+        <button type="button" class="k-btn is-main" data-new><i class="fas fa-plus" aria-hidden="true"></i>Novo item</button>
       </header>
-
-      <% if (req.query.error) { %>
-        <p class="gs-notice is-error" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <%= req.query.error %></p>
-      <% } else if (req.query.saved) { %>
-        <p class="gs-notice" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> <%= req.query.saved %></p>
-      <% } %>
-
-      <div class="gs-tools">
-        <label class="visually-hidden" for="gs-search">Procurar item</label>
-        <input class="form-control modern-input" id="gs-search" type="search" placeholder="Procurar por nome ou código" autocomplete="off">
-        <div class="gs-filters" role="group" aria-label="Filtrar por tipo">
-          <button type="button" data-filter="" aria-pressed="true">Todos <small><%= cards.length %></small></button>
-          <% filters.forEach(({ id, label, icon, count }) => { %>
-            <button type="button" data-filter="<%= id %>" aria-pressed="false"><i class="fas fa-<%= icon %>" aria-hidden="true"></i> <%= label %> <small><%= count %></small></button>
-          <% }) %>
-        </div>
+      <input class="k-input" id="gs-search" type="search" placeholder="Buscar por nome ou código" aria-label="Buscar item" autocomplete="off">
+      <div class="k-tabs k-filter" role="group" aria-label="Filtrar por tipo">
+        <button type="button" data-filter="" aria-pressed="true">Todos <small><%= cards.length %></small></button>
+        <% filters.forEach(({ id, label, count }) => { %><button type="button" data-filter="<%= id %>" aria-pressed="false"><%= label %> <small><%= count %></small></button><% }) %>
       </div>
 
       <ul class="gs-grid">
@@ -92,7 +65,7 @@
       <p class="gs-empty" role="status" hidden>Nenhum item encontrado.</p>
     </main>
 
-    <dialog class="gs-dialog" aria-labelledby="gs-title">
+    <dialog class="k-sheet is-wide gs-dialog" aria-labelledby="gs-title">
       <form method="POST" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="kind">
@@ -123,7 +96,7 @@
               </div>
               <div class="gs-field" data-for="banner">
                 <label for="gs-url">Ou cole o endereço de uma imagem</label>
-                <input class="form-control modern-input" id="gs-url" type="url" maxlength="308" placeholder="https://" autocomplete="off">
+                <input class="k-input" id="gs-url" type="url" maxlength="308" placeholder="https://" autocomplete="off">
                 <small>Precisa começar com https. O tamanho ideal é 1200 x 300.</small>
               </div>
             </fieldset>
@@ -140,15 +113,15 @@
             <div class="gs-row">
               <div class="gs-field">
                 <label for="gs-name">Nome</label>
-                <input class="form-control modern-input" id="gs-name" name="name" maxlength="50" autocomplete="off">
+                <input class="k-input" id="gs-name" name="name" maxlength="50" autocomplete="off">
               </div>
               <div class="gs-field">
                 <label for="gs-price">Preço em King Coins</label>
-                <input class="form-control modern-input" id="gs-price" name="price" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="1000000000" placeholder="5.000">
+                <input class="k-input" id="gs-price" name="price" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="1000000000" placeholder="5.000">
               </div>
               <div class="gs-field" data-for="streakShield casinoRounds">
                 <label for="gs-amount">Quantidade por compra</label>
-                <input class="form-control modern-input" id="gs-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1">
+                <input class="k-input" id="gs-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1">
                 <small data-amount-hint></small>
               </div>
             </div>
@@ -165,7 +138,7 @@
 
             <div class="gs-field">
               <label for="gs-description">Descrição (opcional)</label>
-              <input class="form-control modern-input" id="gs-description" name="description" maxlength="200" autocomplete="off">
+              <input class="k-input" id="gs-description" name="description" maxlength="200" autocomplete="off">
             </div>
 
             <details class="gs-more">
@@ -173,12 +146,12 @@
               <div class="gs-row">
                 <div class="gs-field">
                   <label for="gs-stock">Estoque</label>
-                  <input class="form-control modern-input" id="gs-stock" name="stock" type="text" inputmode="numeric" autocomplete="off" data-number data-min="0" data-max="1000000" placeholder="Sem limite">
+                  <input class="k-input" id="gs-stock" name="stock" type="text" inputmode="numeric" autocomplete="off" data-number data-min="0" data-max="1000000" placeholder="Sem limite">
                   <small>Vazio vende sem limite.</small>
                 </div>
                 <div class="gs-field" data-for="badge">
                   <label for="gs-emoji">Emoji do Discord no lugar da arte</label>
-                  <input class="form-control modern-input" id="gs-emoji" name="emoji" maxlength="60" placeholder="&lt;:nome:id&gt;" autocomplete="off">
+                  <input class="k-input" id="gs-emoji" name="emoji" maxlength="60" placeholder="&lt;:nome:id&gt;" autocomplete="off">
                 </div>
               </div>
             </details>
@@ -199,9 +172,9 @@
         </div>
 
         <footer>
-          <button type="button" class="btn-modern btn-modern-secondary" data-delete><i class="fas fa-trash" aria-hidden="true"></i> <span>Remover</span></button>
-          <button type="button" class="btn-modern btn-modern-secondary" data-close><span>Cancelar</span></button>
-          <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-save" aria-hidden="true"></i> <span data-submit>Salvar</span></button>
+          <button type="button" class="k-btn" data-delete><i class="fas fa-trash" aria-hidden="true"></i> <span>Remover</span></button>
+          <button type="button" class="k-btn" data-close><span>Cancelar</span></button>
+          <button type="submit" class="k-btn is-main"><i class="fas fa-save" aria-hidden="true"></i> <span data-submit>Salvar</span></button>
         </footer>
       </form>
     </dialog>

@@ -1,0 +1,21 @@
+<%# { section }: menu do servidor. A fila é aberta a todos, então ele só aparece para quem pode gerenciar. %>
+<%
+  const known = user?.guilds?.find(({ id }) => id === guild.id);
+  const canManage = section !== 'fila' || Boolean(known && (known.owner || BigInt(known.permissions_new || known.permissions || 0) & 0x28n));
+  const base = `/dashboard/${guild.id}`;
+  const guildIcon = guild.iconURL?.({ size: 128 });
+  const items = [
+    ['geral', 'cog', 'Geral', `${base}#geral`], ['musica', 'music', 'Música', `${base}#musica`], ['boas-vindas', 'door-open', 'Boas-vindas', `${base}#boas-vindas`],
+    ['moderacao', 'gavel', 'Moderação', `${base}#moderacao`], ['automatica', 'robot', 'Automática', `${base}/automod`], ['tickets', 'ticket-alt', 'Tickets', `${base}/tickets`],
+    ['loja', 'store', 'Loja de cargos', `${base}/shop`], ['fila', 'stream', 'Fila', `/queue/${guild.id}`], ['historico', 'history', 'Histórico', `${base}#historico`],
+  ];
+%>
+<% if (canManage) { %>
+  <nav class="k-side" aria-label="Servidor">
+    <a class="k-side-name" href="/dashboard" title="Trocar de servidor"><% if (guildIcon) { %><img src="<%= guildIcon %>" alt=""><% } else { %><span aria-hidden="true"><%= guild.name.slice(0, 1) %></span><% } %><b><%= guild.name %></b></a>
+    <div class="k-side-links">
+      <% items.forEach(([id, icon, label, href]) => { %><a href="<%= href %>"<% if (id === section) { %> aria-current="page"<% } %>><i class="fas fa-<%= icon %>" aria-hidden="true"></i><%= label %></a>
+      <% }) %>
+    </div>
+  </nav>
+<% } %>

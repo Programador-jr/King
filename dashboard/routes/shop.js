@@ -77,7 +77,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
         const { item, error } = parseNew(req, res);
         if (error) return back(res, "error", error);
         return await createItem(res.locals.shopId, item)
-          ? back(res, "saved", "Item adicionado.")
+          ? back(res, "success", "Item adicionado.")
           : back(res, "error", `A loja aceita até ${MAX_ITEMS} itens.`);
       }));
 
@@ -89,13 +89,13 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
         const { item, error } = parseEdit(req, res, current);
         if (error) return back(res, "error", error);
         return await updateItem(shopId, number, item)
-          ? back(res, "saved", "Item atualizado.")
+          ? back(res, "success", "Item atualizado.")
           : back(res, "error", "Este item não existe mais.");
       }));
 
       router.post(`${root}/items/:number/delete`, guards, withErrors(async (req, res) => {
         await deleteItem(res.locals.shopId, Number(req.params.number) || 0);
-        return back(res, "saved", "Item removido.");
+        return back(res, "success", "Item removido.");
       }));
     };
 
@@ -121,7 +121,7 @@ module.exports = ({ client, websiteInfo, checkAuth, checkDevAuth, resolveCallbac
         return back(res, "error", "Não consigo enviar mensagens neste canal.");
       }
       client.settings.set(guild.id, channelId || null, "shopLogChannelId");
-      return back(res, "saved", "Canal salvo.");
+      return back(res, "success", "Canal salvo.");
     }));
 
     return router;

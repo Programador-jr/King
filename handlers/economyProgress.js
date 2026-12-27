@@ -8,6 +8,8 @@ const UserCoins = require("../databases/kingcoin");
 const { recordGamePlayed } = require("./usage");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Os dias passados ficam guardados para o gráfico de música do perfil. */
+const HISTORY_DAYS = 60;
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: economy.timeZone });
 const coins = (amount) => `**${amount.toLocaleString("pt-BR")}** ${emojis.King_Coin}`;
 
@@ -28,16 +30,24 @@ const retryOnDuplicate = (run) => run().catch((error) => {
 
 const getToday = (userId, day = dayKey()) => EconomyDaily.findOne({ userId, day }).lean();
 
+/** Minutos de música de cada um dos últimos dias, do mais antigo até hoje. */
+async function getMusicHistory(userId) {
+  const days = Array.from({ length: HISTORY_DAYS }, (_, index) => dayKey(new Date(Date.now() - (HISTORY_DAYS - 1 - index) * DAY_MS)));
+  const rows = await EconomyDaily.find({ userId, day: { $gte: days[0] } }, { day: 1, musicMinutes: 1 }).lean();
+  const minutes = new Map(rows.map((row) => [row.day, row.musicMinutes || 0]));
+  return days.map((day) => ({ day, minutes: minutes.get(day) || 0 }));
+}
+
 const addToday = (userId, day, counters) => retryOnDuplicate(() => EconomyDaily.findOneAndUpdate(
   { userId, day },
-  { $inc: counters, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * DAY_MS) } },
+  { $inc: counters, $setOnInsert: { expiresAt: new Date(Date.now() + HISTORY_DAYS * DAY_MS) } },
   { upsert: true, returnDocument: "after" },
 ).lean());
 
 /** Rodadas extras de hoje. Passando do limite, o filtro não acha o documento e o índice único recusa outro. */
 const addExtraRounds = (userId, amount) => retryOnDuplicate(() => EconomyDaily.updateOne(
   { userId, day: dayKey(), extraRounds: { $not: { $gt: economy.casino.maxExtraRoundsPerDay - amount } } },
-  { $inc: { extraRounds: amount }, $setOnInsert: { expiresAt: new Date(Date.now() + 3 * DAY_MS) } },
+  { $inc: { extraRounds: amount }, $setOnInsert: { expiresAt: new Date(Date.now() + HISTORY_DAYS * DAY_MS) } },
   { upsert: true },
 ));
 
@@ -132,13 +142,22 @@ async function recordMusicMinutes(userId, minutes) {
   }
 }
 
-/** Paga um acerto do Adivinhe a música. Devolve quanto foi pago: 0 depois do limite de acertos do dia. */
+/** Soma moedas ganhas. Devolve quanto foi pago: 0 quando o banco falha, porque a partida já terminou. */
+async function payCoins(userId, amount) {
+  try {
+    await retryOnDuplicate(() => UserCoins.updateOne({ userId }, { $inc: { coins: amount, totalEarned: amount } }, { upsert: true }));
+    return amount;
+  } catch (error) {
+    console.error("[Economia] Falha ao pagar moedas:", error?.message || error);
+    return 0;
+  }
+}
+
+/** Paga um acerto do Adivinhe a música ou do treino do quiz. Devolve quanto foi pago: 0 depois do limite de acertos do dia. */
 async function payGuess(userId, amount, maxPaidPerDay) {
   try {
     const today = await addToday(userId, dayKey(), { guesses: 1 });
-    if (today.guesses > maxPaidPerDay) return 0;
-    await retryOnDuplicate(() => UserCoins.updateOne({ userId }, { $inc: { coins: amount, totalEarned: amount } }, { upsert: true }));
-    return amount;
+    return today.guesses > maxPaidPerDay ? 0 : await payCoins(userId, amount);
   } catch (error) {
     console.error("[Economia] Falha ao pagar o acerto:", error?.message || error);
     return 0;
@@ -183,7 +202,9 @@ module.exports = {
   dayKey,
   getDailyReward,
   getCasinoLimitReached,
+  getMusicHistory,
   getToday,
+  payCoins,
   payGuess,
   questsOfDay,
   recordCasinoRound,

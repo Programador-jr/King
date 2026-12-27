@@ -20,6 +20,7 @@ const GAMES = {
   roleta: { label: "Roleta", icon: "bullseye" },
   slots: { label: "Caça-níqueis", icon: "gem" },
   adivinhe: { label: "Adivinhe a música", icon: "music" },
+  quiz: { label: "Quiz do site", icon: "headphones" },
   caraoucoroa: { label: "Cara ou coroa", icon: "coins" },
   jogodavelha: { label: "Jogo da velha", icon: "hashtag" },
   ppt: { label: "Pedra, papel e tesoura", icon: "hand-scissors" },

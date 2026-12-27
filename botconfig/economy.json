@@ -4,6 +4,7 @@
   "daily": { "reward": 300, "streakBonus": 25, "maxStreakBonus": 300 },
   "music": { "coinsPerMinute": 5, "maxMinutesPerDay": 120 },
   "guess": { "reward": 50, "hintReward": 25, "maxPaidPerDay": 20 },
+  "quiz": { "dailyPerPoint": 20, "typedPerPoint": 4, "choicePerPoint": 1 },
   "questsPerDay": 3,
   "quests": [
     { "id": "daily", "name": "Resgate a recompensa diária", "counter": "dailyClaims", "goal": 1, "reward": 150 },

@@ -1,0 +1,9 @@
+<%# { name, label, text?, options: [[valor, nome]], value, multiple? }. O settings-multiselect.js troca o select por uma lista com busca. %>
+<% const picked = [].concat(value ?? '').map(String); const many = typeof multiple !== 'undefined' && multiple; %>
+<div class="k-field">
+  <label for="<%= name %>"><%= label %></label>
+  <select class="k-input" name="<%= name %>" id="<%= name %>"<% if (many) { %> multiple<% } %>>
+    <% options.forEach(([key, title]) => { %><option value="<%= key %>"<% if (picked.includes(String(key))) { %> selected<% } %>><%= title %></option><% }) %>
+  </select>
+  <% if (typeof text !== 'undefined') { %><small><%= text %></small><% } %>
+</div>

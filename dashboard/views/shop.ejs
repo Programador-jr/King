@@ -1,165 +1,69 @@
-<%
-  const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
-  const editing = items.map((item) => ({ item, id: `item-${item.number}`, action: `${base}/items/${item.number}` }));
-%>
 <%# Campos usados tanto para criar quanto para editar. %>
-<% const fields = (id, item) => { %>
-  <div class="shop-fields">
-    <div>
-      <label class="form-label" for="<%= id %>-name">Nome</label>
-      <input class="form-control modern-input" id="<%= id %>-name" name="name" maxlength="50" required value="<%= item?.name || '' %>">
-    </div>
-    <div>
-      <label class="form-label" for="<%= id %>-price">Preço em King Coins</label>
-      <input class="form-control modern-input" id="<%= id %>-price" name="price" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="1000000000" required value="<%= item?.price?.toLocaleString('pt-BR') || '' %>">
-    </div>
-    <div>
-      <label class="form-label" for="<%= id %>-role">Cargo</label>
-      <select class="form-select modern-select" id="<%= id %>-role" name="roleId" required>
-        <option value="">Escolha um cargo</option>
-        <% if (item?.roleId && !roles.some((role) => role.id === item.roleId)) { %>
-          <option value="<%= item.roleId %>" selected><%= item.roleName %></option>
-        <% } %>
-        <% roles.forEach((role) => { %>
-          <option value="<%= role.id %>" <%= item?.roleId === role.id ? 'selected' : '' %>><%= role.name %></option>
-        <% }) %>
-      </select>
-    </div>
-    <div>
-      <label class="form-label" for="<%= id %>-stock">Estoque (vazio = sem limite)</label>
-      <input class="form-control modern-input" id="<%= id %>-stock" name="stock" type="text" inputmode="numeric" autocomplete="off" data-number data-min="0" data-max="1000000" value="<%= item?.stock?.toLocaleString('pt-BR') ?? '' %>">
-    </div>
-    <div class="shop-wide">
-      <label class="form-label" for="<%= id %>-description">Descrição (opcional)</label>
-      <input class="form-control modern-input" id="<%= id %>-description" name="description" maxlength="200" value="<%= item?.description || '' %>">
-    </div>
+<% const fields = (id, item) => {
+  const options = [['', 'Escolha um cargo'], ...(item?.roleId && !roles.some((role) => role.id === item.roleId) ? [[item.roleId, item.roleName]] : []), ...roles.map((role) => [role.id, `@${role.name}`])];
+%>
+  <div class="k-grid">
+    <div class="k-field"><label for="<%= id %>-name">Nome</label><input class="k-input" id="<%= id %>-name" name="name" maxlength="50" required value="<%= item?.name || '' %>"></div>
+    <div class="k-field"><label for="<%= id %>-price">Preço em King Coins</label><input class="k-input" id="<%= id %>-price" name="price" type="text" inputmode="numeric" autocomplete="off" data-number data-min="1" data-max="1000000000" required value="<%= item?.price?.toLocaleString('pt-BR') || '' %>"></div>
+    <div class="k-field"><label for="<%= id %>-role">Cargo</label><select class="k-input form-select" id="<%= id %>-role" name="roleId" required><% options.forEach(([value, label]) => { %><option value="<%= value %>"<% if (item?.roleId === value) { %> selected<% } %>><%= label %></option><% }) %></select></div>
+    <div class="k-field"><label for="<%= id %>-stock">Estoque</label><input class="k-input" id="<%= id %>-stock" name="stock" type="text" inputmode="numeric" autocomplete="off" data-number data-min="0" data-max="1000000" placeholder="Sem limite" value="<%= item?.stock?.toLocaleString('pt-BR') ?? '' %>"></div>
+    <div class="k-field is-wide"><label for="<%= id %>-description">Descrição (opcional)</label><input class="k-input" id="<%= id %>-description" name="description" maxlength="200" value="<%= item?.description || '' %>"></div>
   </div>
 <% } %>
 <!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<%= asset('/index.css') %>">
-    <title>Loja | <%= guild.name %></title>
-    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
-    <style>
-      .shop-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
-      .shop-wide { grid-column: 1 / -1; }
-      .shop-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-      .shop-item + .shop-item { border-top: 1px solid var(--theme-border); }
-      .shop-item summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 0; cursor: pointer; overflow-wrap: anywhere; }
-      .shop-item summary .shop-edit { margin-left: auto; }
-      .shop-item form { padding-bottom: 16px; }
-      .shop-notice { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--ok); border-radius: 8px; color: var(--text-main); }
-      .shop-notice.is-error { border-color: var(--danger); }
-    </style>
-  </head>
-  <body class="theme-discord modern-settings">
-    <%- include('header'); -%>
+  <head><%- include('head', { title: `Loja de cargos de ${guild.name}` }) %></head>
+  <body>
+    <%- include('header') %>
+    <div class="k-server">
+      <%- include('server-nav', { section: 'loja' }) %>
+      <main class="k-page k-stack">
+        <header class="k-head"><div><h1>Loja de cargos</h1><p>Os membros compram com King Coins, e as moedas vão para quem cadastrou o cargo</p></div></header>
 
-    <section class="dashboard-page settings-page modern-section">
-      <div class="section-header">
-        <h1><i class="fas fa-store" aria-hidden="true"></i> Loja</h1>
-        <p class="section-description">Cargos que os membros de <b><%= guild.name %></b> compram com King Coins. As moedas vão para quem cadastrou o cargo.</p>
-      </div>
-
-      <div class="settings-container">
-        <% if (req.query.error) { %>
-          <p class="shop-notice is-error" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <%= req.query.error %></p>
-        <% } else if (req.query.saved) { %>
-          <p class="shop-notice" role="status"><i class="fas fa-check-circle" aria-hidden="true"></i> <%= req.query.saved %></p>
-        <% } %>
-
-        <div class="settings-card">
-          <div class="settings-card-header">
-            <div class="settings-card-icon"><i class="fas fa-tags" aria-hidden="true"></i></div>
-            <div class="settings-card-title">
-              <h3>Cargos à venda</h3>
-              <p><%= items.length %> de <%= maxItems %></p>
-            </div>
-          </div>
-          <div class="settings-card-body">
-            <% if (!items.length) { %><p class="form-helper">Nada à venda ainda. Adicione o primeiro abaixo.</p><% } %>
-            <% editing.forEach(({ item, id, action }) => { %>
-              <details class="shop-item">
-                <summary>
-                  <strong><%= item.number %>. <%= item.name %></strong>
-                  <span><i class="fas fa-coins" aria-hidden="true"></i> <%= item.price.toLocaleString('pt-BR') %></span>
-                    <span><i class="fas fa-user-tag" aria-hidden="true"></i> <%= item.roleName %></span>
-                    <span><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> <%= item.sellerName %></span>
-                  <% if (item.stock !== null) { %><span><i class="fas fa-box" aria-hidden="true"></i> <%= item.stock > 0 ? `restam ${item.stock.toLocaleString('pt-BR')}` : 'esgotado' %></span><% } %>
-                  <span class="shop-edit"><i class="fas fa-pen" aria-hidden="true"></i> Editar</span>
-                </summary>
-                <% if (item.problem) { %>
-                  <p class="shop-notice is-error"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Ninguém consegue comprar este item agora. <%= item.problem %></p>
-                <% } %>
-                <form method="POST" action="<%= action %>" id="<%= id %>">
-                  <input type="hidden" name="_csrf" value="<%= csrf %>">
-                  <% fields(id, item) %>
-                  <div class="shop-actions">
-                    <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-save" aria-hidden="true"></i> <span>Salvar</span></button>
-                    <button type="submit" class="btn-modern btn-modern-secondary" formaction="<%= action %>/delete" formnovalidate><i class="fas fa-trash" aria-hidden="true"></i> <span>Remover</span></button>
-                  </div>
-                </form>
-              </details>
-            <% }) %>
-          </div>
-        </div>
-
-        <% if (items.length < maxItems) { %>
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <div class="settings-card-icon"><i class="fas fa-plus" aria-hidden="true"></i></div>
-              <div class="settings-card-title">
-                <h3>Novo cargo</h3>
-                <p>Você recebe as moedas. Só aparecem cargos sem permissões de moderação que o King consegue entregar</p>
-              </div>
-            </div>
-            <div class="settings-card-body">
-              <form method="POST" action="<%= base %>/items">
-                <input type="hidden" name="_csrf" value="<%= csrf %>">
-                <% fields('new', null) %>
-                <div class="shop-actions">
-                  <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-plus" aria-hidden="true"></i> <span>Adicionar</span></button>
+        <section>
+          <div class="k-head"><h2>À venda, <%= items.length %> de <%= maxItems %></h2><% if (items.length < maxItems) { %><button type="button" class="k-btn is-main" data-sheet="item-new"><i class="fas fa-plus" aria-hidden="true"></i>Novo cargo</button><% } %></div>
+          <% if (!items.length) { %><p>Nada à venda ainda.</p><% } %>
+          <ul class="k-rows">
+            <% items.forEach((item) => { %>
+              <li class="k-wrap">
+                <i class="fas fa-user-tag k-icon" aria-hidden="true"></i>
+                <div class="k-text">
+                  <b><%= item.name %></b>
+                  <small>@<%= item.roleName %>, vendido por <%= item.sellerName %><%= item.stock === null ? '' : item.stock ? `, restam ${item.stock.toLocaleString('pt-BR')}` : ', esgotado' %></small>
+                  <% if (item.problem) { %><small class="is-problem">Ninguém consegue comprar agora. <%= item.problem %></small><% } %>
                 </div>
-              </form>
-            </div>
-          </div>
-        <% } %>
+                <div class="k-actions"><span class="k-end"><b><%= item.price.toLocaleString('pt-BR') %></b></span><button type="button" class="k-btn" data-sheet="item-<%= item.number %>">Editar</button></div>
+              </li>
+            <% }) %>
+          </ul>
+        </section>
 
-        <div class="settings-card">
-          <div class="settings-card-header">
-            <div class="settings-card-icon"><i class="fas fa-receipt" aria-hidden="true"></i></div>
-            <div class="settings-card-title">
-              <h3>Aviso de compras</h3>
-              <p>Canal em que a equipe vê quem comprou cada cargo</p>
-            </div>
-          </div>
-          <div class="settings-card-body">
-            <form method="POST" action="<%= base %>/settings">
-              <input type="hidden" name="_csrf" value="<%= csrf %>">
-              <label class="form-label" for="logChannelId">Canal</label>
-              <select class="form-select modern-select" id="logChannelId" name="logChannelId">
-                <option value="">Não avisar</option>
-                <% channels.forEach((channel) => { %>
-                  <option value="<%= channel.id %>" <%= logChannelId === channel.id ? 'selected' : '' %>>#<%= channel.name %></option>
-                <% }) %>
-              </select>
-              <div class="shop-actions">
-                <button type="submit" class="btn-modern btn-modern-primary"><i class="fas fa-save" aria-hidden="true"></i> <span>Salvar canal</span></button>
-                <a class="btn-modern btn-modern-secondary" href="/dashboard/<%= guild.id %>"><i class="fas fa-arrow-left" aria-hidden="true"></i> <span>Voltar às configurações</span></a>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </section>
+        <section>
+          <h2>Aviso de compras</h2>
+          <form method="POST" action="<%= base %>/settings" class="settings-form k-inline">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <%- include('form/select', { name: 'logChannelId', label: 'Canal em que a equipe vê quem comprou', options: [['', 'Não avisar'], ...channels.map(({ id, name }) => [id, `#${name}`])], value: logChannelId }) %>
+            <button type="submit" class="k-btn">Salvar canal</button>
+          </form>
+        </section>
+      </main>
+    </div>
 
-    <%- include('footer'); -%>
+    <% [null, ...items].forEach((item) => { const id = item ? `item-${item.number}` : 'item-new'; const action = `${base}/items${item ? `/${item.number}` : ''}`; %>
+      <dialog class="k-sheet" id="<%= id %>" aria-labelledby="<%= id %>-title">
+        <form class="k-sheet-body" method="POST" action="<%= action %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div><h2 id="<%= id %>-title"><%= item ? item.name : 'Novo cargo' %></h2><p><%= item ? 'Quem já comprou continua com o cargo.' : 'Você recebe as moedas. Só aparecem cargos sem permissões de moderação que o King consegue entregar.' %></p></div>
+          <% fields(id, item) %>
+          <div class="k-sheet-actions">
+            <button type="submit" class="k-btn is-main"><%= item ? 'Salvar' : 'Colocar à venda' %></button>
+            <% if (item) { %><button type="submit" class="k-btn" formaction="<%= action %>/delete" formnovalidate>Tirar da loja</button><% } %>
+            <button type="button" class="k-btn" data-close-sheet>Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+    <% }) %>
+    <%- include('footer') %>
+    <script src="<%= asset('/settings-multiselect.js') %>" defer></script>
   </body>
 </html>

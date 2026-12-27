@@ -5,6 +5,7 @@ const BotFilters = require("../../botconfig/filters.json");
 const BotEmojis = require("../../botconfig/emojis.json");
 const { YT_MIXES, SPOTIFY_MIXES } = require("../../handlers/customMixes");
 const { getSongSearchData, getLyricsWithFallback } = require("../../handlers/lyricsService");
+const { getCoverColor } = require("../../handlers/coverColor");
 const { requestSkip } = require("../../handlers/skipVote");
 const { getBotData, getQueueBotData } = require("../viewData");
 const { MESSAGES, canRunAction, fetchMember, getAccessLevel } = require("../playerAccess");
@@ -88,7 +89,7 @@ module.exports = ({
 
         const currentSong = queue.songs[0];
         const query = getSongSearchData(currentSong);
-        const result = await getLyricsWithFallback(query, {
+        const result = await getLyricsWithFallback({ ...query, duration: currentSong.isStream ? 0 : currentSong.duration }, {
           vagalumeApiKey: process.env.VAGALUME_API_KEY || process.env.VAGALUME_KEY || "",
         });
 
@@ -111,6 +112,7 @@ module.exports = ({
             source: result.source || "desconhecida",
           },
           lyrics: result.lyrics,
+          lines: result.lines || [],
         });
       } catch (err) {
         console.error(err);
@@ -120,6 +122,13 @@ module.exports = ({
           error: String(err?.message || err),
         });
       }
+    });
+
+    // As capas vêm de outros sites, e o navegador não deixa ler a cor delas.
+    router.get("/api/queue/:guildID/color", async (req, res) => {
+      const song = client.distube.getQueue(String(req.params.guildID || ""))?.songs?.[0];
+      const color = await getCoverColor(song?.thumbnail).catch(() => null);
+      return res.json({ ok: true, key: songKey(song), color });
     });
 
     router.post("/api/queue/:guildID/control", checkApiAuth, async (req, res) => {
@@ -284,9 +293,9 @@ module.exports = ({
     //Queue Dashes
     router.get("/queuedashboard", checkAuth, async (req,res) => {
       if(!req.isAuthenticated() || !req.user)
-      return res.redirect("/?error=" + encodeURIComponent("Login First!"));
+      return res.redirect("/?error=" + encodeURIComponent("Entre com o Discord primeiro."));
       if(!req.user.guilds)
-      return res.redirect("/?error=" + encodeURIComponent("Unable to get your Guilds!"));
+      return res.redirect("/?error=" + encodeURIComponent("O Discord não enviou seus servidores. Entre de novo."));
       res.render("queuedashboard", {
         req: req,
         user: req.isAuthenticated() ? req.user : null,

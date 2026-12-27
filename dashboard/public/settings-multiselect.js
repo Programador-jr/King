@@ -86,8 +86,8 @@
 
     const searchInput = document.createElement("input");
     searchInput.type = "search";
-    searchInput.className = "form-control form-control-sm";
-    searchInput.placeholder = "Pesquisar...";
+    searchInput.className = "k-input";
+    searchInput.placeholder = "Buscar";
     searchInput.setAttribute("aria-label", "Pesquisar");
     searchInput.autocomplete = "off";
     searchWrap.appendChild(searchInput);

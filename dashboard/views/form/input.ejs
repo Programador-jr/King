@@ -1,0 +1,9 @@
+<%# { name, label, text?, value, type?, attrs? }. type "area" vira uma caixa de várias linhas. %>
+<% const kind = typeof type === 'undefined' ? 'text' : type; const extra = typeof attrs === 'undefined' ? {} : attrs; %>
+<% const list = () => { %><% Object.entries(extra).forEach(([key, content]) => { %> <%= key %>="<%= content %>"<% }) %><% } %>
+<div class="k-field">
+  <label for="<%= name %>"><%= label %></label>
+  <% if (kind === 'area') { %><textarea class="k-input" name="<%= name %>" id="<%= name %>"<% list() %>><%= value %></textarea>
+  <% } else { %><input class="k-input" type="<%= kind %>" name="<%= name %>" id="<%= name %>" value="<%= value ?? '' %>"<% list() %>><% } %>
+  <% if (typeof text !== 'undefined') { %><small><%= text %></small><% } %>
+</div>

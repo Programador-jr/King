@@ -1,193 +1,139 @@
-.profile-page { width: min(1120px, 100% - 32px); margin: 16px auto 56px; padding-block: 16px; }
-.profile-page :is(ul, ol, dl) { margin: 0; padding: 0; list-style: none; }
-.profile-page section { width: 100%; margin-inline: 0; opacity: 1; animation: none; }
-.profile-page :is(h1, h2, h3, p) { margin: 0; text-align: left; }
-.profile-page h2 { font-size: 1.2rem; color: var(--text-main); }
-.profile-page h3 { margin-top: 24px; font-size: 1rem; color: var(--text-main); }
-.profile-hint { margin-top: 4px !important; color: var(--panel-copy-muted); font-size: 0.92rem; }
+/* Perfil, loja, ranking e presentear. O cartão também aparece na página inicial. */
+.profile-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+.profile-page > :is(.k-head, .k-tabs) { margin-bottom: 0; }
+.profile-page > .k-head { margin-bottom: -16px; }
+.profile-page > .k-tabs + .k-tabs { margin-top: -32px; }
+.profile-page .k-tabs small { color: var(--k-muted); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 
-.profile-head { overflow: hidden; border: 1px solid var(--theme-border); border-radius: var(--panel-card-radius); background: var(--panel-surface); }
-.profile-banner { display: block; width: 100%; height: clamp(130px, 24vw, 270px); object-fit: cover; }
-.is-compact .profile-banner { height: 110px; }
-.profile-id { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; padding: 0 24px 22px; }
-.profile-avatar { width: 116px; height: 116px; margin-top: -52px; border: 5px solid var(--panel-surface); border-radius: 50%; background: var(--bg-700); object-fit: cover; }
-.profile-name { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
-.profile-name .profile-title { font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.2; color: var(--text-main); }
-.profile-name p { margin-top: 2px; color: var(--accent-soft); }
+/* ---------- Cartão: moldura de 1264 x 480, com tudo em cqw para acompanhar a arte ---------- */
+.profile-head { position: relative; overflow: hidden; container-type: inline-size; aspect-ratio: 1264 / 480; border-radius: 12px; background: var(--k-1); }
+.profile-head :is(h1, h2, h3, p) { margin: 0 !important; }
+.profile-banner { display: block; width: 100%; height: 100%; object-fit: cover; }
 .profile-badge { width: 1.25em; height: 1.25em; vertical-align: -0.28em; object-fit: contain; }
-.profile-balance { text-align: right; }
-.profile-balance strong { display: block; font-size: 1.6rem; line-height: 1.2; color: var(--text-main); font-variant-numeric: tabular-nums; }
-.profile-balance span { color: var(--panel-copy-muted); font-size: 0.9rem; }
+.profile-head .profile-title { display: flex; align-items: center; gap: 0.3em; line-height: 1.1; letter-spacing: -0.02em; }
+.profile-title span { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.profile-title .profile-badge { flex: none; }
+.profile-place-plate i { color: #e6bf62; }
 
-/* Banners épicos: tudo em cqw, para acompanhar a moldura de 1264 x 480. */
-.profile-head.is-epic { container-type: inline-size; position: relative; }
-.is-epic .profile-banner { height: auto; aspect-ratio: 1264 / 480; }
-.is-epic.is-compact { max-width: 760px; margin-inline: auto; }
-.is-epic .profile-avatar { position: absolute; left: calc(var(--avatar-x) / 1264 * 100cqw); top: calc(var(--avatar-y) / 1264 * 100cqw); width: calc(var(--avatar-size) / 1264 * 100cqw); height: auto; aspect-ratio: 1; margin: 0; border: 0; translate: -50% -50%; }
-.profile-place-plate { display: none; }
-.is-epic .profile-id { display: block; padding: 0; text-shadow: 0 1px 3px #000, 0 0 12px rgb(0 0 0 / 80%); }
+.is-epic .profile-avatar { position: absolute; left: calc(var(--avatar-x) / 1264 * 100cqw); top: calc(var(--avatar-y) / 1264 * 100cqw); width: calc(var(--avatar-size) / 1264 * 100cqw); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; object-fit: cover; }
 .is-epic :is(.profile-name, .profile-balance, .profile-place-plate) { position: absolute; display: flex; }
 .is-epic .profile-name { left: 38.4%; top: 43.5%; width: 28.4%; height: 31.5%; flex-direction: column; justify-content: center; background: radial-gradient(closest-side, rgb(0 0 0 / 50%), transparent); }
-.is-epic .profile-name .profile-title { display: flex; align-items: center; gap: 0.3em; margin: 0; flex: none; font-size: max(12px, 2.6cqw); }
-.is-epic .profile-title span { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.is-epic .profile-badge { flex: none; }
+.is-epic .profile-title { font-size: max(12px, 2.6cqw) !important; }
 .is-epic .profile-name p { color: #fff; font-size: max(10px, 1.7cqw); }
 .is-epic :is(.profile-balance, .profile-place-plate) { left: 68.4%; top: 45.2%; width: 27.4%; height: 12%; align-items: center; justify-content: center; gap: 0.8cqw; }
 .is-epic .profile-place-plate { top: 61%; }
 .is-epic :is(.profile-balance, .profile-place-plate) strong { color: #fff; font-size: max(11px, 2cqw); }
 .is-epic :is(.profile-balance, .profile-place-plate) span { color: #fff; font-size: max(10px, 1.35cqw); }
-/* Na moldura pequena, o ícone de cada placa basta: o texto fica só para leitores de tela. */
+
+/* Banner comum: faixa em cima e a pessoa embaixo, no mesmo tamanho da moldura */
+.profile-head:not(.is-epic) .profile-banner { height: 56%; }
+.profile-head:not(.is-epic) .profile-id { display: flex; align-items: center; gap: 2.5cqw; height: 44%; padding: 0 3cqw; }
+.profile-head:not(.is-epic) .profile-avatar { align-self: flex-end; width: 17cqw; margin-bottom: 3cqw; aspect-ratio: 1; border: 0.8cqw solid var(--k-1); border-radius: 50%; background: var(--k-2); object-fit: cover; }
+.profile-head:not(.is-epic) .profile-name { flex: 1; min-width: 0; }
+.profile-head:not(.is-epic) .profile-title { font-size: clamp(15px, 4.2cqw, 40px) !important; }
+.profile-head:not(.is-epic) .profile-name p { overflow: hidden; color: var(--k-muted); font-size: clamp(12px, 2cqw, 18px); text-overflow: ellipsis; white-space: nowrap; }
+.profile-head:not(.is-epic) :is(.profile-balance, .profile-place-plate) { flex: none; text-align: right; }
+.profile-head:not(.is-epic) :is(.profile-balance, .profile-place-plate) strong { display: block; font-size: clamp(13px, 2.6cqw, 24px); font-weight: 600; white-space: nowrap; }
+.profile-head:not(.is-epic) :is(.profile-balance, .profile-place-plate) span { color: var(--k-muted); font-size: clamp(11px, 1.5cqw, 15px); }
+/* No cartão pequeno, o ícone de cada número basta: o texto fica só para leitores de tela. */
 @container (max-width: 499px) {
-  .is-epic .profile-name :is(.profile-title, p) { line-height: 1.15; }
+  .profile-name :is(.profile-title, p) { line-height: 1.15 !important; }
   .is-epic .profile-name p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .is-epic :is(.profile-balance, .profile-place-plate) { white-space: nowrap; }
-  .is-epic :is(.profile-balance, .profile-place-plate) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :is(.profile-balance, .profile-place-plate) { white-space: nowrap; }
+  .profile-head :is(.profile-balance, .profile-place-plate) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-.profile-place-plate i { color: #e6bf62; }
 
-.profile-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 24px; }
-.profile-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.profile-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 10px; color: var(--text-soft); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.profile-tabs a:hover { background: rgb(255 255 255 / 6%); color: var(--text-main); }
-.profile-tabs a[aria-current] { background: var(--accent-ghost); color: var(--text-main); }
+/* ---------- Resumo ---------- */
+.profile-top { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 40px; }
+.profile-top dl { display: grid; align-content: space-between; }
+.profile-top dl > div { display: grid; align-content: center; padding: 8px 0; border-bottom: 1px solid var(--k-line); }
+.profile-top dt { color: var(--k-muted); font-weight: 400; }
+.profile-top dd { font-size: clamp(1.5rem, 2.4vw, 2.25rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.profile-give { justify-self: start; }
+.profile-page .profile-music { display: grid; gap: 40px; padding: 40px 0; border-block: 1px solid var(--k-line); }
+.profile-days { display: flex; align-items: flex-end; gap: 4px; height: 120px; margin-top: 24px; }
+.profile-days i { flex: 1; min-width: 0; height: 4px; border-radius: 4px; background: var(--k-2); }
+.profile-days i.is-on { background: var(--k-accent); }
+.profile-page .profile-range { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.94rem; }
+.profile-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 40px; }
+.profile-columns h2 + p { margin-top: 8px; }
+.profile-columns .k-rows:not(.k-rows + .k-rows) { margin-top: 8px; }
+.profile-goal { flex: none; width: 128px; color: var(--k-muted); font-size: 0.88rem; text-align: right; font-variant-numeric: tabular-nums; }
+.profile-goal span { display: block; margin-top: 8px; white-space: nowrap; }
+.profile-done { width: 24px; color: var(--ok); text-align: center; }
+.profile-thumb { width: 104px; height: 40px; border-radius: 8px; object-fit: cover; }
+.profile-art { width: 48px; height: 48px; object-fit: contain; }
+.profile-columns .profile-give { margin-top: 24px; }
+.profile-leave { justify-self: start; }
 
-.profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px !important; }
-.profile-stats > div { padding: 4px 0 4px 16px; border-left: 2px solid var(--theme-border); }
-.profile-stats dt { color: var(--panel-copy-muted); font-size: 0.9rem; font-weight: 400; }
-.profile-stats dd { margin: 0; color: var(--text-main); font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-
-.profile-columns { columns: 2 420px; column-gap: 20px; }
-.profile-card { break-inside: avoid; margin-bottom: 20px; padding: 22px; border: 1px solid var(--theme-border); border-radius: var(--panel-card-radius); background: var(--panel-surface); }
-.profile-section { margin-bottom: 24px; }
-
-.profile-goals li { padding: 14px 0; }
-.profile-goals li + li, .profile-list li + li { border-top: 1px solid var(--panel-divider); }
-.profile-goals li > div:first-child { display: flex; justify-content: space-between; gap: 12px; }
-.profile-goals p { color: var(--panel-copy-muted); font-size: 0.9rem; }
-.profile-reward { flex: none; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.is-done .profile-reward, .is-done .profile-reward i { color: var(--ok); }
-.profile-progress { display: flex; align-items: center; gap: 12px; margin-top: 8px; color: var(--panel-copy-muted); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
-.profile-progress span { flex: 0 1 auto; }
-.profile-progress progress { flex: 1 1 90px; min-width: 60px; height: 8px; border: 0; border-radius: 4px; appearance: none; background: rgb(255 255 255 / 10%); overflow: hidden; }
-.profile-progress progress::-webkit-progress-bar { background: rgb(255 255 255 / 10%); }
-.profile-progress progress::-webkit-progress-value { background: var(--accent); }
-.profile-progress progress::-moz-progress-bar { background: var(--accent); }
-
-.profile-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 0; }
-.profile-list li > div:not(.profile-buy) { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
-.profile-list li > div:not(.profile-buy) span { display: block; color: var(--panel-copy-muted); font-size: 0.9rem; }
-.profile-page li form { margin: 0; }
-.profile-price .fa-check { color: var(--ok); }
-.profile-list-icon { flex: none; width: 28px; color: var(--accent-soft); font-size: 1.2rem; text-align: center; }
-.profile-thumb { width: 88px; height: 34px; border-radius: 6px; object-fit: cover; }
-
-.profile-facts { margin: 8px 0 0; }
-.profile-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
-.profile-facts > div + div { border-top: 1px solid var(--panel-divider); }
-.profile-facts dt { color: var(--panel-copy-muted); font-weight: 400; }
-.profile-facts dd { margin: 0; color: var(--text-main); font-weight: 700; font-variant-numeric: tabular-nums; }
-.profile-facts .is-gain { color: var(--ok); }
-.profile-facts .is-loss { color: #ff8f87; }
-.profile-side strong { color: var(--text-main); }
-.profile-side { color: var(--panel-copy-muted); font-size: 0.9rem; text-align: right; }
-.profile-buy { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-left: auto !important; }
-.profile-price { color: var(--text-main); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.profile-price small { display: block; color: var(--panel-copy-muted); font-weight: 400; }
-.profile-filter { display: grid; gap: 6px; max-width: 360px; margin: 16px 0 8px; }
-
-.profile-banners { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; margin-top: 14px !important; }
-.profile-banners li { overflow: hidden; border: 1px solid var(--theme-border); border-radius: var(--panel-card-radius); background: var(--panel-surface); }
-.profile-banners img { display: block; width: 100%; aspect-ratio: 4; object-fit: cover; }
-.profile-banners.is-epic img { aspect-ratio: 1264 / 480; }
-.profile-banners li > div { padding: 14px 16px 16px; }
-.profile-banners p { color: var(--panel-copy-muted); font-size: 0.9rem; }
-.profile-banners .profile-buy { justify-content: space-between; margin-top: 12px; }
-
-.profile-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.profile-chips a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--theme-border); border-radius: 10px; color: var(--text-soft); font-weight: 600; text-decoration: none; }
-.profile-chips a:hover { background: rgb(255 255 255 / 6%); color: var(--text-main); }
-.profile-chips a[aria-current] { border-color: var(--accent); background: var(--accent-ghost); color: var(--text-main); }
-.profile-chips small { color: var(--panel-copy-muted); font-variant-numeric: tabular-nums; }
-
-.profile-rarity { --rarity: #a9b8c9; margin-top: 26px; }
+/* ---------- Loja ---------- */
+.profile-rarity { --rarity: #a9b8c9; }
 .profile-rarity.is-rare { --rarity: #5fb0ff; }
 .profile-rarity.is-epic { --rarity: #c493ff; }
 .profile-rarity.is-legendary { --rarity: #ffc24b; }
 .profile-rarity.is-mythic { --rarity: #ff7d74; }
-.profile-rarity h3 { margin: 0; color: var(--rarity) !important; font-size: 1.05rem; }
-.profile-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 12px !important; }
-.profile-goods li { display: flex; flex-direction: column; gap: 4px; padding: 18px; border: 1px solid var(--theme-border); border-radius: var(--panel-card-radius); background: var(--panel-surface); }
-.profile-rarity :is(.profile-goods, .profile-banners) li { border-color: color-mix(in srgb, var(--rarity) 45%, transparent); }
-.profile-goods strong { color: var(--text-main); overflow-wrap: anywhere; }
-.profile-goods p { color: var(--panel-copy-muted); font-size: 0.9rem; }
-.profile-goods-art { width: 84px; height: 84px; margin-bottom: 6px; }
-.profile-goods-icon { margin-bottom: 8px; color: var(--rarity, var(--accent-soft)); font-size: 1.7rem; }
-.profile-goods .profile-buy { flex-wrap: wrap; justify-content: space-between; width: 100%; margin-top: auto !important; padding-top: 12px; }
-.profile-art { flex: none; width: 40px; height: 40px; }
+.profile-page .profile-rarity > h2 { color: var(--rarity) !important; }
+.profile-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 40px 16px; }
+.profile-goods.is-wide { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.profile-page .profile-rarity .profile-goods { margin-top: 16px; }
+.profile-goods > li { display: flex; flex-direction: column; min-width: 0; }
+.profile-goods h3 { overflow-wrap: anywhere; }
+.profile-goods p { font-size: 0.94rem; }
+.profile-cover { width: 100%; aspect-ratio: 4; margin-bottom: 16px; border-radius: 12px; object-fit: cover; }
+.profile-cover.is-frame { aspect-ratio: 1264 / 480; }
+.profile-tile { display: grid; place-items: center; height: 152px; margin-bottom: 16px; border-radius: 12px; background: var(--k-1); }
+.profile-tile img { width: 96px; height: 96px; object-fit: contain; }
+.profile-tile i { color: var(--rarity, var(--k-accent)); font-size: 2.5rem; }
+.profile-page .profile-price { color: var(--k-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.profile-goods .profile-price { margin-top: auto; padding-top: 8px; font-size: 1rem; }
+.profile-price small { color: var(--k-muted); font-size: 0.94rem; font-weight: 400; }
+.profile-price .fa-check { color: var(--ok); }
+.profile-actions { display: flex; gap: 8px; margin-top: 8px; }
+.profile-actions form { flex: 1; }
+.profile-actions form .k-btn { width: 100%; }
+.k-btn.profile-gift { flex: none; width: 48px; padding: 0; }
+.profile-page button:disabled { color: var(--k-muted); opacity: 1; }
+.profile-filter { max-width: 400px; }
+.profile-page > .k-tabs + p { margin-top: -16px; }
 
-.profile-actions { display: flex; align-items: center; gap: 8px; }
-.profile-actions form { margin: 0; }
-.profile-gift { min-width: 44px; padding-inline: 12px !important; }
-.profile-search { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
-.profile-search input { flex: 1 1 220px; min-width: 0; max-width: 420px; }
-.profile-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; margin-top: 16px !important; }
-.profile-people a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--theme-border); border-radius: 12px; color: var(--text-main); text-decoration: none; }
-.profile-people a:hover { border-color: var(--accent); }
-.profile-people strong, .profile-recipient strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.profile-recipient { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; color: var(--text-main); }
-.profile-gift-chips { margin-top: 16px; }
-.profile-send label { color: var(--text-main); font-weight: 600; }
-.profile-send .profile-hint { margin-top: 12px !important; }
+/* ---------- Ranking ---------- */
+.profile-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.profile-podium a { display: block; color: inherit; }
+.profile-podium a:hover .profile-head { filter: brightness(1.15); }
+.profile-place { flex: none; width: 24px; color: var(--k-muted); font-variant-numeric: tabular-nums; }
+.profile-ranking .is-me b { color: var(--k-accent); }
+.profile-ranking .k-end { min-width: 96px; font-size: 1.06rem; }
+.profile-strip { width: 184px; height: 48px; border-radius: 8px; object-fit: cover; }
 
-.profile-podium { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px !important; }
-.profile-podium li:first-child { grid-column: 1 / -1; width: 100%; max-width: 760px; margin-inline: auto; }
-.profile-podium :is(.profile-balance, .profile-place-plate) { flex: none; white-space: nowrap; }
-.profile-podium .profile-head:not(.is-epic) .profile-name { flex-basis: 120px; }
-.profile-podium a { display: block; color: inherit; text-decoration: none; }
-.profile-podium a:hover .profile-head, .profile-podium .is-me .profile-head { border-color: var(--accent); }
-.profile-podium .profile-head:not(.is-epic) { aspect-ratio: 1264 / 480; }
-.profile-podium .profile-head:not(.is-epic) .profile-banner { height: auto; aspect-ratio: 1264 / 250; }
-.profile-podium .profile-head:not(.is-epic) .profile-id { flex-wrap: nowrap; align-items: center; gap: 8px 16px; padding: 14px 18px 16px; }
-.profile-podium .profile-head:not(.is-epic) .profile-avatar { width: 88px; height: 88px; margin-top: -58px; }
-.profile-podium .profile-head:not(.is-epic) .profile-title { margin: 0; font-size: 1.25rem; }
-.profile-podium .profile-head:not(.is-epic) strong { color: var(--text-main); font-size: 1.1rem; }
-.profile-podium .profile-head:not(.is-epic) .profile-place-plate { display: block; text-align: right; }
-.profile-podium .profile-head:not(.is-epic) .profile-place-plate span { display: block; color: var(--panel-copy-muted); font-size: 0.9rem; }
+/* ---------- Presentear ---------- */
+.profile-page > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.profile-page > section > h2:not(:first-child) { margin-top: 24px; }
+.profile-search { display: grid; grid-template-columns: minmax(0, 560px) auto; justify-content: start; gap: 8px; }
+.profile-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 40px; }
+.profile-page > section > .profile-rarity { margin-top: 24px; }
 
-.profile-ranking { display: grid; gap: 10px; margin-top: 16px !important; }
-.profile-ranking a { position: relative; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 20px; overflow: hidden; isolation: isolate; border: 1px solid var(--theme-border); border-radius: 12px; background: #0f151d; color: #fff; text-decoration: none; text-shadow: 0 1px 4px #000; }
-.profile-ranking a::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(8 12 18 / 84%), rgb(8 12 18 / 62%) 42%, rgb(8 12 18 / 22%) 68%, rgb(8 12 18 / 78%)); }
-.profile-ranking a:hover, .profile-ranking .is-me a { border-color: var(--accent); }
-.profile-strip { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.is-frame .profile-strip { object-position: 50% 14%; }
-@media (max-width: 900px) {
-  /* Aproxima o topo da arte, para as placas vazias da moldura ficarem fora da faixa. */
-  .is-frame .profile-strip { object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
+@media (max-width: 1100px) {
+  .profile-top, .profile-columns { grid-template-columns: minmax(0, 1fr); }
+  .profile-top dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
 }
-.profile-face { flex: none; width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
-.profile-place { flex: none; width: 30px; font-size: 1.2rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
-.profile-person { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.profile-person small { display: block; color: #d9e6f2; }
-.profile-ranking .profile-price { color: #fff; }
-
-@media (max-width: 900px) {
-  .profile-podium { grid-template-columns: 1fr; }
-  .profile-podium .profile-head:not(.is-epic) { aspect-ratio: auto; }
-  .profile-podium .profile-head:not(.is-epic) .profile-id { flex-wrap: wrap; }
-  .profile-podium .profile-head:not(.is-epic) .profile-place-plate { margin-left: auto; }
+@media (max-width: 1023px) {
+  .profile-page { gap: 24px; }
+  .profile-page > .k-tabs + .k-tabs { margin-top: -16px; }
+  .profile-page > .k-tabs + p { margin-top: -8px; }
+  .profile-top { gap: 8px; }
+  .profile-page .profile-music { gap: 24px; padding: 24px 0; border-top: 0; }
+  .profile-days { gap: 2px; }
+  .profile-columns { gap: 40px; }
+  .profile-podium { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .profile-goods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 8px; }
+  .profile-goods.is-wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 }
-
 @media (max-width: 560px) {
-  .profile-page { width: calc(100% - 24px); margin-top: 16px; }
-  .profile-id { padding: 0 16px 18px; }
-  .profile-avatar { width: 92px; height: 92px; margin-top: -42px; }
-  .profile-name, .profile-podium .profile-head:not(.is-epic) .profile-name { flex-basis: 100%; }
-  .profile-balance { text-align: left; }
-  .profile-card { padding: 18px 16px; }
-  .profile-bar { align-items: stretch; flex-direction: column; }
-  .profile-tabs a { flex: 1; flex-direction: column; justify-content: center; gap: 4px; padding-inline: 4px; font-size: 0.88rem; }
-  .profile-list .profile-buy { flex-basis: 100%; justify-content: space-between; }
-  .profile-thumb { width: 48px; }
-  .profile-ranking a { gap: 10px; padding-inline: 10px; }
-  .profile-face { width: 42px; height: 42px; }
+  .profile-strip { display: none; }
+  .profile-goal { width: 104px; }
+  .profile-ranking .k-end { min-width: 0; }
+  .profile-search { grid-template-columns: minmax(0, 1fr) auto; }
+  .profile-thumb { width: 72px; }
+  .profile-people { grid-template-columns: minmax(0, 1fr); }
+  .profile-goods:not(.is-wide) .k-btn { padding: 0 8px; font-size: 0.94rem; }
 }

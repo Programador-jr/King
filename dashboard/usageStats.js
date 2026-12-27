@@ -43,4 +43,17 @@ async function getUsageStats({ devIds, days = 30, now = Date.now() }) {
   };
 }
 
-module.exports = { getUsageStats };
+/** Comandos e jogos por hora, da mais antiga (posição 0) até a última hora. Sem guildId, soma todos os servidores. */
+async function getHourlyUsage({ guildId, type, hours = 24, now = Date.now() } = {}) {
+  const since = new Date(now - hours * HOUR_MS);
+  const rows = await UsageEvent.aggregate([
+    { $match: { createdAt: { $gte: since }, ...(guildId && { guildId }), ...(type && { type }) } },
+    { $group: { _id: { $floor: { $divide: [{ $subtract: ["$createdAt", since] }, HOUR_MS] } }, count: { $sum: 1 } } },
+  ]);
+  const counts = Array(hours).fill(0);
+  // Um registro gravado neste instante cai exatamente no limite, então entra na última hora.
+  for (const { _id, count } of rows) counts[Math.min(hours - 1, Number(_id))] += count;
+  return counts;
+}
+
+module.exports = { getUsageStats, getHourlyUsage };

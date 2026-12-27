@@ -1,39 +1,22 @@
-<%# Requer auditEntries. Com showScope = true mostra tambem servidor e IP truncado (area Dev). %>
-<% if (auditEntries.length === 0) { %>
-  <p class="audit-empty">Nenhuma alteração registrada nos últimos 90 dias.</p>
+<%# Requer auditEntries. Com showScope = true mostra também o servidor e o IP truncado (painel dev). %>
+<% if (!auditEntries.length) { %>
+  <p>Nenhuma alteração registrada nos últimos 90 dias.</p>
 <% } else { %>
-  <ul class="audit-list">
-    <% auditEntries.forEach((entry) => { %>
-      <li class="audit-entry">
-        <div class="audit-entry-head">
-          <strong><%= entry.action %></strong>
-          <time datetime="<%= new Date(entry.createdAt).toISOString() %>"><%= new Date(entry.createdAt).toLocaleString('pt-BR') %></time>
-        </div>
-        <p class="audit-meta">
-          <i class="fas fa-user" aria-hidden="true"></i> <%= entry.userTag || 'Usuário' %> (<%= entry.userId %>)
-          <% if (showScope) { %>
-            <% if (entry.guildName) { %><span><i class="fas fa-server" aria-hidden="true"></i> <%= entry.guildName %></span><% } %>
-            <% if (entry.ip) { %><span><i class="fas fa-network-wired" aria-hidden="true"></i> <%= entry.ip %></span><% } %>
+  <ul class="k-rows">
+    <% auditEntries.forEach((entry) => { const date = new Date(entry.createdAt); %>
+      <li class="k-audit">
+        <div class="k-text">
+          <b><%= entry.action %></b>
+          <small><%= [`${entry.userTag || 'Usuário'} (${entry.userId})`, showScope && entry.guildName, showScope && entry.ip].filter(Boolean).join(', ') %></small>
+          <% if (entry.details.length) { %><small><%= entry.details.map((item) => `${item.field}: ${item.value}`).join('. ') %></small><% } %>
+          <% if (entry.changes.length) { %>
+            <details>
+              <summary><%= entry.changes.length %> <%= entry.changes.length === 1 ? 'campo alterado' : 'campos alterados' %></summary>
+              <dl><% entry.changes.forEach((change) => { %><dt><%= change.field %></dt><dd><s><%= change.before ?? 'vazio' %></s> <%= change.after ?? 'vazio' %></dd><% }) %></dl>
+            </details>
           <% } %>
-        </p>
-        <% if (entry.details.length) { %>
-          <p class="audit-meta"><%= entry.details.map((item) => `${item.field}: ${item.value}`).join(' · ') %></p>
-        <% } %>
-        <% if (entry.changes.length) { %>
-          <details>
-            <summary><%= entry.changes.length %> <%= entry.changes.length === 1 ? 'campo alterado' : 'campos alterados' %></summary>
-            <dl class="audit-changes">
-              <% entry.changes.forEach((change) => { %>
-                <dt><%= change.field %></dt>
-                <dd>
-                  <span class="audit-before"><%= change.before ?? 'vazio' %></span>
-                  <i class="fas fa-arrow-right" aria-hidden="true"></i><span class="visually-hidden">mudou para</span>
-                  <span><%= change.after ?? 'vazio' %></span>
-                </dd>
-              <% }) %>
-            </dl>
-          </details>
-        <% } %>
+        </div>
+        <time class="k-end" datetime="<%= date.toISOString() %>"><%= date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) %></time>
       </li>
     <% }) %>
   </ul>

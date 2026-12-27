@@ -5,8 +5,7 @@ document.addEventListener("click", async (event) => {
   event.preventDefault();
   if (!button.form.reportValidity()) return;
   const value = button.form.querySelector("[data-number]")?.value || "";
-  const alerts = window.alertSystem || new AlertSystem();
-  if (!await alerts.confirm(button.dataset.confirm.replace("{valor}", value), button.dataset.confirmText, null, null, "info")) return;
+  if (!await window.showConfirm(button.dataset.confirm.replace("{valor}", value), button.dataset.confirmText, null, null, "info")) return;
   button.dataset.confirmed = "1";
   button.form.requestSubmit(button);
   delete button.dataset.confirmed;
