@@ -15,6 +15,7 @@ const economyDailySchema = new mongoose.Schema({
   songs: counter,
   musicMinutes: counter,
   votes: counter,
+  guesses: counter,
   claimedQuests: { type: [String], default: [] },
   expiresAt: { type: Date, required: true }
 });

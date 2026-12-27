@@ -71,6 +71,7 @@ module.exports = (Base) => class LavalinkEvents extends Base {
 
         this.manager.on("trackStart", (player, track, payload) => {
             this.lastTrackStartAt.set(player.guildId, Date.now());
+            if (this.guessGames.has(player.guildId)) return;
             this.ensureTrackStats(track).catch(() => {});
             const requester = this.normalizeRequester(track?.requester || track?.info?.requester);
             // Músicas do autoplay são pedidas pelo próprio bot.
@@ -83,16 +84,19 @@ module.exports = (Base) => class LavalinkEvents extends Base {
         });
 
         this.manager.on("trackEnd", (player, track, payload) => {
+            if (this.guessGames.has(player.guildId)) return;
             this.emit("finishSong", player, track, payload);
         });
 
         this.manager.on("queueEnd", (player, track, payload) => {
+            if (this.guessGames.has(player.guildId)) return;
             this.emit("finish", player, track, payload);
         });
 
         this.manager.on("playerDestroy", (player, reason) => {
             this.autoplayState.delete(player.guildId);
             this.playHistory.delete(player.guildId);
+            this.guessGames.get(player.guildId)?.stop("left");
             this.filterState.delete(player.guildId);
             this.emit("empty", player, reason);
         });
@@ -103,6 +107,8 @@ module.exports = (Base) => class LavalinkEvents extends Base {
                 at: Date.now(),
                 payload,
             });
+            // O jogo troca de música sozinho quando uma falha.
+            if (this.guessGames.has(player.guildId)) return;
             this.emit("error", player.guildId, exception);
         });
 

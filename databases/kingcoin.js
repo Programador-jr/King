@@ -25,6 +25,7 @@ const userCoinsSchema = new mongoose.Schema({
     dailyStreak: { type: Number, default: 0 },
     // Partidas dos jogos sem aposta. As do cassino ficam em casino_history.
     games: {
+      adivinhe: { type: Number, default: 0 },
       caraoucoroa: { type: Number, default: 0 },
       jogodavelha: { type: Number, default: 0 },
       ppt: { type: Number, default: 0 }

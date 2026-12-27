@@ -56,6 +56,7 @@ const SHORTCUTS = {
 	skip: ["music", "skip"],
 	stop: ["music", "stop"],
 	fila: ["queue", "list"],
+	adivinhe: ["jogos", "adivinhe"],
 	daily: ["economia", "daily"],
 	missoes: ["economia", "missoes"],
 	perfil: ["economia", "perfil"],

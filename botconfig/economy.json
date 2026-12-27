@@ -3,6 +3,7 @@
   "casino": { "maxRoundsPerDay": 100, "maxExtraRoundsPerDay": 100, "maxProfitPerDay": 250000 },
   "daily": { "reward": 300, "streakBonus": 25, "maxStreakBonus": 300 },
   "music": { "coinsPerMinute": 5, "maxMinutesPerDay": 120 },
+  "guess": { "reward": 50, "hintReward": 25, "maxPaidPerDay": 20 },
   "questsPerDay": 3,
   "quests": [
     { "id": "daily", "name": "Resgate a recompensa diária", "counter": "dailyClaims", "goal": 1, "reward": 150 },

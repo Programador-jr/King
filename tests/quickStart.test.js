@@ -11,7 +11,7 @@ const interactionCreate = require("../events/guild/interactionCreate");
 const loadSlashCommands = require("../handlers/slashCommands");
 const { findWelcomeChannel } = require("../handlers/quickStart");
 
-const SHORTCUTS = ["play", "skip", "stop", "fila", "daily", "missoes", "perfil", "ranking", "loja", "votar", "help"];
+const SHORTCUTS = ["play", "skip", "stop", "fila", "adivinhe", "daily", "missoes", "perfil", "ranking", "loja", "votar", "help"];
 const { ViewChannel, SendMessages, EmbedLinks } = PermissionFlagsBits;
 
 function createClient(settings = {}) {

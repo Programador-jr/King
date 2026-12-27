@@ -86,4 +86,4 @@ function youtubeVideoId(value) {
 /** "Rádio" que o YouTube monta a partir de um vídeo: ele mesmo primeiro, depois as relacionadas. */
 const youtubeRadio = (videoId) => `https://www.youtube.com/watch?v=${videoId}&list=RD${videoId}`;
 
-module.exports = { describe, isSameSong, pickRelated, youtubeRadio, youtubeVideoId };
+module.exports = { describe, isPlayable, isSameSong, pickRelated, youtubeRadio, youtubeVideoId };
