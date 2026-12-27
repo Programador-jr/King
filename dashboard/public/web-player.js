@@ -163,7 +163,7 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
     start();
   };
 
-  const control = (action, { index, seconds, volume: level } = {}) => {
+  const control = (action, { index, to, seconds, volume: level } = {}) => {
     if (!queue.length) return undefined;
     switch (action) {
       case "toggle_pause":
@@ -182,6 +182,12 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
         history = [...history, ...queue.slice(0, index)].slice(-MAX_HISTORY);
         queue = queue.slice(index);
         return start();
+      case "move": {
+        const rest = [...queue];
+        rest.splice(to, 0, ...rest.splice(index, 1));
+        queue = rest;
+        return change();
+      }
       case "shuffle": {
         const rest = queue.slice(1);
         for (let last = rest.length - 1; last > 0; last -= 1) {
