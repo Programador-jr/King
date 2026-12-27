@@ -25,25 +25,14 @@
 .hm-tabs [aria-selected="true"] i { color: var(--k-accent); }
 .hm-talk { display: flex; flex: 1; flex-direction: column; gap: 24px; padding: 24px; animation: hm-in 320ms ease both; }
 @keyframes hm-in { from { opacity: 0; } }
-.hm-channel + .hm-line { margin-top: auto; }
-.hm-line { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; }
-.hm-line b { font-weight: 600; }
-#hm .hm-line p { color: var(--k-text); overflow-wrap: anywhere; }
-.hm-face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #0a5f7d; color: #fff; font-weight: 600; }
-.hm-reply { display: grid; gap: 8px; margin-top: 8px; padding: 24px; border-radius: 12px; background: var(--k-2); }
-.hm-reply strong { font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; }
-#hm .hm-reply p { color: var(--text-soft); }
-.hm-reply dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px !important; }
-.hm-reply dt { color: var(--k-muted); font-size: 0.88rem; font-weight: 400; }
-.hm-reply dd { font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; }
-.hm-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.hm-buttons span { display: grid; place-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; background: var(--k-2); font-size: 0.94rem; font-weight: 500; }
+.hm-talk .dc-message { margin-block: auto; }
+.hm-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.hm-foot small { color: var(--k-muted); }
 .hm-more { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; color: var(--k-accent); font-weight: 600; }
 .hm-more i { font-size: 0.75rem; }
 
 .hm-wave { display: flex; align-items: center; gap: 3px; height: 72px; margin-top: 16px; }
 .hm-wave i { flex: 1; min-width: 2px; border-radius: 4px; background: var(--k-line); }
-.hm-reply .hm-wave i { background: #3a3d44; }
 .hm-wave i.is-on { background: var(--k-accent) !important; }
 .hm-wave.is-large { height: 144px; margin: 24px 0; }
 
@@ -97,9 +86,7 @@
 }
 @media (max-width: 560px) {
   .hm-lead .k-btn { flex: 1 1 100%; }
-  .hm-line { grid-template-columns: 32px minmax(0, 1fr); gap: 8px; }
   .hm-face { width: 32px; height: 32px; font-size: 0.88rem; }
-  .hm-reply { padding: 16px; }
   #hm .hm-options.is-badges { grid-template-columns: repeat(4, 1fr); }
   .hm-rows a:not(.k-btn) { grid-template-columns: 24px minmax(0, 1fr) 16px; gap: 0 16px; }
   .hm-rows a span { grid-column: 2; }

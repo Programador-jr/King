@@ -102,8 +102,8 @@ function createEmbed(user, state, revealDealer = false, finalText = null) {
 
   return createBlackjackEmbed(user, state.color || ee.color)
     .setTitle(`${emojis.blackjack} Blackjack`)
-    .setDescription(finalText || "Controle sua mao usando os botoes abaixo.")
-    .addField(`Sua mao (${playerTotal})`, formatHand(state.playerHand), true)
+    .setDescription(finalText || "Controle sua mão usando os botões abaixo.")
+    .addField(`Sua mão (${playerTotal})`, formatHand(state.playerHand), true)
     .addField(`Banca (${dealerTotal}${revealDealer ? "" : "+"})`, formatHand(state.dealerHand, !revealDealer), true)
     .addField(`${CASH_ICON} Aposta atual`, formatAmount(state.bet), true);
 }
@@ -129,12 +129,12 @@ function settleGame(state) {
     outcome = "win";
     reason = "Blackjack natural. Pagamento 3:2.";
   } else if (playerTotal > 21) {
-    reason = "Voce estourou 21.";
+    reason = "Você estourou 21.";
   } else if (dealerTotal > 21 || playerTotal > dealerTotal) {
     payout = state.bet * 2;
     netChange = payout - state.bet;
     outcome = "win";
-    reason = dealerTotal > 21 ? "A banca estourou." : "Sua mao venceu a banca.";
+    reason = dealerTotal > 21 ? "A banca estourou." : "Sua mão venceu a banca.";
   } else if (playerTotal === dealerTotal) {
     payout = state.bet;
     netChange = 0;
@@ -159,9 +159,9 @@ async function resolveBet(message, args, settings, userData) {
           .setTitle(`${emojis.blackjack} Blackjack`)
           .setDescription(
             [
-              "Qual sera o valor da aposta?",
-              `${CASH_ICON} Aposta minima: ${formatAmount(settings.casinoMinBet)}`,
-              `${CASH_ICON} Aposta maxima: ${formatAmount(settings.casinoMaxBet)}`,
+              "Qual será o valor da aposta?",
+              `${CASH_ICON} Aposta mínima: ${formatAmount(settings.casinoMinBet)}`,
+              `${CASH_ICON} Aposta máxima: ${formatAmount(settings.casinoMaxBet)}`,
               `${WALLET_ICON} Seu saldo: ${formatAmount(userData.coins)}`
             ].join("\n")
           )
@@ -169,7 +169,7 @@ async function resolveBet(message, args, settings, userData) {
     },
     (content) => {
       const amount = parseBet(content, userData.coins);
-      if (!amount) return { ok: false, message: "Envie uma aposta valida usando numero inteiro ou `all`." };
+      if (!amount) return { ok: false, message: "Envie uma aposta válida usando número inteiro ou `all`." };
       return { ok: true, value: amount };
     }
   ).then((result) => result.ok ? { ok: true, amount: result.value } : result);
@@ -268,7 +268,7 @@ module.exports = {
               true,
               [
                 notice + result.reason,
-                `${WINNING_ICON} Premio: ${result.payout > 0 ? formatAmount(result.payout) : `**0** ${emojis.King_Coin}`}`,
+                `${WINNING_ICON} Prêmio: ${result.payout > 0 ? formatAmount(result.payout) : `**0** ${emojis.King_Coin}`}`,
                 `${WALLET_ICON} Saldo atual: ${formatAmount(newBalance)}`
               ].join("\n")
             )
