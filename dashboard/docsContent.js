@@ -88,7 +88,7 @@ const articles = [
       { title: "King Coins ouvindo música", paragraphs: ["Cada minuto ouvindo o King em um canal de voz vale 5 King Coins, até 120 minutos por dia. O pagamento sai a cada 5 minutos. Não conta quem está com o áudio do Discord desligado, a música pausada ou o canal de ausentes."], commands: ["/missoes"] },
       { title: "Ranking", paragraphs: ["O ranking mostra o banner, o emblema e o título de cada pessoa. Dá para ver o global ou o de um servidor, no Discord e no painel."], commands: ["/ranking", "/perfil"] },
       { title: "Cassino e outros jogos", paragraphs: ["Os comandos de cassino e jogos podem ter regras, valores mínimos e limites próprios. Consulte a descrição exibida pelo comando e use apenas o saldo que deseja apostar. Existe um limite diário de rodadas e de lucro, somado entre todos os servidores; veja o seu com o comando de missões."], commands: ["/jogos jogodavelha", "/jogos ppt", "/diversao 8ball"] },
-      { title: "Votos e recompensas", paragraphs: ["Você pode apoiar o King pelo link de votação no Top.gg. O comando de votação mostra o endereço atual e informa a recompensa configurada."], commands: ["/votar", "/votos"] },
+      { title: "Votos e recompensas", paragraphs: ["Você pode apoiar o King pelo link de votação no Top.gg. O comando de votação mostra o endereço atual e informa a recompensa configurada. O botão Me lembrar de votar, no comando de votação e na recompensa diária, faz o King avisar por mensagem privada quando der para votar de novo. Dá para desligar pelo próprio aviso."], commands: ["/votar", "/votos"] },
     ],
   },
   {

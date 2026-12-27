@@ -2,6 +2,7 @@ const Discord = require("discord.js");
 const ee = require("../../botconfig/embed.json");
 const emojis = require("../../botconfig/emojis.json");
 const UserCoins = require("../../databases/kingcoin");
+const { createVoteButtons } = require("../../handlers/voteReminder");
 const { announceRewards, getDailyReward, recordProgress } = require("../../handlers/economyProgress");
 
 const COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -39,7 +40,7 @@ module.exports = {
         .addField("Saldo Atual", `**${amount}** ${emojis.King_Coin}`, true)
         .setFooter(ee.footertext, ee.footericon);
 
-      await message.reply({ embeds: [embed] });
+      await message.reply({ embeds: [embed], components: await createVoteButtons(client, userId) });
       return announceProgress(message);
     }
 
@@ -58,7 +59,7 @@ module.exports = {
         .setDescription(`Você já reivindicou sua recompensa diária!\n\nTente novamente em **${hours}h ${minutes}m**`)
         .setFooter(ee.footertext, ee.footericon);
 
-      return message.reply({ embeds: [embed] });
+      return message.reply({ embeds: [embed], components: await createVoteButtons(client, userId) });
     }
 
     const previousStreak = userData.stats?.dailyStreak || 1;
@@ -94,7 +95,7 @@ module.exports = {
       embed.addField("Sequência protegida", `Você usou **${usedShields}** ${usedShields === 1 ? "proteção" : "proteções"}. Restam **${updated.streakShields || 0}**.`, false);
     }
 
-    await message.reply({ embeds: [embed] });
+    await message.reply({ embeds: [embed], components: await createVoteButtons(client, userId) });
     return announceProgress(message);
   }
 };

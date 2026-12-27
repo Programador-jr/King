@@ -13,6 +13,7 @@ const TOPGG_SECRET = "whs_test-only";
 const guildSettings = { prefix: "!" };
 const auditEntries = [];
 const rewardedVotes = [];
+const scheduledReminders = [];
 let server;
 let baseUrl;
 
@@ -42,6 +43,7 @@ function stubModules() {
   const voteReward = require("../databases/voteReward");
   voteReward.findOne = async () => null;
   voteReward.create = async (vote) => { rewardedVotes.push(vote); return vote; };
+  require("../databases/voteReminder").updateOne = async ({ userId }) => { scheduledReminders.push(userId); };
   require("../databases/kingcoin").updateOne = async () => {};
 }
 
@@ -204,6 +206,7 @@ test("o webhook do Top.gg recompensa votos assinados e nao derruba o processo de
 
   // O SDK usado antes lancava um erro nao capturado 5 segundos depois de cada chamada.
   await new Promise((resolve) => setTimeout(resolve, 5500));
+  assert.deepEqual(scheduledReminders, [GUILD_ID]);
   assert.equal((await fetch(`${baseUrl}/privacidade`)).status, 200);
 });
 

@@ -2,8 +2,8 @@ const Discord = require("discord.js");
 const ee = require("../../botconfig/embed.json");
 const emojis = require("../../botconfig/emojis.json");
 
-const TOPGG_BOT_ID = process.env.TOPGG_BOT_ID || "816415065405915146";
-const TOPGG_VOTE_URL = `https://top.gg/bot/${TOPGG_BOT_ID}/vote`;
+const { createVoteButtons } = require("../../handlers/voteReminder");
+const { BASE_REWARD } = require("../../handlers/voteReward");
 
 module.exports = {
   name: "votar",
@@ -15,10 +15,9 @@ module.exports = {
       .setColor(ee.color)
       .setAuthor(`${message.author.tag}`, message.author.displayAvatarURL({ dynamic: true, size: 2048 }))
       .setTitle(`Vote no King Bot!`)
-      .setDescription(`Ajude o bot a crescer votando no Top.gg!\n\nCada voto te dá **500** ${emojis.King_Coin} de recompensa!`)
-      .addField("Link para votar", `[Clique aqui para votar](${TOPGG_VOTE_URL})`, false)
+      .setDescription(`Ajude o bot a crescer votando no Top.gg!\n\nCada voto te dá **${BASE_REWARD}** ${emojis.King_Coin} de recompensa, e dá para votar a cada 12 horas.`)
       .setFooter(ee.footertext, ee.footericon);
 
-    message.reply({ embeds: [embed] });
+    return message.reply({ embeds: [embed], components: await createVoteButtons(client, message.author.id, { manage: true }) });
   }
 };
