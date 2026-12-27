@@ -14,7 +14,13 @@ module.exports = ({ client, websiteInfo, checkAuth, checkApiAuth, resolveCallbac
   const router = express.Router();
   const themeList = Object.entries(themes).map(([id, { label }]) => ({ id, label }));
 
+  /** Com música tocando, a página já abre nela. */
+  const isPlaying = (userId) => {
+    const voice = player.describeVoice(userId);
+    return Boolean(voice && client.distube.getQueue(voice.guildId)?.songs?.length);
+  };
   router.get("/player", checkAuth, (req, res) => res.render("king-player", {
+    startView: isPlaying(req.user.id) && !req.query.q ? "now" : "home",
     req, user: req.user, bot: getBotData(client), websiteInfo, callback: resolveCallbackForRequest(req), themes: themeList,
   }));
 

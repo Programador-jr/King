@@ -70,7 +70,7 @@
     playing.source.stop();
     playing = null;
     renderPlay();
-    renderRing();
+    renderSteps();
   };
   const getClip = async (game, index) => {
     const key = `${game.kind}:${game.id || game.day}:${game.number}:${index}`;
@@ -120,54 +120,31 @@
     return undefined;
   };
 
-  // Anel: um arco por trecho, maior quanto mais longo ele é
-  const RADIUS = 90;
-  const GAP = 8;
-  const weights = CLIPS.map(Math.sqrt);
-  const unit = (360 - GAP * CLIPS.length) / weights.reduce((sum, value) => sum + value, 0);
-  let angle = GAP / 2;
-  const arcs = weights.map((weight) => {
-    const arc = { from: angle, to: angle + weight * unit };
-    angle = arc.to + GAP;
-    return arc;
+  // Onda: os 16 segundos do maior trecho. A parte liberada é mais clara, e a tocada fica azul.
+  const BARS = 64;
+  const bars = Array.from({ length: BARS }, (_, index) => {
+    const bar = element("i");
+    bar.style.height = `${Math.round(18 + Math.abs(Math.sin(index * 0.31 + 3) * Math.cos(index * 0.083 + 6)) * 62 + Math.abs(Math.sin(index * 2.3 + 3)) * 20)}%`;
+    return bar;
   });
-  const point = (degrees, radius = RADIUS) => {
-    const radians = ((degrees - 90) * Math.PI) / 180;
-    return [100 + radius * Math.cos(radians), 100 + radius * Math.sin(radians)].map((value) => value.toFixed(2)).join(" ");
-  };
-  const arcPath = (from, to) => `M ${point(from)} A ${RADIUS} ${RADIUS} 0 ${to - from > 180 ? 1 : 0} 1 ${point(to)}`;
-  const svg = (tag, attributes) => {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-    return node;
-  };
-  const ring = byId("qz-ring");
-  const segments = arcs.map(({ from, to }, index) => {
-    const path = svg("path", { d: arcPath(from, to) });
-    const [x, y] = point((from + to) / 2, 76).split(" ");
-    const label = svg("text", { x, y });
-    label.textContent = `${CLIPS[index]}s`;
-    ring.append(path, label);
-    return { path, label };
-  });
-  const progress = svg("path", { class: "qz-progress", visibility: "hidden" });
-  ring.append(progress);
+  byId("qz-wave").append(...bars);
+  const steps = [...byId("qz-steps").children];
+  const countBars = (seconds) => Math.round((seconds / CLIPS[CLIPS.length - 1]) * BARS);
   const renderProgress = (ratio) => {
-    if (!playing) return progress.setAttribute("visibility", "hidden");
-    const { from, to } = arcs[playing.index];
-    progress.setAttribute("d", arcPath(from, from + (to - from) * Math.min(1, Math.max(0.01, ratio))));
-    return progress.setAttribute("visibility", "visible");
+    const played = playing ? countBars(playing.seconds * Math.min(1, ratio)) : 0;
+    bars.forEach((bar, index) => bar.classList.toggle("is-on", index < played));
   };
-  const renderRing = () => {
+  const renderSteps = () => {
     const { round } = games[tab] || { round: { status: "playing", tries: [] } };
-    segments.forEach(({ path, label }, index) => {
+    steps.forEach((step, index) => {
       const tried = round.tries[index];
       let state = "";
       if (tried !== undefined) state = tried ? "is-missed" : "is-skipped";
       else if (index === round.tries.length) state = round.status === "won" ? "is-won" : "is-current";
-      path.setAttribute("class", state);
-      label.setAttribute("class", state);
+      step.className = state;
     });
+    const open = countBars(CLIPS[Math.min(round.tries.length, CLIPS.length - 1)]);
+    bars.forEach((bar, index) => bar.classList.toggle("is-open", index < open));
     renderProgress(0);
   };
   const renderPlay = () => {
@@ -176,7 +153,6 @@
     button.replaceChildren(icon(name));
     button.setAttribute("aria-label", label);
     button.disabled = loadingClip;
-    byId("qz-dial").classList.toggle("is-playing", Boolean(playing));
   };
 
   // Partida
@@ -188,7 +164,7 @@
     return node;
   };
   const link = (name, label, href, external) => {
-    const node = element("a", "qz-quiet");
+    const node = element("a", "k-btn");
     node.href = href;
     if (external) Object.assign(node, { target: "_blank", rel: "noopener noreferrer" });
     node.append(icon(name), label);
@@ -246,9 +222,9 @@
     if (game.kind === "practice") {
       if (game.finished) {
         byId("qz-earned").textContent = `Fim do treino: ${game.hits} de ${game.total} acertos, ${plural(game.score, "ponto", "pontos")} e ${plural(game.coins, "King Coin", "King Coins")}.`;
-        actions.push(button("qz-primary", "fa-redo", "Treinar de novo", () => { games.practice = null; render(); }));
-      } else actions.push(button("qz-primary", "fa-forward", "Próxima música", nextSong));
-    } else actions.push(button("qz-primary", "fa-share-alt", "Compartilhar", () => share(game)));
+        actions.push(button("k-btn is-main", "fa-redo", "Treinar de novo", () => { games.practice = null; render(); }));
+      } else actions.push(button("k-btn is-main", "fa-forward", "Próxima música", nextSong));
+    } else actions.push(button("k-btn is-main", "fa-share-alt", "Compartilhar", () => share(game)));
     actions.push(link("fa-headphones", "Tocar no King", `/player?${new URLSearchParams({ q: `${title} ${artist}` })}`));
     if (page) actions.push(link("fa-external-link-alt", "Ver no Deezer", page, true));
     byId("qz-actions").replaceChildren(...actions);
@@ -286,9 +262,10 @@
     byId("qz-game").setAttribute("aria-labelledby", `qz-tab-${tab}`);
     byId("qz-title").textContent = tab === "daily" ? `Música do dia ${game.number}` : `Música ${game.number} de ${game.total}`;
     byId("qz-score").textContent = tab === "practice" ? plural(game.score, "ponto", "pontos") : "";
-    byId("qz-dial").classList.toggle("is-over", over);
+    byId("qz-wave").hidden = over;
+    byId("qz-actions").hidden = !over;
     byId("qz-cover").hidden = !over;
-    byId("qz-worth").textContent = over ? "" : `${CLIPS[index]} s de música. Vale ${POINTS[index]} pontos.`;
+    byId("qz-worth").textContent = over ? "" : `${plural(CLIPS[index], "segundo", "segundos")} de música. Vale ${POINTS[index]} pontos.`;
     byId("qz-worth").hidden = over;
     byId("qz-answering").hidden = over;
     byId("qz-result").hidden = !over;
@@ -298,15 +275,14 @@
     byId("qz-skip").textContent = next ? `Pular e ouvir ${next} s` : "Desistir e ver a resposta";
     renderOptions(game);
     renderTries(game);
-    renderRing();
+    renderSteps();
     renderPlay();
     if (over) renderResult(game);
     renderCountdown();
   };
   const renderStats = (stats) => {
     if (!stats) return;
-    byId("qz-streak").textContent = stats.streak;
-    byId("qz-streak-label").textContent = stats.streak === 1 ? "dia seguido" : "dias seguidos";
+    byId("qz-streak").textContent = plural(stats.streak, "dia", "dias");
     byId("qz-stat-points").textContent = stats.points.toLocaleString("pt-BR");
     byId("qz-stat-wins").textContent = `${stats.wins} de ${stats.games}`;
     byId("qz-stat-best").textContent = plural(stats.bestStreak, "dia", "dias");

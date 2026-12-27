@@ -216,21 +216,42 @@ const fold = (value) =>
     .toLowerCase()
     .trim();
 
+/** Diferença aceita entre a gravação da letra e a que está tocando para os tempos baterem. */
+const SYNC_TOLERANCE_SECONDS = 3;
+
+/** Lê o formato LRC. Uma linha pode ter vários tempos, quando ela se repete na música. */
+const parseSyncedLyrics = (text) =>
+  String(text || "")
+    .split(/\r?\n/)
+    .flatMap((row) => {
+      const line = row.replace(/\[[^\]]*\]/g, "").trim();
+      return [...row.matchAll(/\[(\d{1,3}):(\d{2}(?:\.\d{1,3})?)\]/g)].map(([, minutes, seconds]) => ({
+        time: Number(minutes) * 60 + Number(seconds),
+        text: line,
+      }));
+    })
+    .sort((a, b) => a.time - b.time);
+
 const buildLrclibResult = (data, fallback = {}) => {
   let lyrics = String(data?.plainLyrics || "").trim();
   if (!lyrics) lyrics = stripLrcTimestamps(data?.syncedLyrics);
   if (!lyrics) return null;
+  const fits = fallback.duration && Math.abs(Number(data?.duration) - fallback.duration) <= SYNC_TOLERANCE_SECONDS;
+  const lines = fits ? parseSyncedLyrics(data?.syncedLyrics) : [];
   return {
+    lines,
     source: "LRCLIB",
     lyrics,
     title: data?.trackName || fallback.title || "",
     artist: data?.artistName || fallback.artist || "",
-    synced: false,
+    synced: lines.length > 0,
   };
 };
 
-const fetchFromLrclib = async (artist, title) => {
+const fetchFromLrclib = async (artist, title, duration) => {
   if (!title) return null;
+  const wanted = { artist, title, duration };
+  let exactResult = null;
 
   if (artist) {
     const exact = await axios
@@ -246,8 +267,9 @@ const fetchFromLrclib = async (artist, title) => {
       .catch(() => null);
 
     if (exact?.status === 200) {
-      const exactResult = buildLrclibResult(exact.data, { artist, title });
-      if (exactResult) return exactResult;
+      exactResult = buildLrclibResult(exact.data, wanted);
+      // Outra gravação da mesma música pode ter os tempos certos.
+      if (exactResult && (exactResult.synced || !duration)) return exactResult;
     }
   }
 
@@ -262,14 +284,14 @@ const fetchFromLrclib = async (artist, title) => {
     })
     .catch(() => null);
 
-  if (search?.status !== 200 || !Array.isArray(search.data) || !search.data.length) return null;
+  if (search?.status !== 200 || !Array.isArray(search.data) || !search.data.length) return exactResult;
 
   const wantedTitle = fold(title);
   const wantedArtist = fold(artist);
 
   const scored = search.data
     .map((entry) => {
-      const built = buildLrclibResult(entry, { artist, title });
+      const built = buildLrclibResult(entry, wanted);
       if (!built) return null;
       const entryTitle = fold(built.title);
       const entryArtist = fold(built.artist);
@@ -282,12 +304,16 @@ const fetchFromLrclib = async (artist, title) => {
         if (entryArtist === wantedArtist) score += 4;
         else if (entryArtist.includes(wantedArtist) || wantedArtist.includes(entryArtist)) score += 2;
       }
-      return { built, score };
+      const matches = score >= (wantedArtist ? 5 : 3);
+      if (matches && built.synced) score += 6;
+      return { built, score, matches };
     })
     .filter(Boolean)
     .sort((a, b) => b.score - a.score);
 
-  return scored[0]?.built || null;
+  const [best] = scored;
+  if (exactResult && !(best?.matches && best.built.synced)) return exactResult;
+  return best?.built || null;
 };
 
 const fetchFromLyricsOvh = async (artist, title) => {
@@ -316,12 +342,14 @@ const fetchFromLyricsOvh = async (artist, title) => {
 
 const getLyricsWithFallback = async (input = {}, options = {}) => {
   const normalized = normalizeInput(input);
-  const key = `${normalized.artist.toLowerCase()}::${normalized.title.toLowerCase()}`;
-  const cached = key !== "::" ? cachedGet(key) : null;
+  const duration = Math.round(Number(input.duration)) || 0;
+  const isEmpty = !normalized.artist && !normalized.title;
+  const key = `${normalized.artist.toLowerCase()}::${normalized.title.toLowerCase()}::${duration}`;
+  const cached = !isEmpty ? cachedGet(key) : null;
   if (cached) return { ...cached };
 
   const providers = [
-    () => fetchFromLrclib(normalized.artist, normalized.title),
+    () => fetchFromLrclib(normalized.artist, normalized.title, duration),
     () => fetchFromLyricsOvh(normalized.artist, normalized.title),
     () => fetchFromVagalumeFallback(normalized.artist, normalized.title, options.vagalumeApiKey),
   ];
@@ -331,7 +359,7 @@ const getLyricsWithFallback = async (input = {}, options = {}) => {
     try {
       const result = await provider();
       if (result?.lyrics) {
-        if (key !== "::") cachedSet(key, result);
+        if (!isEmpty) cachedSet(key, result);
         return result;
       }
     } catch (error) {
@@ -350,6 +378,7 @@ const getLyricsWithFallback = async (input = {}, options = {}) => {
 };
 
 module.exports = {
+  parseSyncedLyrics,
   parseArtistTitle,
   getSongSearchData,
   getLyricsWithFallback,

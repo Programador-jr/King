@@ -36,7 +36,7 @@ html { overflow-x: clip; }
 .k-btn, body .btn-modern, body .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: var(--k-2); color: var(--k-text); font-size: 1rem; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-align: center; text-transform: none; }
 .k-btn:hover, body .btn-modern:hover, body .btn:hover { background: var(--k-line); color: var(--k-text); }
 .k-btn.is-main, body :is(.btn-modern-primary, .btn-primary, .btn-success) { background: var(--k-accent) !important; color: var(--k-on-accent); }
-.k-btn.is-main:hover, body :is(.btn-modern-primary, .btn-primary, .btn-success):hover { background: #4dd2ff !important; color: var(--k-on-accent); }
+.k-btn.is-main:hover, body :is(.btn-modern-primary, .btn-primary, .btn-success):hover { background: color-mix(in srgb, var(--k-accent) 75%, #fff) !important; color: var(--k-on-accent); }
 .k-btn.is-danger, body .btn-danger { background: var(--danger) !important; color: #1f0007; }
 .k-btn.is-danger:hover, body .btn-danger:hover { background: #ff7890 !important; color: #1f0007; }
 body .btn-sm { min-height: 40px; padding: 0 16px; font-size: 0.94rem; }
@@ -44,6 +44,13 @@ body .btn-close { min-height: 0; }
 
 body.modern-settings .section-description, body .settings-page .section-header p.section-description { max-width: none; margin-inline: 0; text-align: left; }
 body.commands-page { background: var(--k-bg); }
+
+/* ---------- Abas ---------- */
+.k-tabs { display: flex; gap: 4px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.k-tabs button, .k-tabs a { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: none; color: var(--k-muted); font-size: 1rem; font-weight: 500; }
+.k-tabs :is(button, a):hover { color: var(--k-text); }
+.k-tabs :is([aria-current], [aria-selected="true"]) { background: var(--k-2); color: var(--k-text); }
+.k-tabs :is([aria-current], [aria-selected="true"]) i { color: var(--k-accent); }
 
 /* ---------- Menu lateral ---------- */
 .k-rail { position: fixed; inset: 0 auto 0 0; z-index: 1000; display: none; flex-direction: column; align-items: center; gap: 8px; width: var(--k-rail); padding: 24px 0; overflow-y: auto; border-right: 1px solid var(--k-line); background: var(--k-bg); scrollbar-width: none; }
@@ -69,6 +76,8 @@ body.commands-page { background: var(--k-bg); }
 }
 @media (max-width: 1023px) {
   :root { --k-nav: calc(64px + env(safe-area-inset-bottom, 0px)); --k-rail: 0px; }
+  .k-tabs i { display: none; }
+  .k-tabs button, .k-tabs a { padding: 0 12px; }
   body { --bottom-nav-height: var(--k-nav); padding-bottom: var(--k-nav); }
 }
 

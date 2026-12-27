@@ -1189,7 +1189,7 @@ body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_):focus-visi
 /* O botão principal e o de perigo mantêm a cor, só mais clara. */
 body :is(.k-btn.is-main, .k-btn.is-danger, .btn-primary, .btn-modern-primary, .btn-danger, #_):focus-visible {
   color: var(--k-on-accent) !important;
-  background-color: #8ce3ff !important;
+  background-color: color-mix(in srgb, var(--k-accent) 55%, #fff) !important;
 }
 body :is(.k-btn.is-danger, .btn-danger, #_):focus-visible {
   background-color: #ff9dae !important;
