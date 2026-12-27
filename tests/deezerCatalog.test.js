@@ -59,3 +59,10 @@ test("a busca pelo nome do artista começa pelas músicas dele, sem repetir", as
   });
   assert.deepEqual((await catalog.search("ze neto")).tracks.map(({ id }) => id), ["deezer:8", "deezer:9", "deezer:1"]);
 });
+
+test("as sugestões misturam artistas e músicas e ficam guardadas", async () => {
+  const { catalog, paths } = setup((path) => ({ data: path.startsWith("/search/artist") ? [{ id: 5, name: "Numbers" }] : [raw(1)] }));
+  assert.deepEqual((await catalog.suggest("Numb")).map(({ kind, title }) => [kind, title]), [["artist", "Numbers"], ["track", "Música 1 (Ao Vivo)"]]);
+  await catalog.suggest("numb");
+  assert.equal(paths.length, 2);
+});

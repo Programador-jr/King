@@ -114,7 +114,7 @@ test("com DJ configurado, quem não é DJ só coloca na fila", async () => {
   await player.search("numb");
   await assert.rejects(player.play("5", { id: "aaaaaaaaaaa", now: true }), /Só DJs/);
   assert.match(await player.play("5", { id: "aaaaaaaaaaa" }), /^Na fila: /);
-  assert.deepEqual(played, [{ ids: ["aaaaaaaaaaa"], skip: false, text: undefined }]);
+  assert.deepEqual(played, [{ ids: ["aaaaaaaaaaa"], skip: false, text: "v" }]);
   const free = setup({ queue: playing });
   await free.player.search("numb");
   await free.player.play("5", { id: "aaaaaaaaaaa", now: true });
@@ -141,4 +141,12 @@ test("playlists: toca, salva e remove só da própria pessoa", async () => {
   await assert.rejects(player.editPlaylist("5", { action: "remove", name: "Minha", entry: "t1" }), /já saiu/);
   await assert.rejects(player.editPlaylist("5", { action: "apagar tudo" }), /Ação inválida/);
   assert.deepEqual((await player.listPlaylists("5")).map(({ scope }) => scope), ["usuario", "servidor"]);
+});
+
+test("o player do navegador recebe os vídeos da gravação certa e as relacionadas", async () => {
+  const { player } = setup({ results: [track("certa000000", "Boate Azul (Ao Vivo)", { author: "Bruno e Marrone", duration: 346000 }), track("outra000000", "Boate Azul", { author: "Bruno e Marrone", duration: 300000 }), track("errada00000", "Outra")] });
+  assert.deepEqual(await player.getVideos("deezer:1"), ["certa000000", "outra000000"]);
+  assert.deepEqual((await player.getRelated("certa000000")).map(({ id }) => id), ["errada00000"]);
+  assert.deepEqual(await player.getVideos("errada00000"), ["errada00000"]);
+  assert.deepEqual(await player.getRelated("x"), []);
 });

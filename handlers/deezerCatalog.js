@@ -140,6 +140,14 @@ function createDeezerCatalog({ fetch = globalThis.fetch, now = Date.now, wait = 
     return result;
   };
 
+  /** Poucos resultados, para aparecer enquanto a pessoa digita. */
+  const suggest = (query) => cached(`sugestao:${toKey(query)}`, SEARCH_CACHE_MS, async () => {
+    const read = (path, limit) => request(`${path}?${new URLSearchParams({ q: query, limit })}`);
+    const [artists, tracks] = await Promise.all([read("/search/artist", "2"), read("/search", "5")]);
+    const songs = keep((tracks.data || []).map((track) => presentTrack(track)));
+    return [...(artists.data || []).map(presentArtist), ...songs.map((track) => ({ kind: "track", ...track }))];
+  });
+
   /** Faixa pelo código "deezer:123". */
   const getTrack = async (key) => {
     if (known.has(key)) return known.get(key);
@@ -150,7 +158,7 @@ function createDeezerCatalog({ fetch = globalThis.fetch, now = Date.now, wait = 
   /** O endereço da prévia vence em minutos, então é pedido de novo a cada vez. */
   const getPreviewUrl = async (key) => (await request(`/track/${key.slice("deezer:".length)}`)).preview || null;
 
-  return { getCollection, getHome, getPreviewUrl, getTrack, search };
+  return { getCollection, getHome, getPreviewUrl, getTrack, search, suggest };
 }
 
 module.exports = { createDeezerCatalog };

@@ -25,7 +25,7 @@
 @media (min-width: 1024px) {
   #kp:not([data-screen="now"], [data-screen="lyrics"]), #kp.is-empty[data-screen="now"] { display: grid; grid-template-columns: var(--kp-side) minmax(0, 1fr); align-items: start; }
   #kp:not([data-screen="now"], [data-screen="lyrics"]) .kp-side, #kp.is-empty[data-screen="now"] .kp-side { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding-bottom: var(--kp-bar); border-right: 1px solid var(--k-line); }
-  #kp:not([data-screen="now"], [data-screen="lyrics"]) .k-tabs:not(.kp-sources), #kp.is-empty[data-screen="now"] .kp-side .k-tabs { flex: none; flex-direction: column; padding: 24px 8px 16px; border-bottom: 1px solid var(--k-line); }
+  #kp:not([data-screen="now"], [data-screen="lyrics"]) .kp-side .k-tabs, #kp.is-empty[data-screen="now"] .kp-side .k-tabs { flex: none; flex-direction: column; padding: 24px 8px 16px; border-bottom: 1px solid var(--k-line); }
   #kp:not([data-screen="now"], [data-screen="lyrics"]) .kp-side .k-tabs button, #kp.is-empty[data-screen="now"] .kp-side .k-tabs button { justify-content: flex-start; gap: 16px; }
   #kp .kp-side .k-tabs i { width: 20px; text-align: center; }
   #kp .kp-side .k-tabs [data-view="playlists"] { display: none; }
@@ -46,6 +46,26 @@ body #kp-sheet-name { background: var(--k-2) !important; }
 body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-accent) !important; }
 
 #kp .kp-sources { margin: 16px 0 0; padding: 0; }
+
+.kp-field { position: relative; min-width: 0; }
+#kp .kp-field ul { position: absolute; top: calc(100% + 8px); z-index: 20; width: 100%; max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-1); list-style: none; animation: k-view 200ms ease both; }
+.kp-field li { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 16px; cursor: pointer; }
+.kp-field li:is([aria-selected="true"], :hover) { background: var(--k-2); }
+.kp-field li img { flex: none; width: 48px; height: 48px; border-radius: 8px; background: var(--k-2); object-fit: cover; }
+.kp-field li.is-artist img { border-radius: 50%; }
+
+/* ---------- Movimento ---------- */
+#kp .kp-view:not([hidden]) { animation: k-view 320ms ease both; }
+/* A capa crescendo já leva de uma tela à outra. */
+::view-transition-old(kp-cover), ::view-transition-new(kp-cover) { height: 100%; object-fit: cover; overflow: clip; }
+.kp-wave i { transition: background-color 320ms ease; }
+/* O lugar das prateleiras fica guardado enquanto elas carregam. */
+#kp-home[aria-busy] { min-height: 100dvh; align-content: start; }
+/* No computador, o número da faixa vira o ícone de tocar. */
+@media (hover: hover) {
+  .kp-track-main:hover:not(:disabled) .kp-number { font-size: 0; }
+  .kp-track-main:hover:not(:disabled) .kp-number::before { content: "\f04b"; color: var(--k-text); font: 900 0.88rem "Font Awesome 5 Free"; }
+}
 
 /* ---------- Catálogo: células que dividem a mesma linha ---------- */
 #kp-home, #kp-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
@@ -132,7 +152,7 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 .kp-tools [aria-pressed="true"] i { color: var(--k-accent); }
 .kp-tools [aria-pressed="false"] { color: var(--k-muted); }
 .kp-volume { display: flex; flex: 1 1 160px; align-items: center; gap: 16px; min-height: 48px; margin: 0 0 0 8px; color: var(--k-muted); }
-.kp-range { --fill: 0%; flex: 1; width: 100%; min-width: 0; height: 24px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.kp-range { --fill: 0%; flex: 1; width: 100%; min-width: 0; height: 44px; margin: -10px 0; appearance: none; background: none; cursor: pointer; }
 .kp-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--k-accent) var(--fill), var(--k-line) var(--fill)); }
 .kp-range::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--k-accent) var(--fill), var(--k-line) var(--fill)); }
 .kp-range::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; appearance: none; background: var(--k-text); }
@@ -150,6 +170,36 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp[data-screen="now"]:not(.is-empty) .kp-side { grid-area: 1 / 2; }
 }
 
+/* ---------- Tocando no navegador ---------- */
+/* O vídeo oficial do YouTube nunca some enquanto toca: no lugar da capa em Tocando, e junto da barra nas outras telas.
+   Ele muda só de posição, porque trocar de lugar na página recomeçaria a música. */
+#kp .kp-output { margin: 16px 0 0; padding: 0; }
+#kp .kp-now-song .kp-output { margin: 0; }
+.kp-video { display: none; }
+#kp.is-web:not(.is-empty) .kp-video { position: fixed; bottom: calc(var(--k-nav) + var(--kp-bar) + 16px); left: calc(var(--k-rail) + 16px); z-index: 850; display: grid; place-items: center; width: calc(var(--kp-side) - 32px); height: 200px; overflow: hidden; border-radius: 12px; background: #000; }
+.kp-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+#kp.is-web:not(.is-empty) .kp-art img { visibility: hidden; }
+#kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { bottom: auto; border-radius: 0; background: var(--k-1); }
+#kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { height: auto; aspect-ratio: 16 / 9; }
+@media (min-width: 1024px) {
+  #kp.is-web:not(.is-empty) .kp-library { margin-bottom: 232px; }
+  #kp.is-web:not(.is-empty)[data-screen="lyrics"] .kp-main { padding-left: calc(var(--kp-side) + 24px); }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; }
+}
+@media (max-width: 1023px) {
+  #kp { position: relative; }
+  #kp.is-web:not(.is-empty):not([data-screen="now"]) { --kp-bar: 216px; }
+  #kp.is-web:not(.is-empty) .kp-video { bottom: calc(var(--k-nav) + 8px); left: 16px; z-index: 910; width: 200px; }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { position: absolute; top: 64px; left: 0; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  #kp.is-web:not(.is-empty) .kp-art { aspect-ratio: 16 / 9; }
+  #kp.is-web .kp-bar { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; padding: 0 16px 0 232px; }
+  #kp.is-web .kp-bar-song img { display: none; }
+  #kp.is-web .kp-bar-song b { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  #kp.is-web .kp-bar-controls { justify-content: flex-start; }
+  #kp.is-web[data-screen="lyrics"] .kp-bar { grid-template-columns: minmax(0, 1fr); }
+  #kp.is-web .kp-close-lyrics { justify-self: start; }
+}
+
 /* ---------- Letra ---------- */
 .kp-lyrics { display: grid; justify-items: start; gap: 16px; }
 #kp .kp-lyrics :is(p, button) { min-height: 1em; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--k-text); font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-align: left; overflow-wrap: anywhere; }
@@ -164,7 +214,8 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 .kp-bar { position: fixed; inset: auto 0 var(--k-nav) var(--k-rail); z-index: 900; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 24px; height: var(--kp-bar); padding: 0 24px; border-top: 1px solid var(--k-line); background: var(--k-bg); }
 .kp-bar-center { display: grid; gap: 4px; }
 .kp-bar-controls { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.kp-bar-controls .kp-icon { width: 40px; height: 40px; font-size: 1rem; }
+.kp-bar-controls .kp-icon { position: relative; width: 40px; height: 40px; font-size: 1rem; }
+.kp-bar-controls .kp-icon::after { content: ""; position: absolute; inset: -4px; }
 #kp .kp-bar-play { border-radius: 50%; background: var(--k-text); color: var(--k-bg); }
 #kp .kp-bar-play:hover:not(:disabled) { background: var(--k-accent); color: var(--k-on-accent); }
 .kp-bar-seek { display: flex; align-items: center; gap: 8px; color: var(--k-muted); font-size: 0.81rem; font-variant-numeric: tabular-nums; }

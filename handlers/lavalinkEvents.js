@@ -44,7 +44,7 @@ const {
 const {
   check_if_dj
 } = require("./functions");
-const { clearVotes, requestSkip } = require("./skipVote");
+const { announceVote, clearVotes, requestSkip } = require("./skipVote");
 const { isStay247 } = require("./stay247");
 const { cancelIfStaying, cancelLeave, startLeave } = require("./leaveCountdown");
 const { getSongSearchData, getLyricsWithFallback } = require("./lyricsService");
@@ -210,11 +210,7 @@ module.exports = (client) => {
             }
             if (skipVote.status === "voted" || skipVote.status === "repeated") {
               if (skipVote.status === "voted") {
-                await sendToChannel(i.channel, { embeds: [new MessageEmbed()
-                  .setColor(ee.color)
-                  .setTitle(`**Votação para pular: ${skipVote.votes}/${skipVote.needed}**`)
-                  .setDescription("Quem estiver ouvindo pode votar no botão de pular ou com o comando skip.")
-                  .setFooter(`Voto de: ${i.member.user.tag}`, i.member.user.displayAvatarURL({ dynamic: true }))] }, 20000);
+                await announceVote({ channel: i.channel, member: i.member, ...skipVote });
               }
               return replyAndDelete(i, { content: `**${skipVote.status === "repeated" ? "Você já votou" : "Voto registrado"}: ${skipVote.votes}/${skipVote.needed}**`, flags: 64 });
             }

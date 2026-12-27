@@ -1,4 +1,5 @@
 /** Controles de reproducao. */
+const { rememberPanelChannel } = require("../panelChannel");
 const { toLavalinkData } = require("../playlistStore");
 
 module.exports = (Base) => class LavalinkPlayback extends Base {
@@ -21,6 +22,7 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
         }
 
         const textChannelId = this.getTextChannelId(options);
+        if (textChannelId && !options.isAutomaticChannel) rememberPanelChannel(this.client, this.client?.channels?.cache?.get(textChannelId));
         let player = this.getPlayer(guildId);
         const defaults = this.getGuildPlaybackDefaults(guildId);
         const defaultVolume = this.getSanitizedVolume(defaults.defaultvolume);
