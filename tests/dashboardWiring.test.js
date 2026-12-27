@@ -223,6 +223,19 @@ test("o King Player exige login, e a API responde em JSON", async () => {
   assert.equal(withoutToken.status, 403);
 });
 
+test("o quiz abre para visitantes sem criar sessao, e treino e ranking exigem login", async () => {
+  const page = await fetch(`${baseUrl}/quiz`);
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get("set-cookie"), null);
+  assert.match(await page.text(), /id="qz-data"/);
+  assert.equal((await fetch(`${baseUrl}/api/quiz/ranking`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/quiz/practice/clip?attempt=0`)).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/quiz/daily/clip?attempt=9`)).status, 400);
+  const { cookie } = await login();
+  const withoutToken = await fetch(`${baseUrl}/api/quiz/practice`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: "{}" });
+  assert.equal(withoutToken.status, 403);
+});
+
 test("alteracoes em excesso recebem 429", async () => {
   const responses = [];
   for (let index = 0; index < 61; index += 1) responses.push((await post("/dev/action", {})).status);

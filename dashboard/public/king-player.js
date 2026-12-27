@@ -446,7 +446,8 @@
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !sheet.open) closeNow(); });
   byId("kp-now-save").addEventListener("click", () => song() && openSaveSheet({ id: song().key, title: song().name }));
 
-  byId("kp-search").addEventListener("submit", (event) => {
+  const searchForm = byId("kp-search");
+  searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const query = byId("kp-query").value.trim();
     if (!query) return;
@@ -477,7 +478,13 @@
   });
   setInterval(() => { if (!document.hidden) checkVoice(); }, VOICE_CHECK_MS);
   setInterval(renderClock, 500);
-  showView("home");
+  // O quiz abre o player com a música já buscada.
+  const asked = new URLSearchParams(window.location.search).get("q")?.trim();
+  showView(asked ? "search" : "home");
+  if (asked) {
+    byId("kp-query").value = asked.slice(0, 200);
+    searchForm.requestSubmit();
+  }
   renderRecent();
   checkVoice();
 })();

@@ -132,13 +132,22 @@ async function recordMusicMinutes(userId, minutes) {
   }
 }
 
-/** Paga um acerto do Adivinhe a música. Devolve quanto foi pago: 0 depois do limite de acertos do dia. */
+/** Soma moedas ganhas. Devolve quanto foi pago: 0 quando o banco falha, porque a partida já terminou. */
+async function payCoins(userId, amount) {
+  try {
+    await retryOnDuplicate(() => UserCoins.updateOne({ userId }, { $inc: { coins: amount, totalEarned: amount } }, { upsert: true }));
+    return amount;
+  } catch (error) {
+    console.error("[Economia] Falha ao pagar moedas:", error?.message || error);
+    return 0;
+  }
+}
+
+/** Paga um acerto do Adivinhe a música ou do treino do quiz. Devolve quanto foi pago: 0 depois do limite de acertos do dia. */
 async function payGuess(userId, amount, maxPaidPerDay) {
   try {
     const today = await addToday(userId, dayKey(), { guesses: 1 });
-    if (today.guesses > maxPaidPerDay) return 0;
-    await retryOnDuplicate(() => UserCoins.updateOne({ userId }, { $inc: { coins: amount, totalEarned: amount } }, { upsert: true }));
-    return amount;
+    return today.guesses > maxPaidPerDay ? 0 : await payCoins(userId, amount);
   } catch (error) {
     console.error("[Economia] Falha ao pagar o acerto:", error?.message || error);
     return 0;
@@ -184,6 +193,7 @@ module.exports = {
   getDailyReward,
   getCasinoLimitReached,
   getToday,
+  payCoins,
   payGuess,
   questsOfDay,
   recordCasinoRound,

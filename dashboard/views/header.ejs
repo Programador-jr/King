@@ -15,6 +15,7 @@
       { href: "/dashboard", icon: "fa-server", label: "Servidores" },
       { href: "/queuedashboard", icon: "fa-stream", label: "Filas" },
       { href: "/perfil/loja", icon: "fa-store", label: "Loja" },
+      { href: "/quiz", icon: "fa-headphones", label: "Quiz" },
       { href: "/perfil/ranking", icon: "fa-trophy", label: "Ranking" },
       { href: "/perfil/presentear", icon: "fa-gift", label: "Presentear" },
     ] },
@@ -78,6 +79,12 @@
           <a href="/player" class="nav-link <%= isActive('/player') || isActive('/queuedashboard') || isActive('/queue') ? 'active-link' : '' %>">
             <i class="fas fa-music"></i>
             <span>Player</span>
+          </a>
+        </li>
+        <li>
+          <a href="/quiz" class="nav-link <%= isActive('/quiz') ? 'active-link' : '' %>">
+            <i class="fas fa-headphones"></i>
+            <span>Quiz</span>
           </a>
         </li>
         <li>

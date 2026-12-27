@@ -1,0 +1,147 @@
+<%
+  const themeName = 'Quiz do King: que música é essa?';
+  const description = 'Ouça um segundo de música e diga o nome. Uma música nova por dia, treino por estilo e ranking. De graça.';
+  const modeLabels = { escolher: 'Escolher entre 4', digitar: 'Digitar o nome' };
+  const loginUrl = '/login?redirect=' + encodeURIComponent('/quiz');
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="<%= description %>">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<%= themeName %>">
+    <meta property="og:description" content="<%= description %>">
+    <meta property="og:url" content="<%= websiteInfo.domain %>/quiz">
+    <meta property="og:image" content="<%= bot.avatar512 %>">
+    <link rel="icon" type="image/png" href="<%= bot.avatar %>">
+    <link rel="stylesheet" href="<%= asset('/style.css') %>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
+    <link rel="stylesheet" href="<%= asset('/index.css') %>">
+    <title><%= themeName %></title>
+    <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/quiz.css') %>">
+  </head>
+  <body>
+    <%- include('header') %>
+
+    <main id="qz" data-logged="<%= user ? '1' : '' %>" data-user="<%= user ? user.id : '' %>" data-fallback-cover="<%= bot.avatar512 %>">
+      <header class="qz-head">
+        <h1>Que música é essa?</h1>
+        <p>Você ouve um segundo e dá o palpite. Errou ou pulou, o trecho aumenta e os pontos caem.</p>
+      </header>
+
+      <div class="qz-tabs" role="tablist" aria-label="Quiz">
+        <button type="button" role="tab" id="qz-tab-daily" data-tab="daily" aria-controls="qz-game" aria-selected="true">Música do dia</button>
+        <button type="button" role="tab" id="qz-tab-practice" data-tab="practice" aria-controls="qz-game" aria-selected="false">Treino</button>
+        <button type="button" role="tab" id="qz-tab-ranking" data-tab="ranking" aria-controls="qz-ranking" aria-selected="false">Ranking</button>
+      </div>
+
+      <div class="qz-layout">
+        <div>
+          <section class="qz-stage" id="qz-game" role="tabpanel" aria-labelledby="qz-tab-daily" hidden>
+            <div class="qz-top"><h2 id="qz-title"></h2><span id="qz-score"></span></div>
+
+            <div class="qz-dial" id="qz-dial">
+              <svg viewBox="0 0 200 200" aria-hidden="true" id="qz-ring"></svg>
+              <span class="qz-disc" id="qz-disc"><img id="qz-cover" alt="" hidden></span>
+              <button type="button" class="qz-play" id="qz-play" aria-label="Tocar o trecho"><i class="fas fa-play" aria-hidden="true"></i></button>
+            </div>
+            <p class="qz-worth" id="qz-worth" role="status"></p>
+
+            <div id="qz-answering">
+              <form class="qz-form" id="qz-form" autocomplete="off">
+                <div class="qz-field">
+                  <input type="text" id="qz-guess" maxlength="100" placeholder="Nome da música" aria-label="Nome da música" role="combobox" aria-expanded="false" aria-controls="qz-suggestions" aria-autocomplete="list" enterkeyhint="done" autocapitalize="off" spellcheck="false">
+                  <ul id="qz-suggestions" role="listbox" aria-label="Sugestões" hidden></ul>
+                </div>
+                <button type="submit" class="qz-primary">Palpitar</button>
+              </form>
+              <div class="qz-options" id="qz-options" hidden></div>
+              <button type="button" class="qz-quiet" id="qz-skip"></button>
+            </div>
+
+            <div class="qz-result" id="qz-result" hidden>
+              <strong id="qz-verdict"></strong>
+              <p id="qz-answer"></p>
+              <p id="qz-earned"></p>
+              <div class="qz-actions" id="qz-actions"></div>
+              <p class="qz-next" id="qz-next" hidden></p>
+            </div>
+
+            <ol class="qz-tries" id="qz-tries" aria-label="Suas tentativas"></ol>
+            <p class="qz-credit">Prévias fornecidas pelo Deezer</p>
+          </section>
+
+          <section class="qz-stage" id="qz-setup" role="tabpanel" aria-labelledby="qz-tab-practice" hidden>
+            <h2>Monte seu treino</h2>
+            <% if (user) { %>
+              <form id="qz-setup-form">
+                <fieldset><legend>Estilo</legend><div class="qz-choices">
+                  <label><input type="radio" name="theme" value="" checked><span>Todos</span></label>
+                  <% themes.forEach(({ id, label }) => { %><label><input type="radio" name="theme" value="<%= id %>"><span><%= label %></span></label><% }) %>
+                </div></fieldset>
+                <fieldset><legend>Resposta</legend><div class="qz-choices">
+                  <% modes.forEach((mode, index) => { %><label><input type="radio" name="mode" value="<%= mode %>"<%= index ? '' : ' checked' %>><span><%= modeLabels[mode] %></span></label><% }) %>
+                </div></fieldset>
+                <fieldset><legend>Músicas</legend><div class="qz-choices">
+                  <% totals.forEach((total, index) => { %><label><input type="radio" name="total" value="<%= total %>"<%= index ? '' : ' checked' %>><span><%= total %></span></label><% }) %>
+                </div></fieldset>
+                <button type="submit" class="qz-primary">Começar treino</button>
+                <p class="qz-hint">Digitando o nome, cada ponto vale <%= rewards.typedPerPoint %> King Coins. Escolhendo, vale <%= rewards.choicePerPoint %>. Até 20 acertos por dia valem moedas.</p>
+              </form>
+            <% } else { %>
+              <p>Entre com o Discord para treinar por estilo quantas vezes quiser e ganhar King Coins.</p>
+              <a class="qz-primary" href="<%= loginUrl %>">Entrar com o Discord</a>
+            <% } %>
+          </section>
+
+          <section class="qz-stage" id="qz-ranking" role="tabpanel" aria-labelledby="qz-tab-ranking" hidden>
+            <h2>Ranking da música do dia</h2>
+            <% if (user) { %>
+              <p id="qz-position"></p>
+              <ol class="qz-rows" id="qz-rows"></ol>
+            <% } else { %>
+              <p>Entre com o Discord para somar pontos e ver quem está na frente.</p>
+              <a class="qz-primary" href="<%= loginUrl %>">Entrar com o Discord</a>
+            <% } %>
+          </section>
+        </div>
+
+        <aside class="qz-side">
+          <section>
+            <h2>Sua sequência</h2>
+            <% if (user) { %>
+              <p class="qz-streak"><b id="qz-streak">0</b><span id="qz-streak-label">dias</span></p>
+              <dl>
+                <div><dt>Pontos</dt><dd id="qz-stat-points">0</dd></div>
+                <div><dt>Acertos</dt><dd id="qz-stat-wins">0</dd></div>
+                <div><dt>Recorde</dt><dd id="qz-stat-best">0</dd></div>
+              </dl>
+            <% } else { %>
+              <p>Entre para guardar sua sequência, aparecer no ranking e ganhar até <%= points[0] * rewards.dailyPerPoint %> King Coins por dia.</p>
+              <a class="qz-quiet" href="<%= loginUrl %>">Entrar com o Discord</a>
+            <% } %>
+          </section>
+          <section>
+            <h2>Quanto vale</h2>
+            <ul class="qz-values">
+              <% clips.forEach((seconds, index) => { %><li><span><%= seconds %> s</span><b><%= points[index] %> pontos</b></li><% }) %>
+            </ul>
+            <p>Na música do dia, cada ponto vale <%= rewards.dailyPerPoint %> King Coins.</p>
+          </section>
+          <section>
+            <h2>Com os amigos</h2>
+            <p>No canal de voz, <code>/adivinhe</code> começa uma partida em que todos ouvem juntos.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <script type="application/json" id="qz-data"><%- JSON.stringify({ clips, points, songs: songNames }).replace(/</g, '\\u003c') %></script>
+    <script src="<%= asset('/quiz.js') %>" defer></script>
+    <%- include('footer') %>
+  </body>
+</html>
