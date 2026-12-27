@@ -19,7 +19,7 @@
   max-width: 420px;
   padding: 0 14px;
   border: 1px solid var(--panel-divider);
-  border-radius: 11px;
+  border-radius: 12px;
   color: var(--panel-copy-muted);
   background: var(--bg-800, #11161d);
 }
@@ -77,7 +77,7 @@
   min-height: 42px;
   padding: 8px 13px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 12px;
   color: #c2cbd7;
   font: inherit;
   font-size: 0.9rem;
@@ -112,7 +112,7 @@
   min-width: 22px;
   height: 22px;
   place-items: center;
-  border-radius: 7px;
+  border-radius: 8px;
   color: #dceaff;
   font-size: 0.76rem;
   background: rgb(113 167 255 / 20%);
@@ -151,7 +151,7 @@
   border-radius: 16px !important;
   color: #f4f6fa !important;
   background: var(--panel-surface) !important;
-  box-shadow: 0 12px 28px rgb(0 0 0 / 16%) !important;
+
 }
 
 .server-card::before,
@@ -161,8 +161,7 @@
 
 .server-card:hover {
   border-color: rgb(255 255 255 / 14%) !important;
-  transform: translateY(-3px);
-  box-shadow: 0 18px 34px rgb(0 0 0 / 25%) !important;
+
 }
 
 .server-card .card-body {
@@ -184,7 +183,7 @@
   height: 54px;
   flex: 0 0 54px;
   border: 1px solid var(--panel-divider);
-  border-radius: 15px;
+  border-radius: 12px;
   object-fit: cover;
   background: var(--panel-surface-raised);
 }
@@ -247,7 +246,7 @@
 .server-card .card-actions .btn-modern {
   min-height: 42px;
   padding: 9px 13px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 0.87rem;
 }
 
@@ -274,7 +273,7 @@
   margin: 16px 0;
   padding: 28px 18px;
   border: 1px dashed rgb(255 255 255 / 18%);
-  border-radius: 14px;
+  border-radius: 12px;
   color: var(--panel-copy-muted);
   text-align: center;
   background: var(--panel-surface);
@@ -284,14 +283,14 @@
 .panel-page-nav {
   position: sticky;
   z-index: 15;
-  top: 82px;
+  top: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 0 0 24px;
   padding: 8px;
   border: 1px solid var(--panel-divider);
-  border-radius: 14px;
+  border-radius: 12px;
   background: rgb(21 26 34 / 94%);
   backdrop-filter: blur(14px);
 }
@@ -308,9 +307,9 @@
 .modern-tickets .ticket-panel-card,
 .settings-page .rule-card {
   border: 1px solid var(--panel-divider) !important;
-  border-radius: 15px;
+  border-radius: 12px;
   background: var(--panel-surface) !important;
-  box-shadow: 0 12px 28px rgb(0 0 0 / 15%);
+
 }
 
 .settings-page .settings-card-header,
@@ -345,7 +344,7 @@
 .settings-page .btn,
 .modern-tickets .btn-modern {
   min-height: 42px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-weight: 650;
 }
 
@@ -359,7 +358,7 @@
 
 .settings-page .settings-actions button[type="submit"]:not(:disabled):hover {
   box-shadow: none !important;
-  transform: translateY(-1px) !important;
+
 }
 
 .modern-tickets .modern-table,
@@ -530,7 +529,7 @@ body > .container-fluid {
   border-radius: var(--panel-card-radius) !important;
   color: var(--text-main, #f4f6fa);
   background: var(--panel-surface) !important;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+
 }
 .dashboard-page .settings-card {
   padding: 20px !important;
@@ -711,7 +710,7 @@ body .stat-danger .stat-icon {
 .dashboard-page :is(.btn, .btn-modern, .btn-panel, .btn-ticket):hover,
 .logout-modal-content .btn:hover {
   filter: brightness(1.08);
-  transform: translateY(-1px);
+
 }
 .dashboard-page :is(.btn, .btn-modern, .btn-panel, .btn-ticket):disabled,
 .dashboard-page :is(.btn, .btn-modern, .btn-panel, .btn-ticket).disabled {
@@ -730,7 +729,7 @@ body .stat-danger .stat-icon {
   ),
 .dashboard-page .form-select,
 .dashboard-page .form-control {
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   color: var(--text-main, #f4f6fa) !important;
   background-color: var(--bg-800, #11161d) !important;
   font: inherit;
@@ -755,7 +754,7 @@ body .stat-danger .stat-icon {
 }
 .dashboard-page :is(input, select, textarea):focus {
   border-color: var(--panel-focus) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--panel-focus) 22%, transparent) !important;
+
 }
 
 /* Common table density and status treatments. */
@@ -797,7 +796,7 @@ body .stat-danger .stat-icon {
   border-radius: var(--panel-card-radius) !important;
   color: var(--text-main, #f4f6fa);
   background: var(--panel-surface) !important;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+
 }
 .dev-page .dev-btn,
 .dev-page .modal-footer .btn {
@@ -845,7 +844,7 @@ body .stat-danger .stat-icon {
   border-radius: var(--panel-card-radius) !important;
   color: var(--text-main, #f4f6fa);
   background: var(--panel-surface) !important;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
+
 }
 .commands-page .accordion-button {
   min-height: var(--panel-control-height);
@@ -855,7 +854,7 @@ body .stat-danger .stat-icon {
 }
 .commands-page .accordion-button:not(.collapsed) {
   color: var(--text-main, #fff);
-  box-shadow: inset 0 -1px var(--panel-divider);
+
 }
 .commands-page .list-group-item {
   min-height: 42px;
@@ -881,7 +880,7 @@ body .stat-danger .stat-icon {
 /* Extend the dashboard visual language to every standalone page. */
 body :is(h1, h2, h3, h4, h5, h6) {
   color: var(--text-main, #f4f6fa);
-  text-shadow: none !important;
+
 }
 body
   :is(.hero, .legacy-floating, .botcommands, .legal-page, .dev-dashboard-page) {
@@ -967,7 +966,7 @@ body
   border-radius: var(--panel-card-radius) !important;
   color: var(--text-main, #f4f6fa) !important;
   background: var(--panel-surface) !important;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 18%) !important;
+
 }
 body
   :is(
@@ -1001,7 +1000,7 @@ body
     .legal-section
   ):hover {
   border-color: rgb(255 255 255 / 15%) !important;
-  box-shadow: 0 12px 28px rgb(0 0 0 / 20%) !important;
+
 }
 body
   :is(
@@ -1166,7 +1165,7 @@ body
     .auth-btn
   ):hover {
   filter: brightness(1.06);
-  transform: translateY(-1px);
+
 }
 body :is(input, select, textarea):focus-visible {
   outline: 3px solid var(--panel-focus) !important;
@@ -1185,7 +1184,15 @@ body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_):is(:focus,
 }
 body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_):focus-visible {
   color: #fff !important;
-  background-color: color-mix(in srgb, var(--panel-focus) 34%, #10151d) !important;
+  background-color: #3a3d44 !important;
+}
+/* O botão principal e o de perigo mantêm a cor, só mais clara. */
+body :is(.k-btn.is-main, .k-btn.is-danger, .btn-primary, .btn-modern-primary, .btn-danger, #_):focus-visible {
+  color: var(--k-on-accent) !important;
+  background-color: #8ce3ff !important;
+}
+body :is(.k-btn.is-danger, .btn-danger, #_):focus-visible {
+  background-color: #ff9dae !important;
 }
 body :is(a, button, summary, .btn, [role="button"], [role="tab"], #_):focus-visible:not(.btn-close) {
   background-image: none !important;
@@ -1203,7 +1210,7 @@ body
     .form-control,
     .form-select
   ) {
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   color: var(--text-main, #f4f6fa) !important;
   background: var(--bg-800, #11161d) !important;
   font: inherit;
@@ -1261,7 +1268,7 @@ body :is(.nav-tabs, .nav-pills) .nav-link {
   min-height: 42px;
   padding: 9px 14px;
   border: 1px solid transparent;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   color: var(--panel-copy-muted);
   background: transparent;
   font: 600 0.9rem/1.2 var(--font-body);
@@ -1355,7 +1362,7 @@ body
 }
 .wrapper {
   border-bottom: 1px solid var(--panel-divider);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+
 }
 .content .links li a:hover,
 .content .links li a:focus-visible {
@@ -1392,7 +1399,7 @@ body
 #category .list-group-item:focus-visible {
   min-height: 44px;
   border: 1px solid var(--panel-divider) !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   color: var(--panel-copy-muted) !important;
   background: var(--panel-surface-raised) !important;
   box-shadow: none !important;
@@ -1417,7 +1424,7 @@ body
 .commands-page .accordion-button:not(.collapsed) {
   color: var(--text-main, #fff) !important;
   background: var(--panel-surface-raised) !important;
-  box-shadow: inset 0 -1px var(--panel-divider) !important;
+
 }
 .commands-page .accordion-item:hover {
   border-color: rgb(255 255 255 / 15%) !important;
@@ -1429,7 +1436,7 @@ body
   border: 1px solid var(--panel-divider) !important;
   border-radius: var(--panel-card-radius) !important;
   background: var(--panel-surface) !important;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 18%) !important;
+
   opacity: 1 !important;
   animation: none !important;
 }
@@ -1445,19 +1452,10 @@ body
   background: var(--panel-surface-raised) !important;
   box-shadow: none !important;
 }
-.commands-page.theme-king {
-  --page-bg:
-    radial-gradient(circle at 14% -8%, rgb(0 191 255 / 13%), transparent 36%),
-    radial-gradient(circle at 86% 0%, rgb(0 191 255 / 9%), transparent 32%),
-    linear-gradient(180deg, #000 0%, #050506 48%, #09090a 100%);
-}
-.commands-page.theme-discord {
-  --page-bg: linear-gradient(135deg, #36393f 0%, #2f3136 100%);
-}
 .ym-tab {
   min-height: 42px;
   border: 1px solid var(--panel-divider) !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   color: var(--text-main, #f4f6fa) !important;
   background: var(--panel-surface-raised) !important;
   box-shadow: none !important;
@@ -1500,7 +1498,7 @@ body
   border: 1px solid var(--panel-divider) !important;
   border-radius: var(--panel-card-radius) !important;
   background: var(--panel-surface) !important;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 18%) !important;
+
 }
 .queue-app .ym-panel-card #wholequeue {
   gap: 10px;
@@ -1512,7 +1510,7 @@ body
   min-height: 78px;
   padding: 10px 12px;
   border: 1px solid var(--panel-divider) !important;
-  border-radius: 14px !important;
+  border-radius: 12px !important;
   color: var(--text-main, #f4f6fa) !important;
   background: var(--panel-surface-raised) !important;
   box-shadow: none !important;
@@ -1521,7 +1519,7 @@ body
   border-color: rgb(255 255 255 / 15%) !important;
   background: #252d38 !important;
   box-shadow: none !important;
-  transform: translateY(-1px);
+
 }
 .queue-app .queue-track.is-active,
 .queue-app .queue-track.is-active:hover:not(:disabled) {
@@ -1807,7 +1805,7 @@ body
 .status-page .status-panel { width: 100%; max-width: none; margin: 0; padding: 0; border: 1px solid var(--panel-divider); border-radius: 12px; background: var(--panel-surface); }
 .status-row { padding: 20px; border-bottom: 1px solid var(--panel-divider); }
 .status-row:last-child { border-bottom: 0; }
-.status-component summary { display: flex; justify-content: space-between; gap: 16px; border-radius: 4px; cursor: pointer; list-style: none; }
+.status-component summary { display: flex; justify-content: space-between; gap: 16px; border-radius: 8px; cursor: pointer; list-style: none; }
 .status-component summary::-webkit-details-marker { display: none; }
 .status-component-name { font-weight: 600; }
 .status-component-name i { width: 18px; color: var(--text-soft); }
@@ -1821,7 +1819,7 @@ body
 .status-details dt { font-weight: 400; color: var(--text-soft); }
 .status-details dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .status-bars { display: flex; gap: 2px; height: 34px; margin-top: 12px; }
-.status-bar { flex: 1; border-radius: 1px; background: rgba(255, 255, 255, .14); }
+.status-bar { flex: 1; border-radius: 4px; background: rgba(255, 255, 255, .14); }
 .status-bar:hover { opacity: .7; }
 .status-bar-up { background: var(--ok); }
 .status-bar-partial { background: #f0b232; }
@@ -1910,7 +1908,7 @@ body
 .queue-app .queue-track-action::after {
   position: absolute;
   inset: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   content: "";
 }
 .queue-app .queue-track-action:focus-visible::after {
@@ -1995,7 +1993,7 @@ body select:not([multiple], #_):disabled {
     border-radius: 12px;
     color: var(--text-main);
     background: var(--bg-700, #141416);
-    box-shadow: 0 16px 36px rgb(0 0 0 / 45%);
+
     scrollbar-width: thin;
   }
   body select:not([multiple], #_) option {
@@ -2032,7 +2030,7 @@ body select:not([multiple], #_):disabled {
 body .ms-trigger {
   min-height: var(--panel-control-height);
   padding: 10px 15px 10px 14px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bg-800, #11161d);
 }
 body .ms-trigger:hover,
@@ -2042,7 +2040,7 @@ body .ms-open .ms-trigger {
 body .ms-panel {
   padding: 6px;
   background: var(--bg-700, #141416);
-  box-shadow: 0 16px 36px rgb(0 0 0 / 45%);
+
 }
 body .ms-option {
   min-height: 40px;

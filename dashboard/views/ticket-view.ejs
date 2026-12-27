@@ -4,13 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
-    <link rel="stylesheet" href="<%= asset('/alerts.css') %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
     <link rel="stylesheet" href="<%= asset('/index.css') %>">
     <title>Ticket #<%= ticket.ticketNumber %> | <%= guild.name %></title>
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king.css') %>">
   </head>
   <body>
     <%- include('header'); -%>
@@ -20,7 +19,7 @@
         <div class="form-content">
           <div class="form-items">
             <div class="settings-header">
-              <h3>🎫 Ticket #<%= ticket.ticketNumber %></h3>
+              <h3><i class="fas fa-ticket-alt" aria-hidden="true"></i> Ticket #<%= ticket.ticketNumber %></h3>
               <p>Detalhes do ticket de <b><%= guild.name %></b></p>
             </div>
 
@@ -79,7 +78,6 @@
     </section>
 
     <%- include('footer'); -%>
-    <script src="<%= asset('/alerts.js') %>"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
       async function closeTicket() {

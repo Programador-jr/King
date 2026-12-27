@@ -52,9 +52,8 @@
       image.alt = "";
       screen.querySelector(".page-loading-ring").append(image);
     }
-    // O menu continua visível e clicável acima do skeleton.
-    const nav = document.querySelector(".wrapper nav");
-    screen.style.top = isWait ? "0" : `${Math.max(0, nav?.getBoundingClientRect().bottom || 0)}px`;
+    // O menu continua visível e clicável ao lado do skeleton.
+    if (!isWait) screen.style.inset = "0 0 var(--k-nav) var(--k-rail)";
     document.body.append(screen);
   }
 

@@ -1,127 +1,154 @@
 <%
   const format = (value) => (value || 0).toLocaleString('pt-BR');
   const inviteUrl = `https://discord.com/oauth2/authorize?client_id=${bot.id}&scope=bot%20applications.commands&permissions=2102658175`;
-  const { daily, music, questsPerDay } = economy;
-  const filters = ['nightcore', '8d', 'vaporwave', 'karaoke', 'bassboost', 'tremolo', 'treble'].filter((name) => name in BotFilters);
+  const { daily, music, quiz, questsPerDay } = economy;
+  const docUrl = (slug) => (docSlugs.includes(slug) ? `/docs/${slug}` : '/docs');
+
+  // Demonstração da abertura: uma conversa curta para cada coisa que o King faz
+  const demos = [
+    { id: 'jogos', icon: 'dice', label: 'Jogos', channel: 'cassino', who: 'Lia', command: '/cassino blackjack aposta: 200', title: 'Você venceu', text: 'Suas cartas somaram 20, e as do King, 17.', fields: [['Aposta', '200'], ['Ganhou', '400']], actions: ['Jogar de novo'], href: docUrl('economia'), more: 'Ver os jogos' },
+    { id: 'moedas', icon: 'coins', label: 'Moedas', channel: 'geral', who: 'Caio', command: '/daily', title: 'Recompensa do dia', text: `Dia 7 seguido. Volte amanhã para a sequência continuar.`, fields: [['Recebeu', format(daily.reward + daily.streakBonus * 6)], ['Missões', `0 de ${questsPerDay}`]], actions: ['Ver missões', 'Abrir a loja'], href: '/perfil/loja', more: 'Ver a loja' },
+    { id: 'musica', icon: 'music', label: 'Música', channel: 'música', who: 'Ana', command: '/play noite no castelo', title: 'Noite no Castelo', text: 'Trilha da Corte. A seguir: Marcha dos Cavaleiros e mais 6.', wave: true, actions: ['Pausar', 'Pular', 'Letra'], href: '/player', more: 'Abrir o player' },
+    { id: 'moderacao', icon: 'gavel', label: 'Moderação', channel: 'equipe', who: 'Rafa', command: '/moderacao warn usuario: @Nico motivo: spam no chat', title: 'Caso 42, aviso', text: 'Nico foi avisado por mensagem privada e pode recorrer.', fields: [['Avisos', '2'], ['Motivo', 'Spam']], actions: ['Ver histórico'], href: docUrl('moderacao'), more: 'Ver a moderação' },
+    { id: 'tickets', icon: 'ticket-alt', label: 'Tickets', channel: 'ajuda', who: 'Bia', command: 'Tocou em Suporte', title: 'Ticket 128 aberto', text: 'Um canal só seu com a equipe. Conte o que aconteceu.', fields: [['Assunto', 'Suporte'], ['Atende', 'Equipe']], actions: ['Fechar ticket'], href: docUrl('tickets'), more: 'Ver os tickets' },
+  ];
   const earnings = [
     ['gift', 'Recompensa diária', `De ${format(daily.reward)} a ${format(daily.reward + daily.maxStreakBonus)}, conforme a sequência`],
-    ['headphones', 'Ouvindo música', `${music.coinsPerMinute} por minuto, até ${format(music.coinsPerMinute * music.maxMinutesPerDay)} por dia`],
     ['scroll', 'Missões', `${questsPerDay} novas todo dia`],
-    ['trophy', 'Conquistas', 'Pagam uma vez e ficam no perfil'],
+    ['headphones', 'Música do dia no quiz', `Até ${format(10 * quiz.dailyPerPoint)} para quem reconhece em 1 segundo`],
+    ['music', 'Ouvindo na chamada', `${music.coinsPerMinute} por minuto, até ${format(music.coinsPerMinute * music.maxMinutesPerDay)} por dia`],
   ];
-  const tools = [
-    ['gavel', 'Moderação com histórico', 'Avisos, silenciamentos e banimentos viram casos numerados, e a pessoa punida pode recorrer.', 'moderacao'],
-    ['robot', 'Moderação automática', 'Regras contra spam, links e palavras proibidas agem mesmo quando a equipe está longe.', 'dashboard'],
-    ['ticket-alt', 'Atendimento por tickets', 'Um painel no canal abre conversas privadas com a equipe, e cada uma deixa uma transcrição.', 'tickets'],
-    ['store', 'Loja de cargos', 'Venda cargos do servidor por King Coins. As moedas vão para quem cadastrou.', 'economia'],
-  ].map(([icon, title, text, slug]) => ({ icon, title, text, href: docSlugs.includes(slug) ? `/docs/${slug}` : '/docs' }));
+  const games = [
+    ['Cassino', 'Blackjack, roleta, slots e minas', '/cassino'],
+    ['Adivinhe a música', 'O primeiro a escrever o nome leva', '/adivinhe'],
+    ['Entre amigos', 'Jogo da velha, pedra, papel e tesoura', '/jogos jogodavelha'],
+    ['Quiz no site', 'Uma música nova por dia, sem precisar entrar', '/quiz'],
+  ];
+  const team = [
+    ['gavel', 'Moderação com histórico', 'Cada aviso, silêncio ou banimento vira um caso numerado, e a pessoa pode recorrer.', docUrl('moderacao')],
+    ['robot', 'Regras automáticas', 'Spam, links e palavras bloqueadas são barrados mesmo de madrugada.', docUrl('dashboard')],
+    ['ticket-alt', 'Atendimento por tickets', 'A pessoa toca em um botão e ganha um canal com a equipe. No fim, fica a transcrição.', docUrl('tickets')],
+    ['store', 'Loja de cargos', 'Venda cargos do servidor por King Coins. As moedas vão para quem cadastrou.', docUrl('economia')],
+    ['door-open', 'Boas-vindas', 'A primeira mensagem para quem chega, do jeito do servidor.', '/dashboard'],
+  ];
   const person = { name: user ? user.global_name || user.username : 'Seu nome', avatar: user?.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=256` : bot.avatar };
   const [first] = frames;
+  const barHeight = (index) => Math.round(18 + Math.abs(Math.sin(index * 0.31 + 1) * Math.cos(index * 0.083 + 2)) * 62 + Math.abs(Math.sin(index * 2.3 + 1)) * 20);
 %>
 <!DOCTYPE html>
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="<%= bot.username %> é um bot de Discord com música, economia, jogos, moderação e tickets, tudo configurado por comandos ou pelo painel.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="<%= bot.username %> é um bot de Discord com jogos, economia, música, moderação e tickets, tudo configurado por comandos ou pelo painel.">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
     <link rel="stylesheet" href="<%= asset('/index.css') %>">
-    <title><%= bot.username %> | Bot de música, jogos e moderação para Discord</title>
+    <title><%= bot.username %> | Bot de jogos, música e moderação para Discord</title>
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
     <link rel="stylesheet" href="<%= asset('/profile.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king.css') %>">
     <link rel="stylesheet" href="<%= asset('/home.css') %>">
   </head>
-  <body class="theme-discord">
+  <body>
     <%- include('header'); -%>
 
-    <main class="home">
-      <section class="home-hero">
-        <div class="home-wrap">
-          <h1>Todo servidor merece um King.</h1>
-          <p>Música na chamada, moedas para gastar, jogos para disputar e as ferramentas que a sua equipe usa para manter a ordem.</p>
-          <div class="home-actions">
-            <a class="btn-modern btn-modern-primary" href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord" aria-hidden="true"></i> <span>Adicionar ao Discord</span></a>
-            <a class="btn-modern btn-modern-secondary" href="/dashboard"><span>Abrir painel</span></a>
+    <main id="hm">
+      <section class="hm-hero">
+        <div class="hm-lead">
+          <h1><span>Um bot só.</span> <span>O servidor inteiro.</span></h1>
+          <p>O King cuida da diversão e da ordem: jogos, moedas, música na chamada, moderação e atendimento. De graça.</p>
+          <div class="hm-actions">
+            <a class="k-btn is-main" href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord" aria-hidden="true"></i>Adicionar ao Discord</a>
+            <a class="k-btn" href="/dashboard">Abrir o painel</a>
           </div>
         </div>
-      </section>
 
-      <section class="home-section home-split">
-        <div>
-          <h2>Peça a música. O King entra na chamada.</h2>
-          <p>Mande o nome, o link ou uma playlist inteira do YouTube, Spotify ou SoundCloud. Quem está ouvindo controla a fila pelos botões da mensagem ou pelo site.</p>
-          <ul class="home-filters" aria-label="Alguns filtros de áudio">
-            <% filters.forEach((name) => { %><li><%= name %></li><% }) %>
-            <li><a href="/docs/filtros">Ver os <%= Object.keys(BotFilters).length %> filtros</a></li>
-          </ul>
-        </div>
-        <div class="home-chat" role="img" aria-label="Exemplo: alguém usa o comando play e o King responde com a música tocando agora">
-          <p class="home-command"><i class="fas fa-terminal"></i> <b>/play</b> noite no castelo</p>
-          <div class="home-player">
-            <div class="home-player-top">
-              <span class="home-disc"><img src="<%= bot.avatar %>" alt=""></span>
-              <div><small>Tocando agora</small><strong>Noite no Castelo</strong><span>Trilha da Corte</span></div>
+        <div class="hm-demo" id="hm-demo">
+          <div class="hm-tabs" role="tablist" aria-label="O que o King faz">
+            <% demos.forEach((demo, index) => { %>
+              <button type="button" role="tab" id="hm-tab-<%= demo.id %>" aria-controls="hm-<%= demo.id %>" aria-selected="<%= index === 0 %>"<% if (index) { %> tabindex="-1"<% } %>><i class="fas fa-<%= demo.icon %>" aria-hidden="true"></i><%= demo.label %></button>
+            <% }) %>
+          </div>
+          <% demos.forEach((demo, index) => { %>
+            <div class="hm-talk" role="tabpanel" id="hm-<%= demo.id %>" aria-labelledby="hm-tab-<%= demo.id %>"<% if (index) { %> hidden<% } %>>
+              <p class="hm-channel"># <%= demo.channel %></p>
+              <div class="hm-line"><span class="hm-face" aria-hidden="true"><%= demo.who[0] %></span><div><b><%= demo.who %></b><p><%= demo.command %></p></div></div>
+              <div class="hm-line"><img class="hm-face" src="<%= bot.avatar %>" alt=""><div><b><%= bot.username %></b>
+                <div class="hm-reply">
+                  <strong><%= demo.title %></strong>
+                  <p><%= demo.text %></p>
+                  <% if (demo.wave) { %><div class="hm-wave" aria-hidden="true"><% for (let bar = 0; bar < 48; bar += 1) { %><i style="height: <%= barHeight(bar) %>%"<% if (bar < 18) { %> class="is-on"<% } %>></i><% } %></div><% } %>
+                  <% if (demo.fields) { %><dl><% demo.fields.forEach(([name, value]) => { %><div><dt><%= name %></dt><dd><%= value %></dd></div><% }) %></dl><% } %>
+                </div>
+                <div class="hm-buttons" aria-hidden="true"><% demo.actions.forEach((action) => { %><span><%= action %></span><% }) %></div>
+              </div></div>
+              <a class="hm-more" href="<%= demo.href %>"><%= demo.more %><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
             </div>
-            <div class="home-track"><span></span></div>
-            <div class="home-times"><span>1:24</span><span>3:52</span></div>
-            <div class="home-controls"><i class="fas fa-random"></i><i class="fas fa-undo"></i><i class="fas fa-pause"></i><i class="fas fa-forward"></i><i class="fas fa-redo"></i></div>
-          </div>
-          <p class="home-next"><i class="fas fa-list"></i> A seguir: Marcha dos Cavaleiros e mais 6</p>
+          <% }) %>
         </div>
       </section>
 
-      <section class="home-section">
-        <h2>Um segundo. Que música é essa?</h2>
-        <p>Todo dia tem uma música nova para adivinhar no site, sem precisar entrar. Quem reconhece antes faz mais pontos, e com a conta do Discord eles viram King Coins.</p>
-        <div class="home-actions"><a class="btn-modern btn-modern-primary" href="/quiz"><i class="fas fa-headphones" aria-hidden="true"></i> <span>Jogar a música do dia</span></a></div>
-      </section>
-
-      <section class="home-section">
-        <h2>Quem participa ganha. E mostra.</h2>
-        <p>As King Coins valem em todos os servidores. Troque por molduras, emblemas e títulos que aparecem no perfil e no ranking, ou mande de presente.</p>
-        <div class="home-realm">
+      <section class="hm-block">
+        <div class="hm-title">
+          <h2>Quem participa ganha. E mostra.</h2>
+          <p>As King Coins valem em todos os servidores. Troque por molduras, emblemas e títulos, ou mande de presente.</p>
+        </div>
+        <div class="hm-split">
           <div class="home-try">
             <%- include('profile/card', { card: { person, wallet: { coins: 12500, banner: first, badge: badges[0], title: { name: 'Guarda Real' } }, position: 1, avatarSpot: first.spot }, tag: 'div', heading: 'h3', style: '', showPlace: true, format }) %>
-            <div class="home-options" role="group" aria-label="Experimentar moldura">
+            <div class="hm-options" role="group" aria-label="Experimentar moldura">
               <% frames.forEach(({ image, name, spot }, index) => { %>
                 <button type="button" data-frame="<%= image %>" data-spot="<%= [spot.x, spot.y, spot.size].join(',') %>" aria-pressed="<%= index === 0 %>" aria-label="Moldura <%= name %>" title="<%= name %>"><img src="<%= image %>" alt="" loading="lazy"></button>
               <% }) %>
             </div>
-            <div class="home-options is-badges" role="group" aria-label="Experimentar emblema">
+            <div class="hm-options is-badges" role="group" aria-label="Experimentar emblema">
               <% badges.forEach((badge, index) => { %>
                 <button type="button" data-badge="<%= badgeImage(badge) %>" aria-pressed="<%= index === 0 %>" aria-label="Emblema <%= badge.name %>" title="<%= badge.name %>"><img src="<%= badgeImage(badge) %>" alt="" loading="lazy"></button>
               <% }) %>
             </div>
           </div>
-          <div class="home-earn">
+          <div>
             <h3>Como ganhar King Coins</h3>
-            <ul>
-              <% earnings.forEach(([icon, title, text]) => { %><li><i class="fas fa-<%= icon %>" aria-hidden="true"></i><div><strong><%= title %></strong><span><%= text %></span></div></li><% }) %>
+            <ul class="hm-rows">
+              <% earnings.forEach(([icon, title, text]) => { %><li><i class="fas fa-<%= icon %>" aria-hidden="true"></i><div><b><%= title %></b><span><%= text %></span></div></li><% }) %>
             </ul>
-            <a class="btn-modern btn-modern-secondary" href="/perfil/loja"><i class="fas fa-store" aria-hidden="true"></i> <span>Visitar a loja</span></a>
           </div>
         </div>
       </section>
 
-      <section class="home-section">
-        <h2>A equipe também ganha reforço.</h2>
-        <p>Tudo funciona com <code>/</code> ou com prefixo, e o painel guarda as configurações de cada servidor.</p>
-        <ul class="home-tools">
-          <% tools.forEach(({ icon, title, text, href }) => { %>
-            <li><a href="<%= href %>"><i class="fas fa-<%= icon %>" aria-hidden="true"></i><div><h3><%= title %></h3><p><%= text %></p></div></a></li>
-          <% }) %>
+      <section class="hm-block hm-pair">
+        <div>
+          <h2>Sempre tem o que jogar</h2>
+          <ul class="hm-rows">
+            <% games.forEach(([title, text, command]) => { %><li><div><b><%= title %></b><span><%= text %></span></div><% if (command === '/quiz') { %><a class="k-btn" href="/quiz">Jogar</a><% } else { %><code><%= command %></code><% } %></li><% }) %>
+          </ul>
+        </div>
+        <div>
+          <h2>E sempre tem música</h2>
+          <p>Mande o nome, o link ou uma playlist inteira. A fila se controla pelos botões da mensagem ou pelo player do site.</p>
+          <div class="hm-wave is-large" aria-hidden="true"><% for (let bar = 0; bar < 72; bar += 1) { %><i style="height: <%= barHeight(bar + 9) %>%"<% if (bar < 27) { %> class="is-on"<% } %>></i><% } %></div>
+          <div class="hm-actions"><a class="k-btn" href="/player">Abrir o player</a><a class="k-btn" href="<%= docUrl('filtros') %>">Ver os <%= Object.keys(BotFilters).length %> filtros</a></div>
+        </div>
+      </section>
+
+      <section class="hm-block">
+        <div class="hm-title">
+          <h2>A equipe descansa um pouco</h2>
+          <p>Tudo funciona com <code>/</code> ou com prefixo, e cada servidor guarda as próprias configurações no painel.</p>
+        </div>
+        <ul class="hm-rows is-wide">
+          <% team.forEach(([icon, title, text, href]) => { %><li><a href="<%= href %>"><i class="fas fa-<%= icon %>" aria-hidden="true"></i><b><%= title %></b><span><%= text %></span><i class="fas fa-chevron-right" aria-hidden="true"></i></a></li><% }) %>
         </ul>
       </section>
 
-      <section class="home-section home-end">
+      <section class="hm-block hm-end">
         <h2>Chame o King para o seu servidor</h2>
-        <div class="home-actions">
-          <a class="btn-modern btn-modern-primary" href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord" aria-hidden="true"></i> <span>Adicionar ao Discord</span></a>
-          <a class="btn-modern btn-modern-secondary" href="/commands"><span>Ver os comandos</span></a>
-          <a class="btn-modern btn-modern-secondary" href="<%= topggVoteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fas fa-vote-yea" aria-hidden="true"></i> <span>Votar no Top.gg</span></a>
+        <div class="hm-actions">
+          <a class="k-btn is-main" href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer"><i class="fab fa-discord" aria-hidden="true"></i>Adicionar ao Discord</a>
+          <a class="k-btn" href="/commands">Ver os comandos</a>
+          <a class="k-btn" href="<%= topggVoteUrl %>" target="_blank" rel="noopener noreferrer">Votar no Top.gg</a>
         </div>
       </section>
     </main>

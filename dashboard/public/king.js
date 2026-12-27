@@ -1,0 +1,118 @@
+/** Base de todas as páginas: pop-ups que sobem da base, avisos, menu Explorar e saída da conta. */
+(() => {
+  const CLOSE_MS = 320;
+
+  // ---------- Pop-ups ----------
+  const nativeClose = HTMLDialogElement.prototype.close;
+  /** Quem já chama dialog.close() ganha a descida sem mudar nada: a folha só fecha de fato quando ela termina. */
+  HTMLDialogElement.prototype.close = function close(value) {
+    if (!this.open || !this.classList.contains("k-sheet")) return nativeClose.call(this, value);
+    if (this.classList.contains("is-closing")) return undefined;
+    this.classList.add("is-closing");
+    const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => {
+      this.classList.remove("is-closing");
+      nativeClose.call(this, value);
+    }, instant ? 0 : CLOSE_MS);
+    return undefined;
+  };
+  // cancel não sobe pela página, por isso a captura.
+  document.addEventListener("cancel", (event) => {
+    if (!event.target.classList?.contains("k-sheet")) return;
+    event.preventDefault();
+    event.target.close();
+  }, true);
+  document.addEventListener("click", (event) => {
+    const { target } = event;
+    const opener = target.closest("[data-sheet]");
+    if (opener) document.getElementById(opener.dataset.sheet)?.showModal();
+    const closer = target.closest("[data-close-sheet]");
+    if (closer) closer.closest("dialog").close();
+    // O fundo pertence ao próprio dialog: tocar nele acerta o dialog fora da área visível.
+    if (target.matches("dialog.k-sheet")) {
+      const { top, left, right } = target.getBoundingClientRect();
+      if (event.clientY < top || event.clientX < left || event.clientX > right) target.close();
+    }
+  });
+
+  // ---------- Avisos ----------
+  const ICONS = { success: "fa-check", error: "fa-exclamation-circle", warning: "fa-exclamation-triangle", info: "fa-info" };
+  const list = document.createElement("div");
+  list.className = "k-toasts";
+  list.setAttribute("role", "status");
+  list.setAttribute("popover", "manual");
+  document.body.append(list);
+
+  const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  function toast(type, title, message, duration = 5000) {
+    const node = element("div", `k-toast is-${type}`);
+    const icon = element("i", `fas ${ICONS[type] || ICONS.info}`);
+    icon.setAttribute("aria-hidden", "true");
+    const body = element("div");
+    if (title) body.append(element("b", "", title));
+    if (message) body.append(element("span", "", message));
+    const close = element("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Fechar aviso");
+    close.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+    const leave = () => {
+      node.classList.add("is-leaving");
+      setTimeout(() => {
+        node.remove();
+        if (!list.childElementCount) list.hidePopover?.();
+      }, CLOSE_MS);
+    };
+    close.addEventListener("click", leave, { once: true });
+    node.append(icon, body, close);
+    list.append(node);
+    // Reabrir coloca os avisos acima de um pop-up aberto.
+    if (list.matches(":popover-open")) list.hidePopover();
+    list.showPopover?.();
+    setTimeout(leave, duration);
+  }
+
+  // ---------- Confirmação ----------
+  const confirmation = element("dialog", "k-sheet");
+  confirmation.setAttribute("aria-labelledby", "k-confirm-title");
+  confirmation.innerHTML = `<div class="k-sheet-body"><div><h2 id="k-confirm-title"></h2><p></p></div>
+    <div class="k-sheet-actions"><button type="button" class="k-btn" data-yes>Confirmar</button><button type="button" class="k-btn" data-close-sheet>Cancelar</button></div></div>`;
+  document.body.append(confirmation);
+  const yes = confirmation.querySelector("[data-yes]");
+  let settle = null;
+  yes.addEventListener("click", () => { settle?.(true); confirmation.close(); });
+  confirmation.addEventListener("close", () => settle?.(false));
+  function confirm(title, message, onConfirm, onCancel, type = "warning") {
+    settle?.(false);
+    return new Promise((resolve) => {
+      settle = (accepted) => {
+        settle = null;
+        (accepted ? onConfirm : onCancel)?.();
+        resolve(accepted);
+      };
+      confirmation.querySelector("h2").textContent = title;
+      confirmation.querySelector("p").textContent = message || "";
+      yes.className = `k-btn ${type === "danger" ? "is-danger" : "is-main"}`;
+      if (!confirmation.open) confirmation.showModal();
+    });
+  }
+
+  window.showToast = (message, type = "info", duration = 4000) => message && toast(type, "", String(message), duration);
+  window.showSuccess = (title, message) => toast("success", title, message);
+  window.showError = (title, message) => toast("error", title, message, 8000);
+  window.showConfirm = confirm;
+  window.openLogoutModal = () => document.getElementById("k-logout")?.showModal();
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("error")) window.showError("Não deu certo", params.get("error"));
+  if (params.get("success")) window.showSuccess("Pronto", params.get("success"));
+
+  // Voltar pelo navegador pode trazer a página congelada com um pop-up aberto.
+  window.addEventListener("pageshow", ({ persisted }) => {
+    if (persisted) for (const dialog of document.querySelectorAll("dialog.k-sheet[open]")) nativeClose.call(dialog);
+  });
+})();

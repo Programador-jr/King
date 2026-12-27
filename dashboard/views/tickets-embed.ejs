@@ -4,8 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-  <link rel="stylesheet" href="<%= asset('/style.css') %>">
-  <link rel="stylesheet" href="<%= asset('/alerts.css') %>">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="<%= asset('/index.css') %>">
@@ -19,18 +17,18 @@
       z-index: 9999 !important;
       pointer-events: none !important;
     }
-    
+
     .alert-global {
       pointer-events: auto !important;
       margin-bottom: 12px !important;
       animation: slideInRight 0.3s ease-out !important;
     }
-    
+
     /* Garantir que os modais funcionem */
     .confirm-modal-overlay {
       z-index: 10000 !important;
     }
-    
+
     .embed-builder {
       display: flex;
       gap: 20px;
@@ -38,12 +36,12 @@
       align-items: flex-start;
       flex-wrap: wrap;
     }
-    
+
     .embed-editor {
       max-height: 100vh;
       overflow-y: auto;
     }
-    
+
     .embed-preview-container {
       flex: 0 1 380px;
       max-width: 460px;
@@ -57,84 +55,84 @@
       overflow-y: auto;
       min-width: 0;
     }
-    
+
     .preview-header {
       color: var(--text-muted);
       font-size: 12px;
       margin-bottom: 10px;
     }
-    
+
     .discord-embed {
       background: var(--panel-bg);
       border-radius: 8px;
       padding: 16px;
       border-left: 4px solid var(--embed-color, var(--accent));
     }
-    
+
     .discord-embed-title {
       color: var(--text-main);
       font-weight: 600;
       font-size: 16px;
       margin-bottom: 8px;
     }
-    
+
     .discord-embed-description {
       color: var(--text-soft);
       font-size: 14px;
       line-height: 1.4;
       white-space: pre-wrap;
     }
-    
+
     .discord-embed-field {
       margin-top: 10px;
     }
-    
+
     .discord-embed-field-name {
       color: var(--text-main);
       font-weight: 600;
       font-size: 14px;
       margin-bottom: 4px;
     }
-    
+
     .discord-embed-field-value {
       color: var(--text-soft);
       font-size: 14px;
     }
-    
+
     .discord-embed-footer {
       color: var(--text-muted);
       font-size: 12px;
       margin-top: 12px;
     }
-    
+
     .discord-embed-image {
       max-width: 100%;
-      border-radius: 4px;
+      border-radius: 8px;
       margin-top: 12px;
     }
-    
+
     .discord-embed-thumbnail {
       max-width: 80px;
       max-height: 80px;
-      border-radius: 4px;
+      border-radius: 8px;
       margin-left: 16px;
     }
-    
+
     .color-picker-wrapper {
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
-    
+
     .color-preview {
       width: 40px;
       height: 40px;
-      border-radius: 4px;
+      border-radius: 8px;
       border: 2px solid var(--theme-border);
       cursor: pointer;
     }
-    
+
     .json-editor {
       font-family: 'Consolas', monospace;
       font-size: 12px;
@@ -145,9 +143,9 @@
       width: 100%;
       height: 300px;
       padding: 10px;
-      border-radius: 4px;
+      border-radius: 8px;
     }
-    
+
     .section-title {
       color: var(--text-main);
       font-weight: 600;
@@ -155,14 +153,14 @@
       padding-bottom: 8px;
       border-bottom: 1px solid var(--theme-border);
     }
-    
+
     .template-buttons {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
       margin-bottom: 15px;
     }
-    
+
     .template-buttons {
       display: flex;
       gap: 8px;
@@ -170,7 +168,7 @@
       margin-bottom: 15px;
       align-items: center;
     }
-    
+
     .template-btn {
       background: var(--panel-bg);
       border: 1px solid var(--theme-border);
@@ -187,20 +185,19 @@
       position: relative;
       overflow: hidden;
     }
-    
+
     .template-btn:hover {
       background: rgba(var(--accent-rgb), 0.15);
       border-color: var(--accent);
       color: var(--text-main);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.25);
+
     }
-    
+
     .template-btn:active {
       transform: translateY(0);
-      box-shadow: 0 2px 6px rgba(var(--accent-rgb), 0.2);
+
     }
-    
+
     .template-btn::before {
       content: '';
       position: absolute;
@@ -211,15 +208,15 @@
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
       transition: left 0.5s ease;
     }
-    
+
     .template-btn:hover::before {
       left: 100%;
     }
-    
+
     .template-btn i {
       font-size: 11px;
     }
-    
+
     .saved-badge {
       position: fixed;
       top: 80px;
@@ -231,15 +228,16 @@
       z-index: 1000;
       animation: slideIn 0.3s ease;
     }
-    
+
     @keyframes slideIn {
       from { transform: translateX(100%); opacity: 0; }
       to { transform: translateX(0); opacity: 1; }
     }
   </style>
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king.css') %>">
   </head>
-<body class="theme-discord modern-embed-editor">
+<body class="modern-embed-editor">
   <%- include('header'); -%>
 
   <section class="dashboard-page settings-page modern-section">
@@ -589,13 +587,6 @@
   </section>
 
   <%- include('footer'); -%>
-  <script src="<%= asset('/alerts.js') %>"></script>
-  <script>
-    // Verificar se o sistema de alertas está disponível
-    if (typeof showSuccess === 'undefined') {
-      console.error('Sistema de alertas não carregado!');
-    }
-  </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     let welcomeFields = [];

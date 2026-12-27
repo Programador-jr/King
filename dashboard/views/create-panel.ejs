@@ -4,8 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
-    <link rel="stylesheet" href="<%= asset('/alerts.css') %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<%= asset('/index.css') %>">
@@ -35,15 +33,15 @@
         min-width: 0;
       }
       .preview-header { color: var(--discord-muted); font-size: 12px; margin-bottom: 10px; }
-      .discord-embed { background: var(--discord-secondary); border-radius: 4px; padding: 16px; border-left: 4px solid var(--embed-color, #5865F2); margin-bottom: 10px; }
+      .discord-embed { background: var(--discord-secondary); border-radius: 8px; padding: 16px; border-left: 4px solid var(--embed-color, #5865F2); margin-bottom: 10px; }
       .discord-embed-title { color: #fff; font-weight: 600; font-size: 16px; margin-bottom: 8px; }
       .discord-embed-description { color: var(--discord-text); font-size: 14px; line-height: 1.4; white-space: pre-wrap; }
       .discord-embed-field { margin-top: 10px; }
       .discord-embed-field-name { color: #fff; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
       .discord-embed-field-value { color: var(--discord-text); font-size: 14px; }
       .discord-embed-footer { color: var(--discord-muted); font-size: 12px; margin-top: 12px; }
-      .discord-embed-image { max-width: 100%; border-radius: 4px; margin-top: 12px; }
-      .discord-embed-thumbnail { max-width: 80px; max-height: 80px; border-radius: 4px; margin-left: 16px; }
+      .discord-embed-image { max-width: 100%; border-radius: 8px; margin-top: 12px; }
+      .discord-embed-thumbnail { max-width: 80px; max-height: 80px; border-radius: 8px; margin-left: 16px; }
 
       /* Embed editor (mesmo padrão do editor de abertura/fechamento) */
       .embed-builder { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
@@ -57,7 +55,7 @@
         border-radius: var(--radius-lg);
         padding: 20px;
         margin-bottom: 20px;
-        box-shadow: var(--shadow-md);
+
       }
 
       .panel-config-card h5 {
@@ -77,24 +75,19 @@
       .item-card:hover { background: rgba(0, 0, 0, 0.3); border-color: var(--theme-border); }
       .template-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; align-items: center; }
       .template-btn { background: var(--panel-bg); border: 1px solid var(--theme-border); color: var(--text-soft); padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 6px; position: relative; overflow: hidden; }
-      .template-btn:hover { background: rgba(var(--accent-rgb), 0.15); border-color: var(--accent); color: var(--text-main); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.25); }
-      .template-btn:active { transform: translateY(0); box-shadow: 0 2px 6px rgba(var(--accent-rgb), 0.2); }
+      .template-btn:hover { background: rgba(var(--accent-rgb), 0.15); border-color: var(--accent); color: var(--text-main);   }
+      .template-btn:active { transform: translateY(0);  }
       .template-btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent); transition: left 0.5s ease; }
       .template-btn:hover::before { left: 100%; }
       .template-btn i { font-size: 11px; }
-      
+
       /* Botão de sucesso */
       .btn-modern-success {
         background: linear-gradient(135deg, #28a745, #20c997) !important;
         border-color: #28a745 !important;
         color: white !important;
-        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3) !important;
+
         transition: all 0.3s ease !important;
-      }
-      
-      .btn-modern-success:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4) !important;
       }
       .json-editor {
         font-family: 'Consolas', monospace;
@@ -106,7 +99,7 @@
         width: 100%;
         height: 300px;
         padding: 10px;
-        border-radius: 4px;
+        border-radius: 8px;
       }
       .color-picker-wrapper { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
       .modal.show { display: block !important; }
@@ -178,8 +171,7 @@
 
       .embed-minimal-card:hover {
         border-color: var(--accent);
-        transform: translateY(-3px);
-        box-shadow: 0 8px 25px rgba(var(--accent-rgb), 0.15);
+
       }
 
       .embed-minimal-left {
@@ -201,7 +193,7 @@
         height: 12px;
         border-radius: 50%;
         flex-shrink: 0;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+
       }
 
       .embed-minimal-title {
@@ -410,14 +402,13 @@
 
       .embed-selector-item:hover {
         border-color: var(--accent);
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.15);
+
       }
 
       .embed-selector-item.active {
         border-color: var(--accent);
         background: rgba(var(--accent-rgb), 0.1);
-        box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+
       }
 
       .embed-selector-header {
@@ -437,7 +428,7 @@
         background: rgba(220, 53, 69, 0.1);
         border: 1px solid rgba(220, 53, 69, 0.3);
         color: #dc3545;
-        border-radius: 6px;
+        border-radius: 8px;
         padding: 4px 8px;
         font-size: 11px;
         cursor: pointer;
@@ -532,8 +523,9 @@
       }
     </style>
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king.css') %>">
   </head>
-  <body class="theme-discord modern-panel-editor">
+  <body class="modern-panel-editor">
     <%- include('header'); -%>
 
     <section class="dashboard-page settings-page modern-section">
@@ -754,7 +746,7 @@
     <!-- Modal Editar Botão -->
             <div class="mb-3">
     <!-- Modal Editar Botão -->
-    <div id="buttonModal" class="modal" tabindex="-1">
+    <div id="buttonModal" class="modal fade" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content bg-dark text-white">
           <div class="modal-header">
@@ -794,7 +786,7 @@
     </div>
 
     <!-- Modal Editar Pergunta -->
-    <div id="questionModal" class="modal" tabindex="-1">
+    <div id="questionModal" class="modal fade" tabindex="-1">
       <div class="modal-dialog">
         <div class="modal-content bg-dark text-white">
           <div class="modal-header">
@@ -841,7 +833,6 @@
 
     <%- include('footer'); -%>
     <script src="<%= asset('/settings-multiselect.js') %>"></script>
-    <script src="<%= asset('/alerts.js') %>"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
       let panelData = {
@@ -2238,18 +2229,5 @@
       }
     </script>
     
-    <!-- Exemplos de uso dos alertas (pode ser removido) -->
-    <script>
-      // Exemplos de como usar o sistema de alertas:
-      // showSuccess('Sucesso!', 'Operação concluída com sucesso.');
-      // showError('Erro', 'Ocorreu um erro ao processar sua solicitação.');
-      // showWarning('Atenção', 'Verifique os campos antes de continuar.');
-      // showInfo('Informação', 'O sistema foi atualizado.');
-      
-      // Exemplo de confirmação:
-      // showConfirm('Confirmar ação', 'Tem certeza?', () => {
-      //   showSuccess('Confirmado', 'Ação foi executada.');
-      // });
-    </script>
   </body>
 </html>

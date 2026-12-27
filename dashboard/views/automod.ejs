@@ -4,8 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-  <link rel="stylesheet" href="<%= asset('/style.css') %>">
-  <link rel="stylesheet" href="<%= asset('/alerts.css') %>">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="<%= asset('/index.css') %>">
@@ -18,7 +16,7 @@
       padding: 24px;
       margin-bottom: 20px;
     }
-    
+
     .settings-card h4 {
       margin-bottom: 20px;
       color: var(--text-main);
@@ -28,16 +26,16 @@
       align-items: center;
       gap: 10px;
     }
-    
+
     .toggle-switch {
       position: relative;
       display: inline-block;
       width: 50px;
       height: 26px;
     }
-    
+
     .toggle-switch input { opacity: 0; width: 0; height: 0; }
-    
+
     .toggle-slider {
       position: absolute;
       cursor: pointer;
@@ -45,9 +43,9 @@
       background-color: var(--panel-bg);
       border: 1px solid var(--theme-border);
       transition: 0.3s;
-      border-radius: 26px;
+      border-radius: 16px;
     }
-    
+
     .toggle-slider:before {
       position: absolute;
       content: "";
@@ -59,17 +57,17 @@
       transition: 0.3s;
       border-radius: 50%;
     }
-    
+
     .toggle-switch input:checked + .toggle-slider {
       background-color: var(--accent);
       border-color: var(--accent);
     }
-    
+
     .toggle-switch input:checked + .toggle-slider:before {
       transform: translateX(24px);
       background-color: white;
     }
-    
+
     .rule-card {
       background: var(--panel-bg);
       border: 1px solid var(--theme-border);
@@ -78,19 +76,19 @@
       margin-bottom: 12px;
       transition: all 0.3s;
     }
-    
+
     .rule-card.enabled {
       border-color: var(--accent);
       box-shadow: 0 0 0 1px var(--accent);
     }
-    
+
     .rule-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 12px;
     }
-    
+
     .rule-title {
       display: flex;
       align-items: center;
@@ -98,7 +96,7 @@
       font-weight: 600;
       color: var(--text-main);
     }
-    
+
     .rule-title i { color: var(--accent-text); }
     .rule-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
 
@@ -111,8 +109,9 @@
     }
   </style>
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king.css') %>">
   </head>
-<body class="theme-discord">
+<body>
   <%- include('header'); -%>
 
   <section class="dashboard-page settings-page">
@@ -454,7 +453,6 @@
   </div>
 
   <%- include('footer'); -%>
-  <script src="<%= asset('/alerts.js') %>"></script>
   <script src="<%= asset('/settings-multiselect.js') %>"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js"></script>
   <script>

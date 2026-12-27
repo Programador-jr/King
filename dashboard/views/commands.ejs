@@ -4,21 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-BmbxuPwQa2lc/FVzBcNJ7UAyJxM6wuqIj61tLrc4wSX0szH/Ev+nYRRuWlolflfl" crossorigin="anonymous">
     <link rel="stylesheet" href="<%= asset('/index.css') %>">
     <link rel="stylesheet" href="<%= asset('/commands.css') %>">
     <style>
       .accordion-collapse { transition: all 0.3s ease !important; }
-      
+
       /* Ícones simples nos accordions */
       .accordion-button {
         position: relative;
         padding-left: 48px;
         font-weight: 600;
       }
-      
+
       .accordion-button::before {
         content: '';
         position: absolute;
@@ -28,7 +27,7 @@
         width: 24px;
         height: 24px;
         background: var(--accent, #5865f2);
-        border-radius: 6px;
+        border-radius: 8px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -37,7 +36,7 @@
         font-family: 'Font Awesome 5 Free';
         font-weight: 900;
       }
-      
+
       /* Ícones por categoria */
       #acc_Música .accordion-button::before { content: '\f001'; }
       #acc_Administração .accordion-button::before { content: '\f085'; }
@@ -46,10 +45,10 @@
       #acc_Informações .accordion-button::before { content: '\f05a'; }
       #acc_filters .accordion-button::before { content: '\f1de'; background: var(--ok, #28a745); }
       #acc_mixes .accordion-button::before { content: '\f001'; background: var(--ok, #28a745); }
-      
+
       /* Ícone padrão */
       .accordion-button::before { content: '\f121'; }
-      
+
       /* Cards de informação */
       .info-card {
         display: flex;
@@ -62,12 +61,12 @@
         margin-bottom: 10px;
         transition: all 0.2s ease;
       }
-      
+
       .info-card:hover {
         border-color: var(--accent, #5865f2);
         background: var(--card-bg-hover, #34373c);
       }
-      
+
       .info-icon {
         width: 32px;
         height: 32px;
@@ -80,34 +79,34 @@
         font-size: 14px;
         flex-shrink: 0;
       }
-      
+
       .info-content {
         flex: 1;
       }
-      
+
       .info-title {
         font-weight: 600;
         color: var(--accent-text, #a9b8f5);
         font-size: 0.9rem;
         margin-bottom: 4px;
       }
-      
+
       .info-text {
         color: var(--text-soft, #dcddde);
         font-size: 0.9rem;
         line-height: 1.4;
       }
-      
+
       .info-text kbd {
         background: var(--code-bg, rgba(88, 101, 242, 0.14));
         border: 1px solid var(--code-border, rgba(88, 101, 242, 0.24));
-        border-radius: 4px;
+        border-radius: 8px;
         padding: 2px 6px;
         font-family: 'Courier New', monospace;
         font-size: 0.85rem;
         color: var(--code-text, #e0e3ff);
       }
-      
+
       /* Botões de ação */
       .action-btn {
         display: inline-flex;
@@ -118,22 +117,22 @@
         color: var(--accent-text, #a9b8f5);
         text-decoration: none;
         border: 1px solid var(--accent, #5865f2);
-        border-radius: 4px;
+        border-radius: 8px;
         font-size: 0.8rem;
         font-weight: 500;
         transition: all 0.2s ease;
       }
-      
+
       .action-btn:hover {
         background: var(--accent, #5865f2);
         color: white;
         text-decoration: none;
       }
-      
+
       .action-btn i {
         font-size: 0.75rem;
       }
-      
+
       /* Botões centralizados simples */
       .btn, .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light, .btn-dark {
         display: inline-flex;
@@ -144,51 +143,51 @@
         padding: 8px 16px;
         font-weight: 500;
       }
-      
+
       .btn i {
         margin-right: 4px;
       }
-      
+
       /* List-group com ícones */
       .list-group-item {
         display: flex;
         align-items: center;
         gap: 8px;
       }
-      
+
       /* Responsividade simples */
       @media (max-width: 768px) {
         .accordion-button {
           padding-left: 40px;
           font-size: 0.9rem;
         }
-        
+
         .accordion-button::before {
           width: 20px;
           height: 20px;
           font-size: 10px;
           left: 8px;
         }
-        
+
         .info-card {
           padding: 10px;
           gap: 10px;
         }
-        
+
         .info-icon {
           width: 28px;
           height: 28px;
           font-size: 12px;
         }
-        
+
         .info-title {
           font-size: 0.85rem;
         }
-        
+
         .info-text {
           font-size: 0.85rem;
         }
-        
+
         .btn, .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light, .btn-dark {
           min-height: 36px;
           padding: 6px 12px;
@@ -198,8 +197,9 @@
     </style>
     <title>Comandos | <%= websiteInfo.name %></title>
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king.css') %>">
   </head>
-  <body class="commands-page theme-discord">
+  <body class="commands-page">
     <%- include('header'); -%>
     <%
       const resolveHelpDetails = (cmd) => {
@@ -507,7 +507,6 @@
         </div>
       </div>
     </section>
-     <button class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'});">↑</button>
     <%- include('footer'); -%>
 
     <script>

@@ -1,412 +1,99 @@
 <%
   const currentPath = (req && (req.path || req.originalUrl)) || "/";
-  const isActive = (path) => currentPath === path || currentPath.startsWith(path + "/");
+  const startsWith = (path) => currentPath === path || currentPath.startsWith(path + "/");
   const inviteUrl = `https://discord.com/oauth2/authorize?client_id=${bot.id}&scope=bot%20applications.commands&permissions=2102658175`;
+  const isDev = typeof isDevUser !== "undefined" && isDevUser;
+  const token = typeof csrfToken !== "undefined" ? csrfToken : "";
 
-  // Celular: destinos da barra inferior e atalhos da folha Explorar, que sobe da base da tela
-  const bottomLinks = [
-    { href: "/", icon: "fa-home", label: "Início" },
-    { href: "/commands", icon: "fa-terminal", label: "Comandos" },
-    { href: "/player", icon: "fa-music", label: "Player" },
-    { href: "/perfil", icon: "fa-user", label: "Perfil", active: currentPath === "/perfil" },
-  ];
+  const home = { href: "/", icon: "fa-home", label: "Início", active: currentPath === "/" };
+  const player = { href: "/player", icon: "fa-play", label: "Player" };
+  const quiz = { href: "/quiz", icon: "fa-headphones", label: "Quiz" };
+  const store = { href: "/perfil/loja", icon: "fa-store", label: "Loja" };
+  const servers = { href: "/dashboard", icon: "fa-server", label: "Servidores", active: ["/dashboard", "/queue", "/queuedashboard", "/tickets"].some(startsWith) };
+  const profile = { href: "/perfil", icon: "fa-user", label: "Perfil", active: startsWith("/perfil") && !startsWith("/perfil/loja") };
   const exploreGroups = [
     { title: "Sua conta", links: [
-      { href: "/dashboard", icon: "fa-server", label: "Servidores" },
+      { ...servers, active: currentPath === "/dashboard" },
       { href: "/queuedashboard", icon: "fa-stream", label: "Filas" },
-      { href: "/perfil/loja", icon: "fa-store", label: "Loja" },
-      { href: "/quiz", icon: "fa-headphones", label: "Quiz" },
+      player, quiz, store,
       { href: "/perfil/ranking", icon: "fa-trophy", label: "Ranking" },
       { href: "/perfil/presentear", icon: "fa-gift", label: "Presentear" },
     ] },
     { title: "King", links: [
+      { href: "/commands", icon: "fa-terminal", label: "Comandos" },
       { href: "/docs", icon: "fa-book-open", label: "Ajuda" },
       { href: "/status", icon: "fa-heartbeat", label: "Status" },
-      { href: "https://discord.gg/NypBbRgBJ3", icon: "fa-headset", label: "Suporte", external: true },
+      { href: inviteUrl, icon: "fa-plus", label: "Adicionar", external: true },
       { href: `https://top.gg/bot/${bot.id}/vote`, icon: "fa-vote-yea", label: "Votar", external: true },
-      { href: inviteUrl, icon: "fa-plus-circle", label: "Adicionar", external: true },
-      { href: "https://github.com/Programador-jr/King", icon: "fa-github", brand: true, label: "GitHub", external: true },
-      ...(typeof isDevUser !== "undefined" && isDevUser ? [{ href: "/dev", icon: "fa-user-shield", label: "Dev Panel" }] : []),
+      { href: "https://discord.gg/NypBbRgBJ3", icon: "fa-headset", label: "Suporte", external: true },
+      ...(isDev ? [{ href: "/dev", icon: "fa-user-shield", label: "Painel dev" }] : []),
     ] },
   ];
-  const isCurrent = (link) => link.active ?? (link.href === "/" ? currentPath === "/" : isActive(link.href));
-  // Fora dos destinos fixos, o botao do meio assume o icone da secao aberta
-  const openSection = bottomLinks.some(isCurrent) ? null : exploreGroups.flatMap((group) => group.links).find((link) => !link.external && isCurrent(link));
+  const isCurrent = (link) => link.active ?? startsWith(link.href);
+  const loginUrl = `/login?redirect=${encodeURIComponent(currentPath)}`;
+  const avatarUrl = user?.id && (user.avatar
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=96`
+    : `https://cdn.discordapp.com/embed/avatars/${Number(user.discriminator || 0) % 5}.png`);
 %>
+<nav class="k-rail" aria-label="Principal">
+  <a class="k-logo" href="/" aria-label="<%= bot.username %>, início"><img src="<%= bot.avatar %>" alt=""></a>
+  <% [home, player, quiz, store, servers].forEach((link) => { %>
+    <a class="k-rail-link" href="<%= link.href %>"<% if (isCurrent(link)) { %> aria-current="page"<% } %>><i class="fas <%= link.icon %>" aria-hidden="true"></i><%= link.label %></a>
+  <% }) %>
+  <button type="button" class="k-rail-link is-last" data-sheet="k-explore"><i class="fas fa-th-large" aria-hidden="true"></i>Explorar</button>
+  <% if (avatarUrl) { %>
+    <a class="k-rail-link" href="/perfil"<% if (isCurrent(profile)) { %> aria-current="page"<% } %>><img class="k-avatar" src="<%= avatarUrl %>" alt="">Perfil</a>
+  <% } else { %>
+    <a class="k-rail-link" href="<%= loginUrl %>"><i class="fab fa-discord" aria-hidden="true"></i>Entrar</a>
+  <% } %>
+</nav>
 
-<div class="wrapper">
-  <nav aria-label="Navegação principal">
-    <div class="content">
-      <a class="brand" href="/">
-        <img src="<%= bot.avatar %>" alt="<%= bot.username %>">
-        <span><%= bot.username %> Dashboard</span>
-      </a>
+<nav class="k-nav" aria-label="Navegação">
+  <% [home, player, null, quiz, profile].forEach((link) => { %>
+    <% if (link) { %><a href="<%= link.href %>"<% if (isCurrent(link)) { %> aria-current="page"<% } %>><i class="fas <%= link.icon %>" aria-hidden="true"></i><%= link.label %></a>
+    <% } else { %><button type="button" data-sheet="k-explore"><i class="fas fa-th-large" aria-hidden="true"></i>Explorar</button><% } %>
+  <% }) %>
+</nav>
 
-      <ul class="links modern-nav" id="nav-links">
-        <li>
-          <a href="/" class="nav-link <%= isActive('/') && !isActive('/dashboard') && !isActive('/commands') && !isActive('/docs') && !isActive('/queue') && !isActive('/queuedashboard') && !isActive('/status') && !isActive('/termos') && !isActive('/privacidade') ? 'active-link' : '' %>">
-            <i class="fas fa-home"></i>
-            <span>Início</span>
-          </a>
-        </li>
-        <li>
-          <a href="/commands" class="nav-link <%= isActive('/commands') ? 'active-link' : '' %>">
-            <i class="fas fa-terminal"></i>
-            <span>Comandos</span>
-          </a>
-        </li>
-        <li>
-          <a href="/docs" class="nav-link <%= isActive('/docs') ? 'active-link' : '' %>">
-            <i class="fas fa-book-open"></i>
-            <span>Ajuda</span>
-          </a>
-        </li>
-        <li>
-          <a href="/dashboard" class="nav-link <%= isActive('/dashboard') ? 'active-link' : '' %>">
-            <i class="fas fa-tachometer-alt"></i>
-            <span>Dashboard</span>
-          </a>
-        </li>
-        <% if (typeof isDevUser !== 'undefined' && isDevUser) { %>
-        <li>
-          <a href="/dev" class="nav-link <%= isActive('/dev') ? 'active-link' : '' %>">
-            <i class="fas fa-user-shield"></i>
-            <span>Dev Panel</span>
-          </a>
-        </li>
-        <% } %>
-        <li>
-          <a href="/player" class="nav-link <%= isActive('/player') || isActive('/queuedashboard') || isActive('/queue') ? 'active-link' : '' %>">
-            <i class="fas fa-music"></i>
-            <span>Player</span>
-          </a>
-        </li>
-        <li>
-          <a href="/quiz" class="nav-link <%= isActive('/quiz') ? 'active-link' : '' %>">
-            <i class="fas fa-headphones"></i>
-            <span>Quiz</span>
-          </a>
-        </li>
-        <li>
-          <a href="<%= inviteUrl %>" target="_blank" rel="noopener noreferrer" class="nav-link">
-            <i class="fas fa-plus-circle"></i>
-            <span>Adicionar</span>
-          </a>
-        </li>
-        <li>
-          <a
-            href="https://github.com/Programador-jr/King"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="nav-link nav-link-icon"
-            aria-label="GitHub"
-            title="GitHub"
-          >
-            <i class="fab fa-github"></i>
-          </a>
-        </li>
-        <li class="nav-theme">
-          <input
-            id="theme-toggle"
-            class="theme-switch-input"
-            type="checkbox"
-            role="switch"
-            aria-label="Alternar tema"
-          >
-          <label class="theme-switch-control" for="theme-toggle" title="Alternar tema">
-            <span class="theme-switch-thumb" aria-hidden="true">
-              <i class="fas fa-moon theme-icon theme-icon-moon"></i>
-              <i class="fas fa-bolt theme-icon theme-icon-bolt"></i>
-            </span>
-          </label>
-        </li>
-
-        </ul>
-      
-      <!-- Avatar do usuário na barra principal -->
-      <div class="nav-auth">
-          <% 
-          let avatarUrl = '';
-          if (user && user.id) { 
-            avatarUrl = user.avatar
-              ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=64`
-              : `https://cdn.discordapp.com/embed/avatars/${Number(user.discriminator || 0) % 5}.png`;
-          %>
-            <div class="user-avatar-container">
-              <a href="/perfil" title="Ver meu perfil" aria-label="Ver meu perfil"><img src="<%= avatarUrl %>" alt="" class="user-avatar"></a>
-            </div>
-          <% } else { %>
-            <button
-              class="auth-btn"
-              onclick="location.href='/login?redirect=<%= encodeURIComponent(currentPath) %>'"
-              type="button"
-            >
-              Login
-            </button>
-          <% } %>
-        </div>
-    </div>
-  </nav>
-</div>
-
-<!-- Celular: folha Explorar e barra inferior -->
-<div id="site-explore" class="site-explore" role="dialog" aria-modal="true" aria-labelledby="site-explore-title" tabindex="-1" hidden>
-  <div class="site-explore-inner">
-    <div class="site-explore-top">
-      <h2 id="site-explore-title">Explorar</h2>
-      <div class="nav-theme">
-        <input id="site-explore-theme" class="theme-switch-input" type="checkbox" role="switch" aria-label="Alternar tema">
-        <label class="theme-switch-control" for="site-explore-theme" title="Alternar tema">
-          <span class="theme-switch-thumb" aria-hidden="true">
-            <i class="fas fa-moon theme-icon theme-icon-moon"></i>
-            <i class="fas fa-bolt theme-icon theme-icon-bolt"></i>
-          </span>
-        </label>
-      </div>
+<dialog class="k-sheet" id="k-explore" aria-label="Explorar">
+  <div class="k-sheet-body k-explore">
+    <div class="k-account">
+      <% if (avatarUrl) { %>
+        <img src="<%= avatarUrl %>" alt=""><b><%= user.global_name || user.username %></b>
+        <button type="button" class="k-btn" onclick="this.closest('dialog').close(); openLogoutModal()">Sair</button>
+      <% } else { %>
+        <b>Explorar</b><a class="k-btn is-main" href="<%= loginUrl %>"><i class="fab fa-discord" aria-hidden="true"></i>Entrar</a>
+      <% } %>
     </div>
     <% exploreGroups.forEach((group) => { %>
       <section>
         <h3><%= group.title %></h3>
         <ul>
           <% group.links.forEach((link) => { %>
-            <li><a href="<%= link.href %>"<% if (link.external) { %> target="_blank" rel="noopener noreferrer"<% } else if (isCurrent(link)) { %> aria-current="page"<% } %>><i class="<%= link.brand ? 'fab' : 'fas' %> <%= link.icon %>" aria-hidden="true"></i><span><%= link.label %></span></a></li>
+            <li><a href="<%= link.href %>"<% if (link.external) { %> target="_blank" rel="noopener noreferrer"<% } else if (isCurrent(link)) { %> aria-current="page"<% } %>><i class="fas <%= link.icon %>" aria-hidden="true"></i><%= link.label %></a></li>
           <% }) %>
         </ul>
       </section>
     <% }) %>
   </div>
-</div>
+</dialog>
 
-<nav class="site-bottom-nav" aria-label="Navegação inferior">
-  <% bottomLinks.forEach((link, index) => { %>
-    <% if (index === 2) { %>
-      <button type="button" class="site-bottom-more" id="site-bottom-more" aria-controls="site-explore" aria-expanded="false" aria-label="Explorar todas as seções">
-        <span class="site-bottom-more-circle" aria-hidden="true"><i class="fas <%= openSection?.icon || 'fa-th-large' %>"></i></span>
-        <span class="site-bottom-more-label" aria-hidden="true">Explorar</span>
-      </button>
-    <% } %>
-    <a href="<%= link.href %>"<% if (isCurrent(link)) { %> aria-current="page"<% } %>><i class="fas <%= link.icon %>" aria-hidden="true"></i><span><%= link.label %></span></a>
-  <% }) %>
-</nav>
-
-<% if (user && user.id) { %>
-<!-- Modal de Confirmação de Logout -->
-<div id="logoutModal" class="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle" aria-describedby="logoutModalText">
-  <div class="logout-modal-overlay" onclick="closeLogoutModal()"></div>
-  <div class="logout-modal-content">
-    <div class="logout-modal-header">
-      <div class="logout-modal-icon">
-        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-      </div>
-      <div class="logout-modal-user-info">
-        <h3 id="logoutModalTitle">Confirmar Logout</h3>
-      </div>
-      <button type="button" class="logout-modal-close" onclick="closeLogoutModal()" aria-label="Fechar">
-        <i class="fas fa-times" aria-hidden="true"></i>
-      </button>
-    </div>
-    <div class="logout-modal-body">
-      <p id="logoutModalText">Tem certeza que deseja sair do dashboard?</p>
-    </div>
-    <div class="logout-modal-footer">
-      <button type="button" class="btn btn-success" id="logoutModalCancel" onclick="closeLogoutModal()">Cancelar</button>
-      <form method="POST" action="/logout" style="display:inline;">
-        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-        <button class="btn btn-danger" type="submit">
-        <i class="fas fa-sign-out-alt"></i> Confirmar Saída
-        </button>
+<% if (avatarUrl) { %>
+<dialog class="k-sheet" id="k-logout" aria-labelledby="k-logout-title">
+  <div class="k-sheet-body">
+    <div><h2 id="k-logout-title">Sair da conta?</h2><p>Para voltar, é só entrar com o Discord de novo.</p></div>
+    <div class="k-sheet-actions">
+      <form method="POST" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= token %>">
+        <button class="k-btn is-danger" type="submit">Sair</button>
       </form>
+      <button type="button" class="k-btn" data-close-sheet>Cancelar</button>
     </div>
   </div>
-</div>
+</dialog>
 <% } %>
 
-<script src="<%= asset('/alerts.js') %>" data-alerts-css="<%= asset('/alerts.css') %>"></script>
-<script>
-  (() => {
-    const THEME_KEY = 'king-dashboard-theme';
-
-    function applyTheme(theme) {
-      const finalTheme = (theme === 'king' || theme === 'discord') ? theme : 'king';
-      document.documentElement.setAttribute('data-theme', finalTheme);
-
-      if (document.body) {
-        document.body.classList.remove('theme-discord', 'theme-king');
-        document.body.classList.add('theme-' + finalTheme);
-      }
-
-      // Um interruptor no menu do topo e outro no painel Explorar
-      document.querySelectorAll('.theme-switch-input').forEach((toggle) => {
-        toggle.checked = finalTheme === 'king';
-      });
-      document.querySelectorAll('.theme-switch-control').forEach((control) => {
-        control.title = finalTheme === 'king' ? 'Mudar para Discord' : 'Mudar para King';
-      });
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      applyTheme(localStorage.getItem(THEME_KEY) || 'king');
-
-      document.querySelectorAll('.theme-switch-input').forEach((toggle) => {
-        toggle.addEventListener('change', () => {
-          const next = toggle.checked ? 'king' : 'discord';
-          localStorage.setItem(THEME_KEY, next);
-          applyTheme(next);
-        });
-      });
-
-      function ensureToastContainer() {
-        let container = document.querySelector('.toast-container');
-        if (container) return container;
-        container = document.createElement('div');
-        container.className = 'toast-container';
-        document.body.appendChild(container);
-        return container;
-      }
-
-      function showToast(message, type = 'info', duration = 4000) {
-        if (!message || typeof message !== 'string') return;
-        const toastContainer = ensureToastContainer();
-
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-
-        const icons = {
-          success: 'fa-check-circle',
-          error: 'fa-times-circle',
-          warning: 'fa-exclamation-circle',
-          info: 'fa-info-circle'
-        };
-        const icon = icons[type] || 'fa-info-circle';
-
-        toast.innerHTML = `
-          <i class="fas ${icon} toast-icon"></i>
-          <span class="toast-message"></span>
-          <button class="toast-close" type="button" aria-label="Fechar"><i class="fas fa-times"></i></button>
-        `;
-
-        const messageEl = toast.querySelector('.toast-message');
-        if (messageEl) messageEl.textContent = message;
-
-        const closeBtn = toast.querySelector('.toast-close');
-        if (closeBtn) closeBtn.addEventListener('click', () => toast.remove());
-
-        toastContainer.appendChild(toast);
-
-        const timeout = Math.max(800, Number(duration) || 4000);
-        setTimeout(() => {
-          toast.style.animation = 'slideOutRight 0.3s ease forwards';
-          setTimeout(() => toast.remove(), 300);
-        }, timeout);
-      }
-
-      window.showToast = showToast;
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const alertSystem = window.alertSystem || new AlertSystem();
-      const errorParam = urlParams.get('error');
-      if (errorParam) alertSystem.error('Erro!', errorParam);
-      const successParam = urlParams.get('success');
-      if (successParam) alertSystem.success('Sucesso!', successParam);
-
-      const backToTopBtn = document.querySelector('.back-to-top') || document.createElement('button');
-      if (!backToTopBtn.parentElement) {
-        backToTopBtn.className = 'back-to-top';
-        backToTopBtn.type = 'button';
-        backToTopBtn.innerHTML = '<i class="fas fa-arrow-up"></i>';
-        backToTopBtn.setAttribute('aria-label', 'Voltar ao topo');
-        document.body.appendChild(backToTopBtn);
-      }
-
-      const syncBackToTop = () => {
-        if (window.scrollY > 300) backToTopBtn.classList.add('visible');
-        else backToTopBtn.classList.remove('visible');
-      };
-
-      syncBackToTop();
-      window.addEventListener('scroll', syncBackToTop, { passive: true });
-      backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-
-      const explore = document.getElementById('site-explore');
-      const exploreButton = document.getElementById('site-bottom-more');
-      const bottomNav = document.querySelector('.site-bottom-nav');
-      const exploreIcon = exploreButton.querySelector('i');
-      const sectionIcon = exploreIcon.className;
-      const mobile = window.matchMedia('(max-width: 1023px)');
-
-      const setExplore = (open, restoreFocus = true) => {
-        if (open === !explore.hidden) return;
-        explore.hidden = !open;
-        explore.firstElementChild.scrollTop = 0;
-        exploreButton.setAttribute('aria-expanded', String(open));
-        exploreIcon.className = open ? 'fas fa-times' : sectionIcon;
-        document.documentElement.classList.toggle('site-explore-active', open);
-        // Com o painel aberto, só ele e a barra recebem toque e teclado
-        [...document.body.children].forEach((element) => {
-          if (element !== explore && element !== bottomNav) element.inert = open;
-        });
-        if (open) explore.focus();
-        else if (restoreFocus) exploreButton.focus();
-      };
-
-      exploreButton.addEventListener('click', () => setExplore(explore.hidden));
-      // Tocar fora da folha fecha
-      explore.addEventListener('click', (e) => {
-        if (e.target === explore) setExplore(false);
-      });
-      explore.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setExplore(false, false)));
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setExplore(false);
-      });
-      mobile.addEventListener('change', () => setExplore(false, false));
-      window.addEventListener('pageshow', (e) => {
-        if (e.persisted) setExplore(false, false);
-      });
-    });
-
-    applyTheme(localStorage.getItem(THEME_KEY) || 'king');
-  })();
-
-  // Funções dos Modais
-  let logoutOpener = null;
-
-  function openLogoutModal() {
-    const modal = document.getElementById('logoutModal');
-    if (!modal) return;
-    logoutOpener = document.activeElement;
-    modal.classList.add('show');
-    document.getElementById('logoutModalCancel').focus();
-  }
-
-  function closeLogoutModal() {
-    const modal = document.getElementById('logoutModal');
-    if (!modal) return;
-    modal.classList.remove('show');
-    document.body.style.overflow = '';
-    logoutOpener?.focus();
-    logoutOpener = null;
-  }
-
-  // Com a janela aberta, ESC fecha e o Tab circula só entre os botões dela
-  document.addEventListener('keydown', (e) => {
-    const modal = document.getElementById('logoutModal');
-    if (!modal?.classList.contains('show')) return;
-
-    if (e.key === 'Escape') {
-      closeLogoutModal();
-      return;
-    }
-    if (e.key !== 'Tab') return;
-
-    const buttons = [...modal.querySelectorAll('button')];
-    const edge = e.shiftKey ? buttons[0] : buttons[buttons.length - 1];
-    if (document.activeElement === edge || !modal.contains(document.activeElement)) {
-      e.preventDefault();
-      (e.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
-    }
-  });
-
-</script>
+<script src="<%= asset('/king.js') %>"></script>
 <script src="<%= asset('/loading.js') %>" defer data-logo="<%= bot.avatar %>"></script>
 <script src="<%= asset('/numbers.js') %>" defer></script>
-<script src="<%= asset('/security.js') %>" defer data-csrf-token="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>"></script>
+<script src="<%= asset('/security.js') %>" defer data-csrf-token="<%= token %>"></script>

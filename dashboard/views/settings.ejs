@@ -4,8 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="<%= bot.avatar %>">
-    <link rel="stylesheet" href="<%= asset('/style.css') %>">
-    <link rel="stylesheet" href="<%= asset('/alerts.css') %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<%= asset('/index.css') %>">
@@ -19,24 +17,24 @@
         min-width: 70px;
         outline: none !important;
       }
-      
+
       #autoplay-label.saving {
         opacity: 0.7;
         color: var(--accent-soft);
       }
-      
+
 /* Animação suave para o toggle */
       .form-check-input:checked {
         background-color: var(--accent);
         border-color: var(--accent);
         transition: all 0.2s ease;
       }
-      
+
       .form-check-input:focus {
         border-color: var(--accent);
-        box-shadow: 0 0 0 0.2rem rgba(var(--accent-rgb), 0.25);
+
       }
-      
+
       /* Estilo para informações da fila */
       .queue-info {
         background: var(--panel-bg);
@@ -46,22 +44,22 @@
         margin: 12px 0;
         font-size: 14px;
       }
-      
+
       .queue-info p {
         margin: 0;
         color: var(--text-main);
       }
-      
+
       .queue-info strong {
         color: var(--accent-text);
       }
-      
+
       .queue-info #queueCount {
         font-weight: 600;
         color: var(--accent-text);
         font-size: 16px;
       }
-      
+
       /* CSS específico para garantir funcionamento do botão salvar */
       .settings-actions button[type="submit"] {
         pointer-events: auto !important;
@@ -69,25 +67,20 @@
         cursor: pointer !important;
         transition: all 0.3s ease !important;
       }
-      
+
       .settings-actions button[type="submit"]:disabled {
         pointer-events: none !important;
         opacity: 0.7 !important;
         cursor: not-allowed !important;
       }
-      
-      .settings-actions button[type="submit"]:not(:disabled):hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 4px 12px rgba(88, 101, 242, 0.3) !important;
-      }
-      
+
       /* Forçar visibilidade do texto do botão */
       .settings-actions button[type="submit"] span {
         display: inline-block !important;
         visibility: visible !important;
         opacity: 1 !important;
       }
-      
+
       .settings-actions button[type="submit"] i {
         display: inline-block !important;
         visibility: visible !important;
@@ -96,8 +89,9 @@
       }
     </style>
     <link rel="stylesheet" href="<%= asset('/panel-refresh.css') %>">
+    <link rel="stylesheet" href="<%= asset('/king.css') %>">
   </head>
-  <body class="theme-discord modern-settings">
+  <body class="modern-settings">
     <%- include('header'); -%>
 
     <section class="dashboard-page settings-page modern-section">
@@ -622,7 +616,6 @@
 
     <%- include('footer'); -%>
     <script src="<%= asset('/settings-multiselect.js') %>"></script>
-    <script src="<%= asset('/alerts.js') %>"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.bundle.min.js"></script>
     
     <script>

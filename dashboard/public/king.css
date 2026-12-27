@@ -1,0 +1,154 @@
+/* Base visual do King. Carrega por último em todas as páginas.
+   Espaços: 4 8 16 24 40 64. Cantos: 8 (capas), 12 (controles), 16 (folhas). Sem sombras: a camada muda pelo tom. */
+@font-face { font-family: Geist; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --k-bg: #050506;
+  --k-1: #101114;
+  --k-2: #1b1d21;
+  --k-line: #26282d;
+  --k-text: #f5f6f7;
+  --k-muted: #9a9ea6;
+  --k-accent: #00bfff;
+  --k-on-accent: #00131a;
+  --k-rail: 88px;
+  --k-nav: 0px;
+  --k-in: 480ms cubic-bezier(0.32, 0.72, 0, 1);
+  --k-out: 320ms cubic-bezier(0.4, 0, 1, 1);
+}
+/* As páginas que ainda usam os nomes antigos recebem os tons novos. */
+body {
+  --bg-900: var(--k-bg); --bg-800: var(--k-1); --bg-700: var(--k-1); --bg-main: var(--k-bg); --bg-surface: var(--k-1); --bg-elevated: var(--k-2); --page-bg: var(--k-bg);
+  --card-bg: var(--k-1); --card-bg-soft: var(--k-1); --card-bg-strong: var(--k-1); --card-bg-hover: var(--k-2); --panel-bg: var(--k-1); --table-bg: var(--k-1); --table-row-hover: var(--k-2);
+  --text-100: var(--k-text); --text-300: var(--k-text); --text-400: var(--k-muted); --text-500: var(--k-muted); --text-main: var(--k-text); --text-soft: #c9ccd2; --text-muted: var(--k-muted);
+  --theme-border: var(--k-line); --theme-border-soft: var(--k-line); --theme-border-strong: var(--k-accent); --border-500: var(--k-line); --border-subtle: 1px solid var(--k-line);
+  --panel-surface: var(--k-1); --panel-surface-raised: var(--k-2); --panel-divider: var(--k-line); --panel-copy-muted: var(--k-muted); --panel-control-height: 48px; --panel-radius: 12px; --panel-card-radius: 12px;
+  --danger: #ff5c77; --ok: #35d07f; --heading-accent: var(--k-text); --shadow-soft: none; --shadow-sm: none; --shadow-md: none; --shadow-lg: none; --shadow-accent: none;
+  --font-body: Geist, system-ui, sans-serif; --font-heading: Geist, system-ui, sans-serif;
+  background: var(--k-bg); font-size: 16px; line-height: 1.5; overflow-x: clip;
+}
+body :is(h1, h2, h3) { font-weight: 600; letter-spacing: -0.03em; }
+html { overflow-x: clip; }
+::-webkit-scrollbar-thumb { border-color: var(--k-bg); background: var(--k-line); }
+
+/* ---------- Botões ---------- */
+.k-btn, body .btn-modern, body .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: var(--k-2); color: var(--k-text); font-size: 1rem; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-align: center; text-transform: none; }
+.k-btn:hover, body .btn-modern:hover, body .btn:hover { background: var(--k-line); color: var(--k-text); }
+.k-btn.is-main, body :is(.btn-modern-primary, .btn-primary, .btn-success) { background: var(--k-accent) !important; color: var(--k-on-accent); }
+.k-btn.is-main:hover, body :is(.btn-modern-primary, .btn-primary, .btn-success):hover { background: #4dd2ff !important; color: var(--k-on-accent); }
+.k-btn.is-danger, body .btn-danger { background: var(--danger) !important; color: #1f0007; }
+.k-btn.is-danger:hover, body .btn-danger:hover { background: #ff7890 !important; color: #1f0007; }
+body .btn-sm { min-height: 40px; padding: 0 16px; font-size: 0.94rem; }
+body .btn-close { min-height: 0; }
+
+body.modern-settings .section-description, body .settings-page .section-header p.section-description { max-width: none; margin-inline: 0; text-align: left; }
+body.commands-page { background: var(--k-bg); }
+
+/* ---------- Menu lateral ---------- */
+.k-rail { position: fixed; inset: 0 auto 0 0; z-index: 1000; display: none; flex-direction: column; align-items: center; gap: 8px; width: var(--k-rail); padding: 24px 0; overflow-y: auto; border-right: 1px solid var(--k-line); background: var(--k-bg); scrollbar-width: none; }
+.k-rail .k-logo { width: 40px; height: 40px; margin-bottom: 16px; border-radius: 50%; }
+.k-rail .k-logo img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.k-rail-link { display: grid; flex: none; justify-items: center; align-content: center; gap: 4px; width: 72px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--k-muted); font-size: 0.75rem; line-height: 1.2; }
+.k-rail-link i { font-size: 1.1rem; }
+.k-rail-link:hover { background: var(--k-1); color: var(--k-text); }
+.k-rail-link[aria-current] { background: var(--k-2); color: var(--k-text); }
+.k-rail .is-last { margin-top: auto; }
+.k-rail .k-avatar { width: 32px; height: 32px; border-radius: 50%; }
+
+/* ---------- Barra do celular ---------- */
+.k-nav { position: fixed; inset: auto 0 0; z-index: 1000; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--k-nav); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--k-line); background: var(--k-bg); }
+.k-nav :is(a, button) { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--k-muted); font-size: 0.75rem; line-height: 1.2; }
+.k-nav i { font-size: 1.1rem; }
+.k-nav [aria-current] { color: var(--k-text); }
+
+@media (min-width: 1024px) {
+  body { padding-left: var(--k-rail); }
+  .k-rail { display: flex; }
+  .k-nav { display: none; }
+}
+@media (max-width: 1023px) {
+  :root { --k-nav: calc(64px + env(safe-area-inset-bottom, 0px)); --k-rail: 0px; }
+  body { --bottom-nav-height: var(--k-nav); padding-bottom: var(--k-nav); }
+}
+
+/* ---------- Pop-ups: folha que sobe da base e desce ao fechar ---------- */
+body dialog.k-sheet { position: fixed; inset: auto 0 0; width: min(560px, 100%); max-width: none; max-height: 88dvh; margin: 0 auto; padding: 0; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 16px 16px 0 0; background: var(--k-1); color: var(--k-text); }
+dialog.k-sheet.is-wide { width: min(960px, 100%); }
+dialog.k-sheet[open] { animation: k-rise var(--k-in) both; }
+dialog.k-sheet[open]::backdrop { background: rgb(0 0 0 / 60%); backdrop-filter: none; animation: k-fade 480ms ease both; }
+dialog.k-sheet.is-closing { animation: k-fall var(--k-out) both; }
+dialog.k-sheet.is-closing::backdrop { animation: k-fade 320ms ease reverse both; }
+@keyframes k-rise { from { transform: translateY(100%); } }
+@keyframes k-fall { to { transform: translateY(100%); } }
+@keyframes k-fade { from { opacity: 0; } }
+dialog.k-sheet::before { content: ""; display: block; width: 40px; height: 4px; margin: 16px auto 0; border-radius: 4px; background: var(--k-line); }
+.k-sheet-body { display: grid; gap: 24px; padding: 24px 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.k-sheet-body :is(h2, h3, p) { margin: 0; text-align: left; }
+.k-sheet-body h2 { font-size: 1.5rem; }
+.k-sheet-body p { color: var(--k-muted); white-space: pre-wrap; }
+.k-sheet-body p:empty { display: none; }
+.k-sheet-actions { display: grid; gap: 8px; }
+.k-sheet-actions form { display: grid; }
+html:has(dialog.k-sheet[open]) { overflow: hidden; }
+
+.k-explore h3 { margin-bottom: 8px; color: var(--k-muted); font-size: 0.94rem; font-weight: 500; letter-spacing: 0; }
+.k-explore section { width: auto; margin: 0; }
+.k-explore ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.k-explore li a { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 88px; border-radius: 12px; background: var(--k-2); color: var(--k-text); font-size: 0.88rem; text-align: center; }
+.k-explore li a:hover { background: var(--k-line); }
+.k-explore li i { color: var(--k-accent); font-size: 1.25rem; }
+.k-explore li a[aria-current] { background: var(--k-line); }
+.k-account { display: flex; align-items: center; gap: 16px; }
+.k-account img { width: 48px; height: 48px; border-radius: 50%; }
+.k-account b { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Janelas do Bootstrap seguem o mesmo movimento até as páginas delas serem refeitas. */
+body .modal.fade .modal-dialog { transform: translateY(100%); transition: transform var(--k-out); }
+body .modal.show .modal-dialog { transform: none; transition: transform var(--k-in); }
+body .modal { padding: 0 !important; }
+body .modal-dialog { display: flex; align-items: flex-end; min-height: 100%; max-width: 560px; margin: 0 auto; }
+body .modal-dialog.modal-lg { max-width: 960px; }
+body .modal-content { max-height: 88dvh; overflow-y: auto; border: 0 !important; border-radius: 16px 16px 0 0; background: var(--k-1) !important; }
+body .modal-backdrop.show { opacity: 0.6; }
+
+/* ---------- Avisos ---------- */
+.k-toasts { position: fixed; bottom: calc(var(--k-nav) + 16px); left: calc(var(--k-rail) + 16px); top: auto; right: auto; z-index: 3000; display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); margin: 0; padding: 0; border: 0; overflow: visible; background: none; }
+.k-toast { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 8px 8px 16px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-2); color: var(--k-text); animation: k-toast-in var(--k-in) both; }
+.k-toast.is-leaving { animation: k-toast-out var(--k-out) both; }
+.k-toast > i { flex: none; color: var(--k-accent); }
+.k-toast.is-success > i { color: var(--ok); }
+.k-toast.is-error > i { color: var(--danger); }
+.k-toast.is-warning > i { color: #ffc33d; }
+.k-toast div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.k-toast b { display: block; font-weight: 600; }
+.k-toast span { display: block; color: var(--text-soft); }
+.k-toast b + span { font-size: 0.94rem; }
+.k-toast button { display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--k-muted); }
+.k-toast button:hover { background: var(--k-line); color: var(--k-text); }
+@keyframes k-toast-in { from { opacity: 0; transform: translateY(var(--k-from, 24px)); } }
+@keyframes k-toast-out { to { opacity: 0; transform: translateY(var(--k-from, 24px)); } }
+
+/* No celular os pop-ups e a navegação ficam embaixo, então o aviso desce do topo. */
+@media (max-width: 1023px) {
+  .k-toasts { top: calc(env(safe-area-inset-top, 0px) + 16px); bottom: auto; left: 16px; }
+  .k-toast { --k-from: -24px; }
+}
+
+/* ---------- Rodapé ---------- */
+.k-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px; padding: 40px; border-top: 1px solid var(--k-line); }
+.k-footer strong { display: block; font-weight: 600; }
+.k-footer p { max-width: 36ch; margin: 8px 0 0; color: var(--k-muted); text-align: left; }
+.k-footer nav { display: flex; flex-wrap: wrap; gap: 24px 64px; }
+.k-footer ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.k-footer a { color: var(--k-muted); }
+.k-footer a:hover { color: var(--k-text); }
+@media (max-width: 1023px) { .k-footer { padding: 40px 16px; } .k-footer nav { gap: 24px 40px; } }
+
+/* King Coin: em todo o painel, o ícone de moedas do Font Awesome vira a moeda com a coroa,
+   igual à de drawCoin() em handlers/profileCard.js. */
+.fas.fa-coins::before { content: ""; display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; background: url("/images/king-coin.svg") center / contain no-repeat; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, *::backdrop { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
