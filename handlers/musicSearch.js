@@ -461,6 +461,7 @@ const resolveQuery = async (query) => {
 };
 
 module.exports = {
+  getYoutubeClient,
   findFallbackTrack,
   findRelatedTracks,
   resolveQuery,

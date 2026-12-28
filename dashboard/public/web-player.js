@@ -33,7 +33,7 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
   const createFrame = (videoId) => new Promise((resolve, reject) => {
     const build = () => {
       const node = document.createElement("iframe");
-      const options = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, autoplay: "1", playsinline: "1", controls: "0", rel: "0", iv_load_policy: "3" });
+      const options = new URLSearchParams({ enablejsapi: "1", origin: window.location.origin, autoplay: "1", playsinline: "1", controls: "0", disablekb: "1", fs: "0", rel: "0", iv_load_policy: "3" });
       node.title = "Capa da música no YouTube. Toque para pausar ou continuar.";
       node.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       node.allowFullscreen = true;
@@ -111,11 +111,11 @@ window.createWebPlayer = ({ container, request, notify, onChange }) => {
     }
   };
 
-  /** Uma música que não toca é pulada. Três seguidas param a fila, para não percorrer tudo em silêncio. */
+  /** Uma música que não toca é pulada. Cinco seguidas param a fila, para não percorrer tudo em silêncio. */
   const fail = (message) => {
     notify(message, "error");
     failures += 1;
-    if (failures >= 3 || queue.length < 2) {
+    if (failures >= 5 || queue.length < 2) {
       failures = 0;
       queue = [];
       return void start();
