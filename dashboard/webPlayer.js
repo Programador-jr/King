@@ -1,10 +1,11 @@
 /** King Player: busca, playlists e envio de músicas para o canal de voz em que a pessoa está. */
 const { createPlaylistStore, serializeTrack, PlaylistError } = require("../handlers/playlistStore");
 const { requireVoiceChannel } = require("../handlers/playlistActions");
+const { createAlbumTracks } = require("../handlers/albumTracks");
 const { createDeezerCatalog } = require("../handlers/deezerCatalog");
 const { isCorrectTrack } = require("../handlers/guessSong");
 const { needsPanelChannel, pickPanelChannel } = require("../handlers/panelChannel");
-const { describe, isSameSong, pickRelated, youtubeRadio } = require("../handlers/relatedSongs");
+const { describe, pickRelated, youtubeRadio } = require("../handlers/relatedSongs");
 const { getAccessLevel } = require("./playerAccess");
 
 const VIDEO_ID = /^[\w-]{11}$/;
@@ -45,7 +46,7 @@ function remember(cache, key, value, limit) {
   if (cache.size > limit) cache.delete(cache.keys().next().value);
 }
 
-function createWebPlayer({ client, store = createPlaylistStore(), catalog = createDeezerCatalog(), now = Date.now, wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms).unref?.(); }) }) {
+function createWebPlayer({ client, store = createPlaylistStore(), catalog = createDeezerCatalog(), albumTracks = createAlbumTracks(), now = Date.now, wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms).unref?.(); }) }) {
   const searches = new Map();
   const tracks = new Map();
   /** Faixas de álbum de cada música, para tocar no navegador com a capa no lugar de um clipe. */
@@ -150,17 +151,27 @@ function createWebPlayer({ client, store = createPlaylistStore(), catalog = crea
     return tracks.get(key);
   };
 
-  /** Faixas de álbum em que a música toca inteira, para o player oficial do YouTube no navegador. Um clipe é trocado pela faixa. */
+  /**
+   * Faixas de álbum em que a música toca inteira, para o player oficial do YouTube no navegador. Um clipe é
+   * trocado pela faixa. A busca do Lavalink é só a reserva: quando o YouTube a limita, ela não traz as faixas.
+   */
   const getVideos = async (id) => {
-    const track = await getTrack(id);
-    if (!albumVideos.has(id)) {
-      const own = pickAlbumVideos([{ info: track }]);
-      const wanted = { title: track.title, author: track.author };
-      const found = own.length ? [] : await load(`${track.title} ${String(track.author || "").replace(/ - Topic$/, "")}`);
-      remember(albumVideos, id, own.length ? own : pickAlbumVideos(found.filter((item) => isSameSong(describe(item), wanted))), MAX_CACHED_TRACKS);
+    if (albumVideos.get(id)?.length) return albumVideos.get(id);
+    const song = DEEZER_ID.test(id) ? await catalog.getTrack(id).catch(() => null) : null;
+    const track = song || await getTrack(id);
+    const own = song ? [] : pickAlbumVideos([{ info: track }]);
+    const wanted = song || { title: track.title, artist: String(track.author || "").replace(/ - Topic$/, ""), duration: track.duration / 1000 };
+    let failure = null;
+    let videos = own.length ? own : await albumTracks.find(wanted).catch((error) => { failure = error; return []; });
+    if (!videos.length) {
+      if (song) await getTrack(id).catch((error) => { if (!(error instanceof PlaylistError)) failure ||= error; });
+      videos = albumVideos.get(id) || [];
     }
-    const videos = albumVideos.get(id);
-    if (!videos.length) throw new PlaylistError(`"${track.title}" só toca no canal de voz.`);
+    if (videos.length) remember(albumVideos, id, videos, MAX_CACHED_TRACKS);
+    else if (failure) {
+      console.warn("[King Player] Busca da faixa de álbum falhou:", failure.message);
+      throw new PlaylistError("O YouTube não respondeu agora. Tente de novo em instantes.");
+    } else throw new PlaylistError(`"${track.title}" só toca no canal de voz.`);
     return videos;
   };
 

@@ -5,7 +5,7 @@ const { serializeTrack } = require("../handlers/playlistStore");
 
 const track = (id, title = `Música ${id}`, extra = {}) => ({ encoded: `e-${id}`, info: { identifier: id, title, author: `Artista ${id}`, duration: 200000, artworkUrl: "https://capa/1", sourceName: "youtube", ...extra } });
 
-function setup({ queue = null, inVoice = true, djRoles = [], lavalinkPlayer = null, onWait = () => {}, results = [track("aaaaaaaaaaa"), track("bbbbbbbbbbb")] } = {}) {
+function setup({ queue = null, inVoice = true, djRoles = [], lavalinkPlayer = null, onWait = () => {}, albums = { find: async () => [] }, results = [track("aaaaaaaaaaa"), track("bbbbbbbbbbb")] } = {}) {
   const searches = [];
   const played = [];
   const member = { id: "5", user: { bot: false }, voice: { channelId: "v" }, roles: { cache: new Map() }, permissions: { has: () => false } };
@@ -39,7 +39,7 @@ function setup({ queue = null, inVoice = true, djRoles = [], lavalinkPlayer = nu
   };
   const waits = [];
   let time = 0;
-  const player = createWebPlayer({ client, store, catalog, now: () => time, wait: async (ms) => { waits.push(ms); onWait(waits.length); } });
+  const player = createWebPlayer({ client, store, catalog, albumTracks: albums, now: () => time, wait: async (ms) => { waits.push(ms); onWait(waits.length); } });
   return { advance: (ms) => { time += ms; }, lists, played, player, searches, waits };
 }
 const playing = { songs: [{ id: "x", user: { id: "outra" } }], voiceChannel: { id: "v" } };
@@ -144,20 +144,25 @@ test("playlists: toca, salva e remove só da própria pessoa", async () => {
 });
 
 test("no navegador só tocam faixas de álbum, que mostram a capa em vez do clipe", async () => {
-  const art = { artworkUrl: "https://yt3.googleusercontent.com/capa" };
-  const results = [
-    track("clipe000000", "Bruno e Marrone - Boate Azul (Clipe Oficial)", { author: "Bruno e Marrone", duration: 346000 }),
-    track("album000000", "Boate Azul (Ao Vivo)", { author: "Bruno e Marrone", duration: 345000, ...art }),
-    track("album111111", "Boate Azul", { author: "Bruno e Marrone", duration: 300000, ...art }),
-    track("outra000000", "Outra", { author: "Bruno e Marrone", ...art }),
-    track("soclipe0000", "Sem álbum", { author: "Banda" }),
-  ];
-  const { player } = setup({ results });
-  assert.deepEqual(await player.getVideos("deezer:1"), ["album000000", "album111111"]);
+  const results = [track("clipe000000", "Bruno e Marrone - Boate Azul (Clipe Oficial)", { author: "Bruno e Marrone", duration: 90000 }), track("album111111", "Boate Azul", { duration: 90000, artworkUrl: "https://yt3.googleusercontent.com/capa" })];
+  const asked = [];
+  const { player, searches } = setup({ results, albums: { find: async (song) => { asked.push(song); return song.title.includes("Boate") ? ["album000000"] : []; } } });
+  assert.deepEqual(await player.getVideos("deezer:1"), ["album000000"]);
+  await player.getVideos("deezer:1");
+  assert.equal(asked.length, 1);
+  assert.equal(searches.length, 0);
   await player.search("boate");
   assert.deepEqual(await player.getVideos("album111111"), ["album111111"]);
-  assert.deepEqual(await player.getVideos("clipe000000"), ["album000000", "album111111"]);
-  await assert.rejects(player.getVideos("soclipe0000"), /só toca no canal de voz/);
-  assert.ok((await player.getRelated("clipe000000")).some(({ id }) => id === "outra000000"));
+  assert.deepEqual(await player.getVideos("clipe000000"), ["album000000"]);
+  assert.equal(asked.length, 2);
+  await assert.rejects(player.getVideos("deezer:2"), /"um" só toca no canal de voz/);
   assert.deepEqual(await player.getRelated("x"), []);
+});
+
+test("sem o YouTube Music, a busca do Lavalink ainda serve, e uma falha não vira 'só no canal de voz'", async () => {
+  const albums = { find: async () => { throw new Error("fora do ar"); } };
+  const art = track("album000000", "Boate Azul (Ao Vivo)", { author: "Bruno e Marrone", duration: 346000, artworkUrl: "https://lh3.googleusercontent.com/capa" });
+  assert.deepEqual(await setup({ albums, results: [art] }).player.getVideos("deezer:1"), ["album000000"]);
+  const clip = track("clipe000000", "Boate Azul", { author: "Bruno e Marrone", duration: 346000 });
+  await assert.rejects(setup({ albums, results: [clip] }).player.getVideos("deezer:1"), /não respondeu agora/);
 });
