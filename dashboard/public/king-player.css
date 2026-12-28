@@ -167,9 +167,10 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 .kp-range::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; appearance: none; background: var(--k-text); }
 .kp-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--k-text); }
 .kp-range:disabled { opacity: 0.6; cursor: default; }
+#kp-seek:not(:hover, :active, :focus-visible)::-webkit-slider-thumb { opacity: 0; }
+#kp-seek:not(:hover, :active, :focus-visible)::-moz-range-thumb { opacity: 0; }
 
-.kp-queue { padding-top: 16px; }
-#kp .kp-queue h2 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+#kp #kp-below-queue h2 { color: var(--k-muted); font-size: 1rem; font-weight: 500; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
 #kp-next { margin-top: 8px; }
 #kp #kp-next .kp-track { border: 0; }
 #kp #kp-next .is-now b { color: var(--k-text); font-weight: 600; }
@@ -206,8 +207,8 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp.is-web:not(.is-empty) .kp-library { margin-bottom: 296px; }
   #kp.is-web:not(.is-empty)[data-screen="lyrics"] .kp-main { padding-left: calc(var(--kp-side) + 24px); }
   #kp.is-web:not(.is-empty) .kp-video { position: fixed; bottom: calc(var(--kp-bar) + 16px); left: calc(var(--k-rail) + 16px); z-index: 850; width: calc(var(--kp-side) - 32px); aspect-ratio: 1; border-radius: 12px; }
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; bottom: auto; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; aspect-ratio: auto; border-radius: 0; background: var(--k-bg); }
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { width: min(100% - 80px, 100dvh - 80px); height: auto; aspect-ratio: 1; border-radius: 16px; }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { top: 0; bottom: auto; left: var(--k-rail); width: calc((100% - var(--k-rail)) * 1.1 / 2.1); height: 100dvh; aspect-ratio: auto; border-radius: 0; background: none; }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video iframe { width: min(100% - 80px, 100dvh - 80px); height: auto; aspect-ratio: 1; border-radius: 12px; }
 }
 @media (max-width: 1023px) {
   .kp-top { position: relative; z-index: 2; height: 64px; padding: 0 8px; }
@@ -224,27 +225,46 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp[data-screen="now"]:not(.is-empty, .is-web) .kp-main { margin-top: -96px; padding-top: 0; }
   #kp.is-web .kp-art { display: none !important; }
   #kp { position: relative; }
-  /* Em Tocando a capa abre a tela. Nas outras, ela vira a capa grande da barra. */
-  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { width: min(100% - 32px, 52dvh); min-width: 200px; margin: 0 auto; aspect-ratio: 1; border-radius: 16px; }
-  #kp.is-web:not(.is-empty):not([data-screen="now"]) { --kp-bar: 216px; }
-  #kp.is-web:not(.is-empty):not([data-screen="now"]) .kp-video { position: fixed; bottom: calc(var(--k-nav) + 8px); left: 8px; z-index: 910; width: 200px; height: 200px; border-radius: 12px; }
-  #kp.is-web:not(.is-empty) .kp-bar { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 16px; padding: 0 16px 0 224px; }
-  #kp.is-web .kp-bar-song img { display: none; }
-  #kp.is-web .kp-bar-song b { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-  #kp.is-web .kp-bar-controls { justify-content: flex-start; }
-  #kp.is-web .kp-close-lyrics { justify-self: start; }
+  /* Em Tocando e na letra a seta já volta, e a barra do site sai para os botões caberem na tela. */
+  html:has(#kp:is([data-screen="now"], [data-screen="lyrics"]):not(.is-empty)) { --k-nav: 0px; }
+  html:has(#kp:is([data-screen="now"], [data-screen="lyrics"]):not(.is-empty)) .k-nav { display: none; }
+  #kp[data-screen="now"]:not(.is-empty) .kp-main { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .kp-now-song { gap: 16px; }
+  /* Em Tocando a capa vai de ponta a ponta. Nas outras telas ela abre a página e rola junto, e a barra fica pequena. */
+  #kp.is-web:not(.is-empty) .kp-video { width: 200px; height: 200px; margin: 8px auto 0; border-radius: 12px; }
+  #kp.is-web:not(.is-empty)[data-screen="now"] .kp-video { width: min(100%, 100dvh - 348px); min-width: 200px; height: auto; margin: 0 auto; aspect-ratio: 1; border-radius: 0; background: none; }
   #kp.is-web .kp-now-song .kp-volume { display: none; }
 }
 
+/* ---------- Fundo com a capa desfocada ---------- */
+.kp-blur { display: none; pointer-events: none; }
+.kp-blur img { width: 100%; height: 100%; object-fit: cover; filter: blur(48px) saturate(1.3); scale: 1.3; }
+#kp:is([data-screen="now"], [data-screen="lyrics"]):not(.is-empty) { position: relative; isolation: isolate; overflow-x: clip; }
+#kp:is([data-screen="now"], [data-screen="lyrics"]):not(.is-empty) .kp-blur { position: absolute; inset: 0 0 auto; z-index: -1; display: block; height: 100dvh; overflow: hidden; opacity: 0.55; mask-image: linear-gradient(#000 40%, transparent); }
+#kp[data-screen="lyrics"]:not(.is-empty) .kp-blur { position: fixed; inset: 0 0 0 var(--k-rail); height: auto; opacity: 0.4; mask-image: none; }
+
+/* ---------- Embaixo dos botões: fila ou letra ---------- */
+.kp-below { padding-top: 8px; }
+.kp-below-tabs { display: flex; align-items: center; gap: 24px; min-height: 48px; margin-bottom: 16px; }
+.kp-below-tabs [role="tab"] { min-height: 48px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--k-muted); font-size: 1.06rem; font-weight: 600; }
+.kp-below-tabs [aria-selected="true"] { border-color: var(--k-text); color: var(--k-text); }
+.kp-below-tabs .kp-icon { margin-left: auto; }
+
 /* ---------- Letra ---------- */
-.kp-lyrics { display: grid; justify-items: start; gap: 16px; }
-#kp .kp-lyrics :is(p, button) { min-height: 1em; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--k-text); font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-align: left; overflow-wrap: anywhere; }
-#kp .kp-lyrics.is-synced { gap: 24px; padding: 24dvh 0 32dvh; }
-#kp .kp-lyrics.is-synced button { font-size: clamp(1.9rem, 5vw, 4.25rem); line-height: 1.08; letter-spacing: -0.04em; opacity: 0.28; transition: opacity 320ms ease; }
-#kp .kp-lyrics.is-synced button:hover:not(:disabled) { opacity: 0.6; }
+.kp-lyrics { display: grid; justify-items: start; gap: 24px; }
+#kp .kp-lyrics :is(p, button) { min-height: 1em; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--k-text); font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; text-align: left; overflow-wrap: anywhere; }
+#kp .kp-lyrics.is-synced { gap: 32px; }
+#kp .kp-lyrics.is-synced button { opacity: 0.4; transition: opacity 320ms ease; }
+@media (hover: hover) { #kp .kp-lyrics.is-synced button:not(.is-on):hover:not(:disabled) { opacity: 0.7; } }
 #kp .kp-lyrics.is-synced button.is-on { opacity: 1; }
 .kp-lyrics small { margin-top: 24px; color: var(--k-muted); font-size: 0.94rem; }
+#kp-below-lyrics .kp-lyrics { position: relative; max-height: 56dvh; padding-bottom: 40px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 80%, transparent); }
+#kp-full-lyrics .kp-lyrics.is-synced { padding: 16dvh 0 32dvh; }
 #kp[data-screen="lyrics"] .kp-side { display: none; }
+@media (min-width: 1024px) {
+  #kp:is([data-screen="now"], [data-screen="lyrics"]):not(.is-empty) .kp-blur { opacity: 0.32; }
+  #kp #kp-full-lyrics .kp-lyrics.is-synced button { font-size: clamp(2.25rem, 4vw, 4rem); line-height: 1.1; letter-spacing: -0.04em; }
+}
 
 /* ---------- Barra da música atual ---------- */
 .kp-bar { position: fixed; inset: auto 0 var(--k-nav) var(--k-rail); z-index: 900; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 24px; height: var(--kp-bar); padding: 0 24px; border-top: 1px solid var(--k-line); background: var(--k-bg); }
@@ -264,6 +284,7 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 .kp-bar-song :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kp-bar-song b { font-weight: 600; }
 .kp-bar-song small { color: var(--k-muted); font-size: 0.94rem; }
+.kp-close-lyrics i { font-size: 1.12rem; }
 #kp:not([data-screen="lyrics"]) .kp-close-lyrics, #kp[data-screen="lyrics"] .kp-bar [data-view="lyrics"] { display: none; }
 #kp[data-screen="lyrics"] .kp-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto; }
 
@@ -297,9 +318,19 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp .kp-bar-play, #kp .kp-bar-play:hover:not(:disabled) { background: none; color: var(--k-text); font-size: 1.5rem; }
   .kp-bar :is(.kp-bar-seek, .kp-bar-tools, .is-wide) { display: none; }
   .kp-bar-controls .kp-icon { width: 48px; height: 48px; }
-  #kp[data-screen="lyrics"] .kp-bar-center { display: none; }
-  #kp[data-screen="lyrics"] .kp-bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .kp-close-lyrics { white-space: nowrap; }
+  /* Letra na tela inteira: o mesmo cartão pequeno em cima e a letra em uma folha, com a capa desfocada no fundo. */
+  #kp[data-screen="lyrics"] .kp-bar { inset: 0 0 auto; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0; border: 0; background: var(--k-bg); }
+  #kp[data-screen="lyrics"] .kp-bar::before, #kp[data-screen="lyrics"] .kp-bar::after { display: none; }
+  #kp[data-screen="lyrics"] .kp-bar-controls > :not(.kp-bar-play), .kp-close-lyrics span { display: none; }
+  #kp .kp-close-lyrics { width: 48px; padding: 0; background: none; font-size: 1.25rem; }
+  #kp[data-screen="lyrics"]:not(.is-empty) { padding-top: var(--kp-bar); }
+  #kp[data-screen="lyrics"]:not(.is-empty) .kp-main { padding: 24px 24px 40px; }
+  #kp[data-screen="lyrics"]:not(.is-empty) .kp-blur { top: var(--kp-bar); border-radius: 16px 16px 0 0; }
+  #kp.is-web[data-screen="lyrics"]:not(.is-empty) .kp-video { margin-top: 24px; }
+  /* O verso atual fica no alto, logo abaixo do cartão, e sobra página para rolar mesmo com uma letra curta. */
+  #kp-full-lyrics { min-height: calc(100dvh - var(--kp-bar)); scroll-margin-top: calc(var(--kp-bar) + 24px); }
+  #kp #kp-full-lyrics .kp-lyrics.is-synced { padding: 16px 0 60dvh; }
+  #kp-full-lyrics .kp-lyrics button { scroll-margin-top: calc(var(--kp-bar) + 40px); }
   [data-panel="playlists"] > .kp-head { flex-wrap: wrap; }
 }
 @media (max-width: 720px) {

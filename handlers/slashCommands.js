@@ -86,7 +86,7 @@ module.exports = (client) => {
 		let allCommands = [];
         readdirSync("./slashCommands/").forEach((dir) => {
 			if(lstatSync(`./slashCommands/${dir}`).isDirectory()) {
-				let slashCommands = [];
+				let slashCommands;
 				try {
 					slashCommands = readdirSync(`./slashCommands/${dir}/`).filter((file) => file.endsWith(".js"));
 				} catch (readError) {

@@ -41,7 +41,7 @@ function extractCuriosities(html) {
   const curiosities = [];
   const regex = /<input[^>]*class="textoCuriosidade"[^>]*value="([^"]+)"[^>]*>[\s\S]*?<input[^>]*class="valorUnitario"[^>]*value="([^"]+)"[^>]*>/gi;
 
-  let match = null;
+  let match;
   while ((match = regex.exec(html)) !== null) {
     const template = decodeHtmlEntities(match[1]).replace(/\s+/g, " ").trim();
     const unitValue = Number(String(match[2]).replace(/\./g, "").replace(",", "."));

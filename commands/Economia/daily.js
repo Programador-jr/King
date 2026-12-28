@@ -30,7 +30,7 @@ module.exports = {
 
     if (!userData) {
       const amount = getDailyReward(1);
-      userData = await UserCoins.create({ userId, coins: amount, lastDaily: new Date(), totalEarned: amount, stats: { dailyStreak: 1 } });
+      await UserCoins.create({ userId, coins: amount, lastDaily: new Date(), totalEarned: amount, stats: { dailyStreak: 1 } });
       
       const embed = new Discord.MessageEmbed()
         .setColor(ee.color)

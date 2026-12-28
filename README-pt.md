@@ -2,12 +2,14 @@
 
 [English](README.md) | **Português**
 
-Um bot Discord poderoso e repleto de recursos com moderação avançada, streaming de música, sistemas automatizados e um dashboard web abrangente.
+Um bot de Discord gratuito com música, web player, quiz de música, moderação, tickets, economia com lojas e jogos de cassino, tudo gerenciado por um painel web.
 
-![Discord.js](https://img.shields.io/badge/discord.js-v14-blue?style=flat-square&logo=discord)
-![Node.js](https://img.shields.io/badge/Node.js-v24.13.0-green?style=flat-square&logo=node.js)
+**Site:** https://kingbot.shardweb.app
+
+![Discord.js](https://img.shields.io/badge/discord.js-v14.29.0-blue?style=flat-square&logo=discord)
+![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.12.0-green?style=flat-square&logo=node.js)
 ![Licença](https://img.shields.io/badge/licença-MIT-yellow?style=flat-square)
-![Versão](https://img.shields.io/badge/versão-6.1.0-orange?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-7.0.0-orange?style=flat-square)
 
 ##  Índice
 
@@ -24,82 +26,69 @@ Um bot Discord poderoso e repleto de recursos com moderação avançada, streami
 
 ##  Funcionalidades
 
-###  **Sistema Avançado de Moderação**
-- **Suite completa de moderação** com comandos de banimento, expulsão, silêncio, aviso
-- **Sistema de Auto-Moderação** com regras customizáveis
-  - Proteção anti-spam com penalidades progressivas
-  - Filtros anti-links, anti-convites, anti-palavras proibidas
-  - Proteção contra contas novas
-  - Sistema de penalidades flexível (aviso, silêncio, expulsão, banimento)
-- **Sistema de avisos** com armazenamento persistente e rastreamento de histórico
-- **Dashboard de moderação** com estatísticas em tempo real e configuração
-- **Gerenciamento de canais** com bloqueio/desbloqueio e modo lento
-- **Exclusão em massa** de mensagens com comando purge
+###  **Música**
+- **Reprodução pelo Lavalink**, com vários nós e troca automática quando um cai
+- **Links do YouTube, Spotify e SoundCloud**, além da busca por nome
+- **Painel do player no Discord** com botões e a capa do álbum em forma de disco
+- **Fila infinita** que continua com músicas relacionadas quando a fila acaba
+- **Playlists salvas**, pessoais ou do servidor
+- **Modo 24/7**, ou uma contagem visível antes de o bot sair do canal de voz
+- **Votação para pular** quando há mais gente ouvindo; quem está sozinho com o bot tem controle total
+- **Letras, filtros, bass boost personalizado, avanço, repetição e embaralhamento**
 
-###  **Sistema de Música Profissional**
-- **Reprodução de música** de alta qualidade via Lavalink
-- **Suporte a múltiplas fontes**:
-  - YouTube
-  - Spotify
-  - SoundCloud
-- **Gerenciamento avançado de fila**
-  - Reproduzir, pular, parar, pausar, continuar
-  - Embaralhamento e repetição de fila (música/fila/nenhuma)
-  - Funcionalidade de salto no tempo (seek)
-  - Visualização e gerenciamento de fila
-- **Controles de música via botões** para melhor UX
-- **Exibição de letras** com múltiplos fallbacks de API (incluindo Vagalume)
-- **Estatísticas de música** com cache para performance
-- **Múltiplos nós Lavalink** com failover automático
+###  **Web Player**
+- **Catálogo do Deezer**: mais tocadas, artistas, álbuns, playlists e busca com sugestões
+- **Neste aparelho**: músicas inteiras no navegador pelo player oficial do YouTube, sem entrar em canal de voz
+- **No canal de voz**: controla o que o bot toca no servidor, com a fila compartilhada por todos
+- **Letra sincronizada**, fila reordenada ao arrastar, músicas relacionadas e suas playlists salvas
 
-###  **Sistema de Tickets**
-- **Gerenciamento completo do ciclo de vida** de tickets
-- **Painel de dashboard** para criação e configuração
-- **Estatísticas de tickets** e rastreamento de histórico
-- **Suporte a organização** por categorias
-- **Templates automatizados** para mensagens e logs
-- **Integração com webhooks** para notificações
+###  **Jogos de Música**
+- **Quiz de música no site**: música do dia, treino e ranking
+- **Adivinhe a música no Discord**: temas, dicas e King Coins para quem acertar primeiro
 
-###  **Automação & Utilitários**
-- **Comandos de informações de usuário** (perfil, avatar, info do servidor)
-- **Ferramentas de gerenciamento** de servidor
-- **Comandos divertidos** e jogos
-- **Comandos de configuração** específicos do servidor
-- **Sistema de ajuda** com categorias de comando
-- **Filtragem de mensagens** com categorias
+###  **Moderação**
+- **Comandos de banir, expulsar, silenciar, avisar, trancar, modo lento e limpar**
+- **Casos numerados** com histórico por membro, e apelações enviadas por quem foi punido
+- **AutoMod**: spam, links, convites, palavras proibidas e contas novas, com penalidades progressivas
 
-###  **Dashboard Web**
-- **Autenticação Discord OAuth2** para login seguro
-- **Interface de gerenciamento** de servidor
-- **Estatísticas em tempo real** e status
-- **Configuração de settings** do bot
-- **Controle de fila de música** pela web
-- **Gerenciamento de comandos** e funcionalidades
-- **Design responsivo** com Bootstrap 5
-- **Componentes de UI modernos** e sistema de alertas
+###  **Tickets**
+- **Painéis criados pelo site**, com categorias e cargos de suporte
+- **Transcrições**, fechamento e reabertura, e registros
 
-###  **Recursos de Segurança**
-- **Controle de acesso baseado em papéis** (RBAC)
-- **Validação de webhooks** e integração segura
-- **Sanitização e validação** de entrada
-- **Queries de segurança estendidas** para Node.js
-- **Gerenciamento de segredos** via variáveis de ambiente
-- **Logging de auditoria** com rastreamento detalhado de ações
+###  **Economia**
+- **King Coins** ganhas com recompensa diária, missões, conquistas, jogos e votos no Top.gg
+- **Loja global** com títulos, emblemas e banners organizados por raridade
+- **Loja do servidor**, em que cada servidor vende os próprios cargos
+- **Perfis, rankings, presentes e transferências**, no Discord e no site
+- **Cassino**: blackjack, minas, roleta e slots, com limite diário
+
+###  **Painel Web**
+- **Login com Discord OAuth2** e sessões guardadas no MongoDB
+- **Configurações do servidor, AutoMod, tickets, loja e fila de música ao vivo** no mesmo lugar
+- **Registro de auditoria** das alterações feitas no painel
+- **Página pública de status** com 90 dias de histórico por componente
+- **Interface responsiva**, com avisos empilhados e suporte a movimento reduzido
+
+###  **Segurança**
+- **Proteção CSRF, limites de requisições e cabeçalhos de segurança** no painel
+- **Acesso por cargo** às ações do servidor e dos tickets
+- **Webhooks do Top.gg verificados**
+- **Segredos somente em variáveis de ambiente**, ocultados nos logs de erro
 
 ##  Stack Tecnológico
 
 | Componente | Tecnologia | Versão |
 |-----------|-----------|---------|
 | **Runtime** | Node.js | >= 22.12.0 |
-| **Biblioteca Discord** | discord.js | v14 |
-| **Sistema de Música** | Lavalink Client | v2.9.7 |
-| **Framework Web** | Express | v5.2.1 |
-| **Motor de Templates** | EJS | v5.0.1 |
-| **Banco de Dados** | MongoDB + Mongoose | v9.2.1 |
-| **Armazenamento de Sessão** | express-session | v1.19.0 |
+| **Biblioteca Discord** | discord.js | v14.29.0 |
+| **Sistema de Música** | Lavalink Client | v2.11.3 |
+| **Framework Web** | Express | v5.3.0 |
+| **Motor de Templates** | EJS | v7.0.2 |
+| **Banco de Dados** | MongoDB + Mongoose | v9.13.7 |
+| **Armazenamento de Sessão** | express-session + connect-mongo | v1.19.0 / v6.0.0 |
 | **Autenticação** | Passport (Discord) | v0.7.0 |
-| **Segurança** | Helmet | v8.0.0 |
-| **Fontes de Mídia** | Lavalink, youtubei.js | Mais recente |
+| **Segurança** | Helmet | v9.0.0 |
+| **Fontes de Mídia** | Lavalink, youtubei.js, API do Deezer | youtubei.js v18.3.0 |
 
 ##  Instalação
 
@@ -192,6 +181,14 @@ DASHBOARD_SESSION_SECRET=SUBSTITUA_PELA_CHAVE_GERADA
 VAGALUME_API_KEY=SUA_CHAVE_VAGALUME_AQUI
 
 # ============================================
+# TOP.GG (Opcional)
+# ============================================
+# Segredo do webhook de votos: whs_... (v1) ou o segredo definido por você no Top.gg (v0)
+TOPGG_WEBHOOK_AUTH=SEU_SEGREDO_DO_WEBHOOK
+# Token da API v1 do Top.gg, usado para atualizar servidores e comandos na página do bot
+TOPGG_TOKEN=SEU_TOKEN_DO_TOPGG
+
+# ============================================
 # AMBIENTE
 # ============================================
 NODE_ENV=production
@@ -200,9 +197,9 @@ PORT=5000
 
 Em produção, o dashboard exige um `DASHBOARD_SESSION_SECRET` aleatório com pelo menos 32 caracteres, credenciais OAuth válidas do Discord e uma URL HTTPS de callback; configurações ausentes, fracas ou de exemplo interrompem a inicialização do dashboard. Em desenvolvimento, se a chave de sessão for omitida, uma chave temporária será gerada e as sessões serão invalidadas após reiniciar o processo. Se o HTTPS terminar em um proxy reverso confiável, defina `DASHBOARD_TRUST_PROXY=1` somente quando esse proxy for confiável. O login regenera a sessão e o logout a destrói e remove o cookie.
 
-As sessões usam atualmente um armazenamento em memória. Elas não sobrevivem a reinicializações e não são compartilhadas entre várias instâncias do dashboard. Use uma única instância até configurar um armazenamento persistente compatível com a topologia da implantação; o repositório ainda não define um backend de sessões para produção.
+As sessões ficam no MongoDB (coleção `dashboard_sessions`, pelo `connect-mongo`), então sobrevivem a reinicializações e podem ser compartilhadas por mais de uma instância do dashboard. As expiradas são removidas automaticamente.
 
-As requisicoes do dashboard usam tokens CSRF vinculados a sessao nos metodos que alteram estado, alem de validar a origem quando o navegador envia os cabecalhos `Origin` ou Fetch Metadata. O webhook do Top.gg mantem a autenticacao do provedor e nao usa a verificacao CSRF de navegador. Os limites ficam em memoria por processo: 20 acessos de login/callback por 15 minutos, 30 controles de fila e 30 acoes de ticket por minuto, 60 outras alteracoes por minuto e 120 requisicoes de webhook Top.gg por minuto. Corpos JSON e URL-encoded tem limite de 256 KB; formularios aceitam ate 200 parametros. Requisicoes grandes retornam 413, origem/token CSRF invalido retorna 403 e limites excedidos retornam 429. A CSP do Helmet permite os scripts e manipuladores inline existentes, Bootstrap, Font Awesome e Google Fonts; remover as permissoes inline exige migrar os manipuladores existentes primeiro.
+As requisicoes do dashboard usam tokens CSRF vinculados a sessao nos metodos que alteram estado, alem de validar a origem quando o navegador envia os cabecalhos `Origin` ou Fetch Metadata. O webhook do Top.gg mantem a autenticacao do provedor e nao usa a verificacao CSRF de navegador. Os limites ficam em memoria por processo: 20 acessos de login/callback por 15 minutos, 30 controles de fila e 30 acoes de ticket por minuto, 60 outras alteracoes por minuto e 120 requisicoes de webhook Top.gg por minuto. Corpos JSON e URL-encoded tem limite de 256 KB; formularios aceitam ate 200 parametros. Requisicoes grandes retornam 413, origem/token CSRF invalido retorna 403 e limites excedidos retornam 429. A CSP do Helmet permite os scripts e manipuladores inline existentes, Bootstrap, Font Awesome e Google Fonts, alem do player oficial do YouTube usado no web player; remover as permissoes inline exige migrar os manipuladores existentes primeiro.
 
 ### Arquivos de Configuração
 
@@ -210,26 +207,19 @@ As requisicoes do dashboard usam tokens CSRF vinculados a sessao nos metodos que
 Armazena configurações não sensíveis do bot:
 ```json
 {
-  "token": "SEU_TOKEN_DO_BOT",
   "prefix": "k",
-  "defaultColor": "#2b2d31",
-  "errorColor": "#ed4245",
-  "successColor": "#57f287"
+  "version": "7.0.0",
+  "devIds": [],
+  "loadSlashsGlobal": false,
+  "music": { "relatedCount": 3 },
+  "colors": { "yes": "#00BFFF", "no": "#FF0000" }
 }
 ```
 
 #### `botconfig/settings.json`
-Configurações estruturais do dashboard:
-```json
-{
-  "antiCrash": true,
-  "port": 5000,
-  "https": false,
-  "domain": "localhost"
-}
-```
+Tempo de espera padrão dos comandos, mensagens de permissão e de erro, e quanto tempo cada aviso fica visível.
 
-Com `antiCrash` ativado, uma excecao nao capturada ou rejeicao nao tratada e registrada com valores sensiveis ocultos e encerra o processo com codigo 1. Use um gerenciador de processos ou politica de reinicio do container para recuperacao automatica. O rastreamento da origem de Promises fica desativado normalmente; ative `ANTI_CRASH_TRACE_PROMISES=true` apenas durante um diagnostico, pois adiciona custo de runtime. O comportamento de TLS fica a cargo do Node.js, sem monkey-patching global.
+Uma exceção não capturada é registrada com os valores sensíveis ocultos e encerra o processo com código 1, então rode o bot em um gerenciador de processos ou com política de reinício do container. Uma rejeição de Promise não tratada é apenas registrada, para que uma falha temporária do Lavalink não derrube o bot. O rastreamento da origem de Promises fica desativado normalmente; ative `ANTI_CRASH_TRACE_PROMISES=true` apenas durante um diagnóstico, pois adiciona custo em execução.
 
 ### Configuração do Discord Developer Portal
 
@@ -270,78 +260,48 @@ O bot irá:
 
 ##  Comandos
 
-### Comandos de Música (`/music` ou `kmusic`)
-- `play` - Reproduzir música do YouTube, Spotify ou SoundCloud
-- `skip` - Pular música atual
-- `stop` - Parar música e limpar fila
-- `pause` - Pausar reprodução
-- `resume` - Continuar música pausada
-- `queue` - Ver fila atual
-- `loop` - Alternar modos de repetição (desligado, música, fila)
-- `shuffle` - Embaralhar fila
-- `seek` - Pular para tempo específico da música
-- `lyrics` - Obter letra da música atual ou especificada
+Os comandos funcionam com `/` ou com o prefixo, que é `k` por padrão (por exemplo, `kplay`). A lista completa, com descrições, está na [página de comandos](https://kingbot.shardweb.app/commands).
 
-### Comandos de Moderação (`/moderation` ou `kmod`)
-- `ban` - Banir usuário do servidor
-- `kick` - Remover usuário do servidor
-- `mute` - Silenciar usuário (timeout)
-- `unmute` - Remover silêncio do usuário
-- `warn` - Dar aviso ao usuário
-- `unwarn` - Remover aviso específico
-- `warnings` - Ver avisos do usuário
-- `clearwarnings` - Remover todos os avisos do usuário
-- `lock` - Bloquear canal para público
-- `unlock` - Desbloquear canal
-- `slowmode` - Definir limite de taxa de mensagem do canal
-- `purge` - Deletar mensagens em massa
+### Atalhos
+Os mais usados também funcionam sem o grupo: `/play`, `/skip`, `/stop`, `/fila`, `/adivinhe`, `/daily`, `/missoes`, `/perfil`, `/ranking`, `/loja`, `/votar`, `/help`.
 
-### Comandos de Fila (`/queue` ou `kqueue`)
-- `q` / `queue` - Exibir fila atual
-- `remove` - Remover música da fila
-- `clear` - Limpar fila inteira
-- `move` - Mover posição da música na fila
+### Todos os Comandos
 
-### Comandos de Filtro (`/filter` ou `kfilter`)
-- `bassboost` - Ativar reforço de graves
-- `nightcore` - Efeito Nightcore
-- `vaporwave` - Efeito Vaporwave
-- `clear` - Remover todos os filtros
+| Categoria | Grupo com / | Comandos |
+|---|---|---|
+| **Música** | `/music` | `play`, `playtop`, `playskip`, `mix`, `skip`, `stop`, `nowplaying`, `seek`, `forward`, `rewind`, `replay`, `grab`, `lyrics`, `autoplay`, `addrelated`, `addend`, `247` |
+| **Fila** | `/queue` | `list`, `status`, `jump`, `previous`, `move`, `remove`, `clear`, `loop`, `shuffle`, `volume` |
+| **Playlists** | `/playlist` | `criar`, `adicionar`, `tocar`, `listar`, `remover` |
+| **Filtros** | `/filter` | `filters`, `addfilter`, `setfilter`, `removefilter`, `listfilters`, `custombassboost`, `clear` |
+| **Moderação** | `/moderacao` | `ban`, `unban`, `kick`, `mute`, `unmute`, `warn`, `unwarn`, `warnings`, `clearwarnings`, `caso`, `casos`, `apelar`, `lock`, `unlock`, `slowmode`, `purge` |
+| **Tickets** | `/ticket` | `painelticket`, `ticketsettings`, `ticketadd`, `ticketremove`, `close` |
+| **Economia** | `/economia` | `daily`, `balance`, `perfil`, `missoes`, `conquistas`, `ranking`, `loja`, `comprar`, `inventario`, `equipar`, `presentear`, `pay` |
+| **Cassino** | `/cassino` | `cassino`, `blackjack`, `minas`, `roleta`, `slots` |
+| **Jogos** | `/jogos` | `adivinhe`, `jogodavelha`, `ppt`, `caraoucoroa` |
+| **Diversão** | `/diversao` | `8ball`, `ship` |
+| **Utilidade** | `/utilidade` | `avatar`, `emoji`, `moeda`, `impostometro`, `confissão`, `votar`, `votos` |
+| **Configurações** | `/configuracoes` | `prefix`, `dj`, `botchat`, `defaultvolume`, `defaultfilter`, `defaultautoplay` |
+| **Informações** | `/info` | `help`, `botinfo`, `ping`, `uptime`, `invite`, `source`, `commandcount` |
 
-### Comandos de Ticket (`/ticket` ou `kticket`)
-- `create` - Criar ticket de suporte
-- `close` - Fechar ticket ativo
-- `add` - Adicionar usuário ao ticket
-- `remove` - Remover usuário do ticket
-- `settings` - Configurar sistema de tickets
-
-### Comandos Utilitários (`/utility` ou `kutility`)
-- `help` - Mostrar informações de ajuda
-- `botinfo` - Estatísticas e informações do bot
-- `serverinfo` - Informações do servidor
-- `userinfo` - Informações de perfil do usuário
-- `avatar` - Obter avatar do usuário
-
-### Comandos de Configuração (`/config` ou `kconfig`)
-- `automod` - Configurar auto-moderação
-- `prefix` - Alterar prefixo de comando
-- `settings` - Gerenciar configurações do servidor
-
-##  Funcionalidades do Dashboard
+##  Dashboard
 
 ### Autenticação
 - Login seguro com Discord OAuth2
-- Gerenciamento de sessão com express-session
+- Sessões persistentes com express-session e MongoDB
 - Controle de acesso baseado em papéis
 
 ### Páginas
 
-1. **Home** - Visão geral e estatísticas rápidas
-2. **Configurações do Servidor** - Configurar comportamento do bot
-3. **Moderação** - Configurar regras de AutoMod e avisos
-4. **Música** - Controles de fila e gerenciamento de filtros
-5. **Tickets** - Criar e gerenciar painéis de tickets
-6. **Logs** - Ver histórico de ações e trilha de auditoria
+| Página | O que faz |
+|---|---|
+| `/` | Página inicial com respostas reais do bot |
+| `/player` | Web player, neste aparelho ou no canal de voz |
+| `/quiz` | Música do dia, treino e ranking |
+| `/perfil` | Perfil, loja global, presentes e ranking |
+| `/dashboard` | Seus servidores: configurações, AutoMod, tickets, loja do servidor e auditoria |
+| `/queue/:guildID` | Fila de música ao vivo de um servidor |
+| `/commands` e `/docs` | Lista de comandos e guias |
+| `/status` | Status público com 90 dias de histórico |
 
 Politica de acesso a tickets: o dono pode fechar ou reabrir o proprio ticket; membros com cargo de suporte em `ticketRoles` ou permissao `Manage Guild`/Administrador podem fechar e reabrir qualquer ticket. Somente suporte e administradores podem excluir tickets fechados. As interacoes do Discord e as APIs do dashboard aplicam a mesma politica.
 

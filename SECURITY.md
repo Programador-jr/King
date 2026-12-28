@@ -7,8 +7,8 @@ minor version.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 6.1.x   | :white_check_mark: |
-| <= 6.0.x | :x:               |
+| 7.0.x   | :white_check_mark: |
+| <= 6.1.x | :x:               |
 
 ## Reporting a Vulnerability
 

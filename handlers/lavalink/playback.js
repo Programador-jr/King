@@ -304,6 +304,7 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
                     if (!recoveredVoice) {
                         throw new Error(
                             `O player foi recriado apos o failover, mas a sessao de voz nao ficou pronta (${this.getVoiceSessionDiagnostics(player.guildId)}).`,
+                            { cause: playError },
                         );
                     }
                     if (recoveryQueue.length) {
@@ -357,7 +358,7 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
 
                 if (currentPlayer !== player) {
                     if (!voiceChannelId) {
-                        throw new Error("Nao foi possivel recuperar o canal de voz do player apos o failover.");
+                        throw new Error("Nao foi possivel recuperar o canal de voz do player apos o failover.", { cause: e });
                     }
                     const voiceChannel = this.client.channels.cache.get(voiceChannelId) || {
                         id: voiceChannelId,
@@ -373,10 +374,11 @@ module.exports = (Base) => class LavalinkPlayback extends Base {
                     if (!voiceReady) {
                         throw new Error(
                             `O player foi recriado apos o failover, mas a sessao de voz nao ficou pronta (${this.getVoiceSessionDiagnostics(guildId)}).`,
+                            { cause: e },
                         );
                     }
                     if (!upcomingTracks.length) {
-                        throw new Error("Nao ha proxima musica na fila para iniciar apos o failover.");
+                        throw new Error("Nao ha proxima musica na fila para iniciar apos o failover.", { cause: e });
                     }
                     if (repeatMode) {
                         await player.setRepeatMode(repeatMode);

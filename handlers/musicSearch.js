@@ -382,7 +382,7 @@ const findFallbackTrack = async (query) => {
   let loggedError = false;
 
   for (const q of candidates) {
-    let videos = [];
+    let videos;
     try {
       videos = await searchWithFallbacks(q, 10);
     } catch (err) {
@@ -422,7 +422,6 @@ const findFallbackTrack = async (query) => {
     } catch (err) {
       if (!loggedError) {
         console.warn(`[musicSearch] search error: ${err?.message || err}`);
-        loggedError = true;
       }
       best = null;
     }
