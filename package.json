@@ -42,6 +42,9 @@
   "overrides": {
     "nodemon": {
       "minimatch": "^11.0.28"
+    },
+    "connect-mongo": {
+      "mongodb": "~7.9.1"
     }
   }
 }
