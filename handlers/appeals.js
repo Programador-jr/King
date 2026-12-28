@@ -190,7 +190,7 @@ async function handleAppealInteraction(client, interaction) {
 
   const match = (prefix) => parseId(interaction.customId, prefix);
   let action = null;
-  let target = null;
+  let target;
   if (isModal) {
     target = match("appeal-modal");
     action = target && submitAppeal;

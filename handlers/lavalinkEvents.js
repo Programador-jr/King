@@ -1,6 +1,6 @@
 const shortError = (error) => {
   if (!error) return "";
-  let message = "";
+  let message;
   if (error instanceof Error) {
     message = error.message || error.name || "Error";
   } else if (typeof error === "object") {

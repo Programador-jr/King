@@ -328,8 +328,8 @@ class AutoModHandler {
         
         const infractionCount = await this.addWordInfraction(member.guild.id, member.user.id);
         
-        let penalty = null;
-        let penaltyText = "";
+        let penalty;
+        let penaltyText;
         
         const penaltyNames = {
             none: "Nenhuma",

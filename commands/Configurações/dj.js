@@ -23,9 +23,6 @@ module.exports = {
       djroles: []
     });
 
-    let currentDJsArr = client.settings.get(message.guild.id, "djroles");
-    if (!Array.isArray(currentDJsArr)) currentDJsArr = [];
-
     const getEmbed = () => {
       let djs = client.settings.get(message.guild.id, "djroles");
       if (!Array.isArray(djs)) djs = [];
