@@ -28,7 +28,8 @@ test("participações escritas de outro jeito não atrapalham", async () => {
 });
 
 test("título de clipe do YouTube também acha a faixa", async () => {
-  const { find } = setup([item("numb0000000", "Numb", ["Linkin Park"], 187)]);
-  assert.deepEqual(await find({ title: "Linkin Park - Numb (Official Music Video)", artist: "Linkin Park" }), ["numb0000000"]);
+  const { asked, find } = setup([item("numb0000000", "Numb", ["Linkin Park"], 187)]);
+  assert.deepEqual(await find({ title: "Linkin Park - Numb (Official Music Video) [4K UPGRADE]", artist: "Linkin Park" }), ["numb0000000"]);
+  assert.equal(asked[0][0], "linkin park - numb Linkin Park");
   assert.deepEqual(await setup(undefined).find({ title: "Numb", artist: "Linkin Park" }), []);
 });

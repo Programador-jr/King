@@ -1,6 +1,6 @@
 /** Faixas de álbum do YouTube Music: tocam inteiras no player oficial e mostram a capa parada no lugar de um clipe. */
 const { isCorrectTrack } = require("./guessSong");
-const { getYoutubeClient } = require("./musicSearch");
+const { canonicalTrackTitle, getYoutubeClient } = require("./musicSearch");
 const { isSameSong } = require("./relatedSongs");
 
 const VIDEO_ID = /^[\w-]{11}$/;
@@ -9,6 +9,9 @@ const TIMEOUT_MS = 8000;
 const ALBUM_TRACK = "MUSIC_VIDEO_TYPE_ATV";
 /** Cada serviço escreve as participações de um jeito, então elas não contam na comparação. */
 const GUESTS = /\s*[([](feat|ft|part|with|com)\b[^)\]]*[)\]]/gi;
+
+/** "Official Video", "4K" e parecidos no título de um clipe atrapalham a busca. */
+const CLIP_WORDS = /\b(official|oficial|video|clipe|lyrics?|legendado|visuali[sz]er|4k|hd)\b/i;
 
 const typeOf = (item) => [item.endpoint, item.overlay?.content?.endpoint]
   .map((endpoint) => endpoint?.payload?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType).find(Boolean);
@@ -26,7 +29,7 @@ function createAlbumTracks({ getClient = getYoutubeClient } = {}) {
     const search = async () => {
       const client = await getClient();
       if (!client) throw new Error("youtubei.js indisponível");
-      return client.music.search(`${name} ${artist || ""}`.trim(), { type: "song" });
+      return client.music.search(`${CLIP_WORDS.test(name) ? canonicalTrackTitle(name) : name} ${artist || ""}`.trim(), { type: "song" });
     };
     const result = await withTimeout(search());
     const items = [...(result.songs?.contents || [])].filter((item) => VIDEO_ID.test(item?.id || "") && (typeOf(item) || ALBUM_TRACK) === ALBUM_TRACK);
