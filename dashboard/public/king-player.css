@@ -255,7 +255,7 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
 #kp .kp-lyrics :is(p, button) { min-height: 1em; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--k-text); font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; text-align: left; overflow-wrap: anywhere; }
 #kp .kp-lyrics.is-synced { gap: 32px; }
 #kp .kp-lyrics.is-synced button { opacity: 0.4; transition: opacity 320ms ease; }
-#kp .kp-lyrics.is-synced button:hover:not(:disabled) { opacity: 0.7; }
+@media (hover: hover) { #kp .kp-lyrics.is-synced button:not(.is-on):hover:not(:disabled) { opacity: 0.7; } }
 #kp .kp-lyrics.is-synced button.is-on { opacity: 1; }
 .kp-lyrics small { margin-top: 24px; color: var(--k-muted); font-size: 0.94rem; }
 #kp-below-lyrics .kp-lyrics { position: relative; max-height: 56dvh; padding-bottom: 40px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 80%, transparent); }
@@ -327,7 +327,10 @@ body #kp #kp-query:focus, body #kp-sheet-name:focus { border-color: var(--k-acce
   #kp[data-screen="lyrics"]:not(.is-empty) .kp-main { padding: 24px 24px 40px; }
   #kp[data-screen="lyrics"]:not(.is-empty) .kp-blur { top: var(--kp-bar); border-radius: 16px 16px 0 0; }
   #kp.is-web[data-screen="lyrics"]:not(.is-empty) .kp-video { margin-top: 24px; }
-  #kp.is-web #kp-full-lyrics .kp-lyrics.is-synced { padding-top: 16px; }
+  /* O verso atual fica no alto, logo abaixo do cartão, e sobra página para rolar mesmo com uma letra curta. */
+  #kp-full-lyrics { min-height: calc(100dvh - var(--kp-bar)); scroll-margin-top: calc(var(--kp-bar) + 24px); }
+  #kp #kp-full-lyrics .kp-lyrics.is-synced { padding: 16px 0 60dvh; }
+  #kp-full-lyrics .kp-lyrics button { scroll-margin-top: calc(var(--kp-bar) + 40px); }
   [data-panel="playlists"] > .kp-head { flex-wrap: wrap; }
 }
 @media (max-width: 720px) {

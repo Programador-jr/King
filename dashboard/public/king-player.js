@@ -600,6 +600,8 @@
     byId(currentView === "lyrics" ? "kp-full-lyrics" : "kp-below-lyrics").append(byId("kp-lyrics"));
     if (lyrics) lyrics.index = -1;
     scrolledAt = 0;
+    // A tela abre na letra: a capa que toca fica logo acima, e o cartão de cima já mostra a música.
+    if (currentView === "lyrics" && isWeb()) byId("kp-full-lyrics").scrollIntoView({ block: "start", behavior: "instant" });
     loadLyrics();
     renderLine();
   }
@@ -654,7 +656,7 @@
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const behavior = smooth ? "smooth" : "auto";
     const row = lyrics.rows[index] || lyrics.rows[0];
-    if (currentView === "lyrics") return row.scrollIntoView({ block: "center", behavior });
+    if (currentView === "lyrics") return row.scrollIntoView({ block: window.matchMedia("(max-width: 1023px)").matches ? "start" : "center", behavior });
     // Embaixo dos botões só a caixa da letra rola, para a página não sair do lugar.
     const box = byId("kp-lyrics");
     box.scrollTo({ top: row.offsetTop - box.offsetTop - 24, behavior });
