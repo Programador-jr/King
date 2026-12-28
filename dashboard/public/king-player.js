@@ -313,7 +313,7 @@
     if (["home", "search", "playlists"].includes(view)) backView = view;
     window.scrollTo({ top: 0, behavior: "instant" });
     if (view === "search") byId("kp-query").focus({ preventScroll: true });
-    if (view === "lyrics") loadLyrics();
+    placeLyrics();
     renderBar();
     paint();
   };
@@ -577,7 +577,7 @@
   const changeSong = async (current) => {
     shownKey = current.key;
     lyrics = null;
-    if (currentView === "lyrics") loadLyrics();
+    if (isReadingLyrics()) loadLyrics();
     const data = await request(isWeb() ? `/api/player/color?${new URLSearchParams({ cover: current.cover || "" })}` : `/api/queue/${voice.guildId}/color`).catch(() => null);
     // A resposta pode chegar depois de outra troca de música.
     if (shownKey !== current.key) return;
@@ -591,6 +591,26 @@
   let lyrics = null;
   let lyricsToken = 0;
   let scrolledAt = 0;
+  /** "queue" ou "lyrics": o que aparece embaixo dos botões em Tocando. */
+  let below = "queue";
+  const isReadingLyrics = () => currentView === "lyrics" || (currentView === "now" && below === "lyrics");
+  /** A mesma letra aparece embaixo dos botões ou na tela inteira. */
+  function placeLyrics() {
+    if (!isReadingLyrics()) return;
+    byId(currentView === "lyrics" ? "kp-full-lyrics" : "kp-below-lyrics").append(byId("kp-lyrics"));
+    if (lyrics) lyrics.index = -1;
+    scrolledAt = 0;
+    loadLyrics();
+    renderLine();
+  }
+  const showBelow = (next) => {
+    below = next;
+    root.querySelectorAll("[data-below]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.below === next)));
+    byId("kp-below-queue").hidden = next !== "queue";
+    byId("kp-below-lyrics").hidden = next !== "lyrics";
+    byId("kp-expand").hidden = next !== "lyrics";
+    placeLyrics();
+  };
   async function loadLyrics() {
     const box = byId("kp-lyrics");
     if (lyrics?.key === shownKey) return;
@@ -622,17 +642,22 @@
     }
   }
   function renderLine() {
-    if (currentView !== "lyrics" || !lyrics?.lines.length) return;
+    if (!isReadingLyrics() || !lyrics?.lines.length) return;
     const seconds = position();
     const index = lyrics.lines.findLastIndex(({ time }) => time <= seconds);
     if (index === lyrics.index) return;
-    lyrics.rows[lyrics.index]?.classList.remove("is-on");
+    lyrics.rows.forEach((row) => row.classList.remove("is-on"));
     lyrics.index = index;
     lyrics.rows[index]?.classList.add("is-on");
     // Quem rolou para ler outra parte não é puxado de volta na hora.
     if (performance.now() - scrolledAt < FOLLOW_PAUSE_MS && scrolledAt) return;
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    (lyrics.rows[index] || lyrics.rows[0]).scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+    const behavior = smooth ? "smooth" : "auto";
+    const row = lyrics.rows[index] || lyrics.rows[0];
+    if (currentView === "lyrics") return row.scrollIntoView({ block: "center", behavior });
+    // Embaixo dos botões só a caixa da letra rola, para a página não sair do lugar.
+    const box = byId("kp-lyrics");
+    box.scrollTo({ top: row.offsetTop - box.offsetTop - 24, behavior });
   }
   for (const name of ["wheel", "touchmove"]) window.addEventListener(name, () => { scrolledAt = performance.now(); }, { passive: true });
 
@@ -726,7 +751,7 @@
     if (current.key !== shownKey) changeSong(current);
 
     const cover = current.cover || root.dataset.fallbackCover;
-    const covers = { "kp-bar-cover": cover, "kp-now-cover": cover.replace(/(dzcdn\.net\/.*)\/500x500-/, "$1/1000x1000-") };
+    const covers = { "kp-bar-cover": cover, "kp-now-cover": cover.replace(/(dzcdn\.net\/.*)\/500x500-/, "$1/1000x1000-"), "kp-blur-cover": cover };
     for (const [id, src] of Object.entries(covers)) if (byId(id).getAttribute("src") !== src) byId(id).src = src;
     for (const id of ["kp-bar-title", "kp-now-title"]) byId(id).textContent = current.name;
     for (const id of ["kp-bar-artist", "kp-now-artist"]) byId(id).textContent = current.artist || `Pedida por ${current.requester}`;
@@ -848,6 +873,8 @@
     if (view) return showView(view.dataset.view);
     const where = event.target.closest("[data-output]");
     if (where) return chooseOutput(where.dataset.output);
+    const tab = event.target.closest("[data-below]");
+    if (tab) return showBelow(tab.dataset.below);
     const chosen = event.target.closest("[data-source]");
     if (chosen) {
       searchSource = chosen.dataset.source;
@@ -860,6 +887,20 @@
   });
   byId("kp-back").addEventListener("click", () => showView(backView));
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && currentView === "lyrics") showView("now"); });
+  /** O link abre o player já com a música buscada. */
+  byId("kp-share").addEventListener("click", async () => {
+    const current = song();
+    if (!current) return;
+    const name = [current.name, current.artist].filter(Boolean).join(" ");
+    const url = `${window.location.origin}/player?${new URLSearchParams({ q: name })}`;
+    try {
+      if (navigator.share) return void await navigator.share({ title: current.name, text: `${current.name}, de ${current.artist || "artista desconhecido"}`, url });
+      await navigator.clipboard.writeText(url);
+      notify("Link da música copiado.", "success");
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Não consegui compartilhar agora.", "error");
+    }
+  });
   byId("kp-more").addEventListener("click", () => {
     const current = song();
     if (!current) return;
